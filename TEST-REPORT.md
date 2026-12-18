@@ -1,5 +1,34 @@
 # Test report — 2026-12-18
 
+## Phase 2 — Squad hub + calendar + conflicts (Playwright, desktop 1440 px + phone 390 px)
+
+Data used: the real `data.js`, plus a separate **test-only** dataset (3 results, fixtures, training, a cup, a clash) that is never deployed.
+
+| Feature | What was tested | Result |
+| --- | --- | --- |
+| Sync: signings | A new official signing appears on the roster as an incomplete profile (position TBC), with a working profile and GFX card | pass |
+| Sync: releases | A released player moves to Former players, and their profile still opens | pass |
+| Sync: affiliations | A new RFL club replaces the old RFL club (old one moves to former); a "former" report demotes a typed club | pass |
+| Sync: failures | When one table fails to load, the last good data is kept | pass |
+| Sync: no overlap | 6 refreshes at once → 2 requests per table (one run plus one follow-up) | pass |
+| Sync: broadcasts | Live/upcoming shown; offline, ended, disabled, expired hidden; site-published broadcast replaces its typed copy (no duplicate) | pass |
+| Sync: realtime | A published lineup reaches an open page in 377 ms via a (mocked) Supabase Realtime socket | pass |
+| Bot | `npm test` 41/41 (adds an affiliation-replacement test and a parser fix: "Transfer:" was read as a player name) | pass |
+| Database | `npm run test:sql` 44/44 (only the bot can write synced tables) | pass |
+| Depth chart | Readiness, shortages, backups, starters/subs, unavailable players | pass |
+| Emergency lineup | No goalkeepers → warned; formation ranking; manual formation; PNG export; hand-off to editor; availability remembered | pass |
+| Chemistry | 19 real links (26 with test data); keyboard select; hover tooltip; filters | pass |
+| Network | 9 clubs/leagues; select; zoom buttons; wheel; keyboard pan; drag | pass |
+| Compare | 3 players, every number checked against test results; radar; share link restore; remove | pass |
+| Analytics | All 15 sections correct with test data; clear empty state with real data | pass |
+| Fantasy | Fill 7, challenges, export, local save, share link; official lineup unchanged | pass |
+| Calendar | Month/week; 7 event types; event details; Google link; single + full .ics (with alarms, postponed = CANCELLED); keyboard navigation | pass |
+| Conflicts | Clash found (2 players, 1 h apart); timezone switch EST → GMT; copied Discord notice | pass |
+| Regression | t8, t10, t11, tprof, tradio, tpage, ttac, tsync, tsync2 | pass |
+
+Known issues: none open. Not testable here: real Supabase, real Discord, browser notifications firing on a real device.
+
+
 Everything below was actually run. Nothing here claims the Discord bot is running: it has not been deployed.
 
 ## Where tests ran
