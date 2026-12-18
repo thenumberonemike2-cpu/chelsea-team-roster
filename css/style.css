@@ -66,9 +66,7 @@ a{color:inherit}
   .links a.cta{margin:16px 0 0;text-align:center}
 }
 
-/* page transition */
-.page{animation:pageIn .5s cubic-bezier(.2,.7,.2,1) both}
-@keyframes pageIn{from{opacity:0;transform:translateY(14px)}}
+/* page transition: see motion layer */
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
 
 /* hero */
@@ -78,7 +76,7 @@ background:radial-gradient(120% 70% at 50% 120%,#0f2a1a 0%,transparent 55%),line
 .beam{position:absolute;top:-20%;width:46%;height:140%;background:linear-gradient(180deg,rgba(255,244,214,.22),rgba(255,244,214,0) 70%);filter:blur(18px);transform-origin:top center;z-index:-1;animation:sway 9s ease-in-out infinite alternate}
 .beam.l{left:-6%;transform:rotate(-24deg)}.beam.r{right:-6%;transform:rotate(24deg);animation-delay:-4s}
 .beam.b{left:30%;width:30%;background:linear-gradient(180deg,rgba(91,143,255,.12),transparent 65%);transform:rotate(6deg);animation-duration:13s}
-@keyframes sway{to{opacity:.55;filter:blur(26px)}}
+@keyframes sway{to{opacity:.55}}
 .lamps{position:absolute;top:28px;display:grid;grid-template-columns:repeat(4,10px);gap:6px;z-index:-1}
 .lamps i{width:10px;height:10px;background:#fff7dc;box-shadow:0 0 18px 6px rgba(255,236,180,.55);animation:flick 4s infinite}
 .lamps.l{left:6%}.lamps.r{right:6%}
@@ -382,8 +380,6 @@ html{scroll-behavior:smooth}
 .prog{position:fixed;top:0;left:0;right:0;height:2px;z-index:70;transform-origin:0 50%;transform:scaleX(var(--prog,0));background:linear-gradient(90deg,var(--gold),var(--gold2) 60%,var(--blue2));box-shadow:0 0 10px rgba(214,178,94,.6);pointer-events:none}
 
 /* background: spotlights, fog, blue glow, parallax */
-.atmo{animation:atmoShift 30s ease-in-out infinite alternate}
-@keyframes atmoShift{to{filter:hue-rotate(-8deg) brightness(1.08)}}
 .atmo .par{position:absolute;inset:0;translate:0 calc(var(--sy,0) * -.06px);will-change:translate}
 .atmo .spot{position:absolute;top:-25%;width:42vw;height:150vh;background:linear-gradient(180deg,rgba(255,244,214,.075),rgba(255,244,214,0) 68%);transform-origin:50% 0;animation:spot 24s ease-in-out infinite alternate}
 .atmo .spot.s1{left:-6%;--a0:-20deg;--a1:-6deg}
@@ -630,7 +626,7 @@ tr.up .mv{color:#22c98a}tr.dn .mv{color:#ff4d61}
 .fxp button:hover{border-color:#3d424b}
 
 /* ===== effect levels ===== */
-html[data-fx=reduced] .atmo,html[data-fx=reduced] .atmo .spot,html[data-fx=reduced] .atmo .fog,html[data-fx=reduced] .beam,html[data-fx=reduced] .orbit .ob{animation:none!important}
+html[data-fx=reduced] .atmo .spot,html[data-fx=reduced] .atmo .fog,html[data-fx=reduced] .beam,html[data-fx=reduced] .orbit .ob{animation:none!important}
 html[data-fx=reduced] .atmo i{display:none}
 html[data-fx=reduced] .split .ch,html[data-fx=reduced] .page,html[data-fx=reduced] .intro .it span{filter:none!important}
 html[data-fx=reduced] .page{animation-name:pageInR}
@@ -763,3 +759,8 @@ main.home{position:relative;isolation:isolate}
 html[data-fx=reduced] .sq::after,html[data-fx=reduced] .amb i,html[data-fx=reduced] .h2::before{animation:none}
 html[data-fx=off] .h2::before{transform:scaleX(1)}
 html[data-fx=off] .sq .bar i{transition:none}
+
+/* audit: comfortable tap targets, error toasts */
+.h2 a{display:inline-flex;align-items:center;min-height:44px}
+.tbl th button{min-height:32px}
+.toast.err{border-color:#ff4d61}.toast.err .tk{background:#ff4d61;color:#fff}.toast.err::after{background:#ff4d61}

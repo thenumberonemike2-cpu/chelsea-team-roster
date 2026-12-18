@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Chelsea Team Roster</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07080a;color:#f3f1ea;font:16px/1.5 system-ui,sans-serif;text-align:center}
+b{display:block;font:800 64px/1 Impact,sans-serif;color:#d6b25e;letter-spacing:.04em}
+a{display:inline-block;margin-top:18px;padding:12px 22px;background:#d6b25e;color:#111;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<main><b>404</b><p>This page doesn't exist. Taking you back to the squad…</p><a id="home" href="./">Back to the site</a></main>
+<script>
+/* GitHub Pages serves this for any unknown path: send visitors to the site root (works for project pages like /repo/) */
+var parts = location.pathname.split("/").filter(Boolean);
+var root = location.hostname.endsWith("github.io") && parts.length ? "/" + parts[0] + "/" : "/";
+document.getElementById("home").href = root;
+setTimeout(function () { location.replace(root); }, 1500);
+</script>
+</body>
+</html>

@@ -139,3 +139,35 @@ Add a formation to `FORMATIONS` in `data.js`. List the lines from the goalkeeper
 - LB, CB, RB, LWB, RWB
 - CDM, CM, CAM, LM, RM
 - LW, RW, ST
+
+## Production audit (Dec 2026)
+
+**What was tested**
+
+All 13 pages were tested on desktop, on phone, and with reduced motion turned on. On every page:
+- no script errors
+- nothing wider than the screen
+- no broken images or internal links
+- every external link opens safely
+
+Flows tested:
+- roster filters, search and views, including that they're remembered
+- profiles: opening, closing and stepping between players
+- Starting XI: the official view, plus the admin editor's drag and drop, formations, captain, export and "Copy for data.js"
+- lineup reveal
+- signing reveal
+- result details
+- the homepage dashboard, where each stat card opens its roster filter
+- the effects settings
+
+**Data safety:** a typo in `data.js` (unknown club key, wrong position, duplicate player, missing section) is now skipped with a warning in the browser console instead of breaking the site.
+
+**Performance**
+- Removed the full-screen colour-filter animation and the animated blur on the stadium beams.
+- Player images total about 240 KB.
+- Hero animations pause when off-screen.
+
+**Known limitations**
+- The site is static: official changes (lineup, news, fixtures) are published by committing `js/data.js` on GitHub. `#lineup-editor` is not password-protected, but it can't change anything for other visitors.
+- Image downloads work on the GitHub site. The claude.ai copy blocks downloads, so there you right-click or long-press the image instead.
+- The 404 redirect only works on GitHub Pages, so it couldn't be tested locally.

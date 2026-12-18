@@ -1,9 +1,22 @@
 /* Chelsea virtual club site. All data comes from js/data.js — edit that file, not this one. */
 {
 const D = window.CLUB_DATA;
-const { TEAM, ABOUT, CLUBS, PLAYERS, STAFF, FIXTURES, RESULTS, STANDINGS, NEWS, TRANSFERS, TROPHIES, RECRUITMENT, FORMATIONS } = D;
+const { TEAM, CLUBS = {}, PLAYERS = [], STAFF = [], FIXTURES = [], RESULTS = [], STANDINGS = [], NEWS = [], TRANSFERS = [], TROPHIES = [], FORMATIONS } = D;
+const ABOUT = Object.assign({ intro: "", history: "", ambitions: [] }, D.ABOUT);
+const RECRUITMENT = Object.assign({ status: "", positions: [], requirements: [], info: "" }, D.RECRUITMENT);
 const { useState, useEffect, useRef, useMemo, useLayoutEffect } = React;
 const html = htm.bind(React.createElement);
+
+/* data safety: a typo in data.js is reported in the browser console instead of taking the whole site down */
+(() => { const seen = new Set(), ok = [];
+  PLAYERS.forEach(p => {
+    if (!p || !p.name || !["GK", "DEF", "MID", "ATT"].includes(p.pos) || seen.has(p.name)) { console.warn("data.js: skipped invalid or duplicate player", p); return; }
+    seen.add(p.name);
+    ["clubs", "former"].forEach(k => { p[k] = (p[k] || []).filter(c => CLUBS[c] || (console.warn(`data.js: unknown club key "${c}" on ${p.name}`), false)); });
+    ok.push(p); });
+  PLAYERS.splice(0, PLAYERS.length, ...ok);
+  if (!CLUBS.chelsea) CLUBS.chelsea = { name: TEAM.name, img: TEAM.logo };
+})();
 
 /* ================= core helpers ================= */
 const POS = {
@@ -51,7 +64,7 @@ const STATS = (() => {
 const statsKnown = PLAYERS.some(p => KEYS.some(([k]) => STATS[p.name][k] != null));
 
 let toastFn = null;
-const toast = m => toastFn && toastFn(m);
+const toast = (m, err) => toastFn && toastFn(m, err);
 
 /* ================= effects engine ================= */
 const FX_KEY = "cfc:fx";
@@ -112,7 +125,7 @@ function useFlip(ref, dep) {
 }
 /* image that fades in when loaded (skeleton shows underneath) */
 const Img = ({ cls, src, alt }) => html`<img class=${cls} src=${src} alt=${alt || ""} loading="lazy" draggable="false"
-  ref=${el => { if (el && el.complete && el.naturalWidth) el.classList.add("ok"); }} onLoad=${e => e.currentTarget.classList.add("ok")}/>`;
+  ref=${el => { if (el && el.complete && el.naturalWidth) el.classList.add("ok"); }} onLoad=${e => e.currentTarget.classList.add("ok")} onError=${e => { e.currentTarget.style.visibility = "hidden"; }}/>`;
 /* overlays render straight into <body> so animated page wrappers can't trap them */
 const Portal = ({ children }) => ReactDOM.createPortal(children, document.body);
 /* modal shell with matching open / close animation */
@@ -321,10 +334,6 @@ function Count({ to, c, max }) {
   useEffect(() => { if (!on) return; let s, raf; const t = x => { s = s || x; const k = Math.min(1, (x - s) / 1200); setV(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(t); }; raf = requestAnimationFrame(t); return () => cancelAnimationFrame(raf); }, [on]);
   return html`<b ref=${ref}>${v}</b><div class="bar" style=${{ "--c": c }}><i style=${{ width: on ? (max ? to / max * 100 : 0) + "%" : 0 }}></i></div>`;
 }
-const SquadStats = () => html`<div class="stats">
-  <div class="stat"><${Count} to=${PLAYERS.length} max=${PLAYERS.length}/><span>Total players</span></div>
-  ${ORDER.map(k => { const n = PLAYERS.filter(p => p.pos === k).length; return html`<div key=${k} class="stat" style=${{ "--c": POS[k].c }}><${Count} to=${n} c=${POS[k].c} max=${PLAYERS.length}/><span>${POS[k].label.replace("Central ", "")}</span></div>`; })}</div>`;
-
 const upcoming = () => FIXTURES.map(f => ({ ...f, t: toDate(f.kickoff || f.date) })).filter(f => f.t && f.t.getTime() + 2 * 3600e3 > Date.now() && f.status !== "postponed").sort((a, b) => a.t - b.t);
 const nextConfirmed = () => upcoming().find(f => f.t > Date.now() && (f.status || "confirmed") === "confirmed");
 function Countdown({ setJob }) {
@@ -543,7 +552,7 @@ function LineupEditor({ setJob }) {
   }, [L]);
   const click = fn => () => { if (Date.now() - suppress.current < 300) return; fn(); };
   const text = () => `${TEAM.name} — Starting XI (${L.f})\n\n` + slots.map((s, i) => `${s.r.padEnd(4)} ${L.xi[i] ? L.xi[i] + (L.cap === L.xi[i] ? " (C)" : L.vc === L.xi[i] ? " (VC)" : "") : "—"}`).join("\n") + `\n\nSubs: ${L.subs.filter(Boolean).join(", ") || "—"}`;
-  const copy = async () => { try { await navigator.clipboard.writeText(text()); toast("Lineup copied"); } catch (e) { toast("Copy blocked by the browser"); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(text()); toast("Lineup copied"); } catch (e) { toast("Copy blocked by the browser", true); } };
   const filled = L.xi.filter(Boolean).length, [showCode, setShowCode] = useState(false);
   const snippet = () => { const d = new Date(), today = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     return `LINEUP: {\n    formation: "${L.f}",\n    xi: [${L.xi.map(n => JSON.stringify(n || "")).join(", ")}],\n    subs: [${L.subs.filter(Boolean).map(n => JSON.stringify(n)).join(", ")}],\n    captain: ${JSON.stringify(L.cap || "")},\n    viceCaptain: ${JSON.stringify(L.vc || "")},\n    published: "${today}"\n  },`; };
@@ -567,7 +576,7 @@ function LineupEditor({ setJob }) {
             <button class="btn sm o" onClick=${() => { save(blank(L.f)); toast("Lineup cleared"); }}>Clear</button></div></div>
         <div class="panel pad" style=${{ borderColor: "rgba(214,178,94,.45)" }}><h3>Publish (admins)</h3>
           <ol class="req" style=${{ margin: "0 0 12px" }}><li>Press <b>Copy for data.js</b>.</li><li>Open <b>data.js on GitHub</b> and replace the whole <code>LINEUP: { … },</code> block with what you copied.</li><li>Commit — the official Starting XI updates in about a minute.</li></ol>
-          <div class="btns"><button class="btn sm mag" onClick=${async () => { try { await navigator.clipboard.writeText(snippet()); toast("Copied — paste it into data.js"); } catch (e) { setShowCode(true); toast("Copy blocked — select the code below"); } }} disabled=${!filled}>Copy for data.js</button>
+          <div class="btns"><button class="btn sm mag" onClick=${async () => { try { await navigator.clipboard.writeText(snippet()); toast("Copied — paste it into data.js"); } catch (e) { setShowCode(true); toast("Copy blocked — select the code below", true); } }} disabled=${!filled}>Copy for data.js</button>
             <a class="btn sm o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Open data.js on GitHub</a>
             <button class="btn sm o" onClick=${() => setShowCode(!showCode)}>${showCode ? "Hide code" : "Show code"}</button></div>
           ${showCode && html`<pre class="code" style=${{ marginTop: "12px" }}>${snippet()}</pre>`}</div>
@@ -578,7 +587,7 @@ function LineupEditor({ setJob }) {
               ${p ? html`<${Av} p=${p}/>` : html`<span class="av" style=${{ color: "var(--mut)" }}>+</span>`}<b>${p ? p.name : "Sub " + (i + 1)}</b><small>${p ? p.pos : ""}</small></button>`; })}</div></div>
         <div class=${"panel pad" + (hot === "pool:0" ? " pool-hot" : "")} data-drop="pool:0"><h3>Squad</h3><div class="pool">
           ${PLAYERS.map(p => html`<button key=${p.name} class=${"bslot" + (used.has(p.name) ? " used" : "")} style=${{ "--c": POS[p.pos].c }} onPointerDown=${e => down(e, p.name, "pool")}
-            onClick=${click(() => { const k = L.xi.indexOf(null); if (used.has(p.name)) toast(p.name + " is already selected"); else if (k > -1) { place(p.name, "xi", k); } else { const b = L.subs.indexOf(null); b > -1 ? place(p.name, "subs", b) : toast("XI and bench are full"); } })}>
+            onClick=${click(() => { const k = L.xi.indexOf(null); if (used.has(p.name)) toast(p.name + " is already selected", true); else if (k > -1) { place(p.name, "xi", k); } else { const b = L.subs.indexOf(null); b > -1 ? place(p.name, "subs", b) : toast("XI and bench are full", true); } })}>
             <${Av} p=${p}/><b>${p.name}</b><small>${p.pos}</small></button>`)}</div>
           <p class="hint">Drag a player onto the pitch or bench. Drop a selected player here to remove them.</p></div>
       </div></div><//>
@@ -811,8 +820,8 @@ function Recruitment() {
 /* ================= app ================= */
 function Toast() {
   const [m, setM] = useState(null), [n, setN] = useState(0), t = useRef();
-  useEffect(() => { toastFn = x => { setM(x); setN(c => c + 1); clearTimeout(t.current); t.current = setTimeout(() => setM(null), 2600); }; }, []);
-  return m && html`<div class="toast" key=${n} role="status"><span class="tk" aria-hidden="true">✓</span>${m}</div>`;
+  useEffect(() => { toastFn = (x, e) => { setM({ x, e }); setN(c => c + 1); clearTimeout(t.current); t.current = setTimeout(() => setM(null), 2600); }; }, []);
+  return m && html`<div class=${"toast" + (m.e ? " err" : "")} key=${n} role=${m.e ? "alert" : "status"}><span class="tk" aria-hidden="true">${m.e ? "!" : "✓"}</span>${m.x}</div>`;
 }
 /* once-per-session cinematic intro (skippable) */
 function Intro({ done }) {
