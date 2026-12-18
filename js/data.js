@@ -56,7 +56,7 @@ window.CLUB_DATA = {
     { name: "4_zemn",      pos: "DEF", clubs: ["valla"],      former: [], photo: "assets/players/4_zemn.webp" },
     { name: "Pm200212",    pos: "MID", clubs: ["marbella"],   former: [], photo: "assets/players/Pm200212.webp" },
     { name: "lalpooop",    pos: "MID", clubs: ["ifa"],        former: [], photo: "assets/players/lalpooop.webp" },
-    { name: "gen1pokemon", pos: "MID", clubs: [],             former: ["ifa"] },
+    { name: "gen1pokemon", pos: "MID", clubs: [],             former: ["ifa"], photo: "assets/players/gen1pokemon.webp" },
     { name: "just_lunamn", pos: "MID", clubs: ["mex", "rfl"], former: [], photo: "assets/players/just_lunamn.webp" },
     { name: "Ihkira",      pos: "ATT", clubs: ["elbe"],       former: [], photo: "assets/players/Ihkira.webp" },
     { name: "nenxfl",      pos: "ATT", clubs: [],             former: ["rfl"], photo: "assets/players/nenxfl.webp" },
