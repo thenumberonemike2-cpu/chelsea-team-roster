@@ -1879,3 +1879,9 @@ html[data-theme=chelsea] .menu a:hover,html[data-theme=chelsea] .menu a[aria-cur
 html[data-theme=chelsea] .menu a::before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:3px;border-radius:2px;background:var(--gold);transform:scaleY(0);transition:transform .2s}
 html[data-theme=chelsea] .menu a:hover::before,html[data-theme=chelsea] .menu a[aria-current=page]::before{transform:none}
 }
+/* Chelsea phone menu */
+@media(max-width:1060px){
+  html[data-theme=chelsea] .links{background:radial-gradient(90% 50% at 100% 0%,rgba(42,91,208,.35),transparent 60%),linear-gradient(180deg,#041a52,#020d2b)}
+  html[data-theme=chelsea] .links a{border-bottom-color:rgba(120,160,255,.14)}
+  html[data-theme=chelsea] .links [aria-current=page]{background:linear-gradient(90deg,rgba(var(--gold-rgb),.14),transparent);border-left:3px solid var(--gold);padding-left:10px}
+}
