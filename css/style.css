@@ -1928,3 +1928,8 @@ html:not([data-theme=chelsea]) .aur i{opacity:.15}
 html[data-fx=off] .potdph,html[data-fx=off] .potdph img{animation:none}@media (prefers-reduced-motion:reduce){.potdph,.potdph img{animation:none}}
 .potd::after{-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);filter:grayscale(1) brightness(3)}
 .potdc span.fm{opacity:.7;border-style:dashed}
+/* click ripple */
+.tab,.seg button{position:relative;overflow:hidden}
+.rpl{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);transform:scale(0);animation:rpl .65s var(--ease) forwards;pointer-events:none}
+@keyframes rpl{to{transform:scale(1);opacity:0}}
+.ctl .rnd{min-height:40px;font-size:15px;padding:0 14px}

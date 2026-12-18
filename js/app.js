@@ -137,6 +137,12 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
 
+/* click ripple on buttons (Full effects) */
+addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".btn,.tab,.seg button"); if (!b || !fxFull()) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, i = document.createElement("i"); i.className = "rpl";
+  Object.assign(i.style, { width: s + "px", height: s + "px", left: e.clientX - r.left - s / 2 + "px", top: e.clientY - r.top - s / 2 + "px" });
+  b.appendChild(i); setTimeout(() => i.remove(), 650); }, { passive: true });
+
 /* keep removed items briefly so they can animate out */
 function useExit(list, key, ms = 260) {
   const [out, setOut] = useState([]), prev = useRef(list);
@@ -503,6 +509,7 @@ function Roster({ open }) {
       </div>
       <label class="search"><span aria-hidden="true" class="si">⌕</span><input id="q" type="search" placeholder="Search username…" value=${q} onInput=${e => set({ q: e.target.value })} aria-label="Search players by username"/></label>
       <div class="seg" role="group" aria-label="View">${[["grid", "▦ Grid"], ["list", "☰ List"], ["pitch", "◫ Pitch"]].map(([k, t]) => html`<button key=${k} aria-pressed=${view === k} onClick=${() => set({ view: k })}>${t}</button>`)}</div>
+      <button class="btn sm o rnd" onClick=${() => { const ps = list.length ? list : PLAYERS; ps.length && open(ps[Math.floor(Math.random() * ps.length)]); }} title="Open a random player's profile">🎲 Surprise me</button>
       <div class="count" aria-live="polite">Showing ${list.length} of ${PLAYERS.length}${pos === "FAV" && !list.length ? " — tap ☆ Favourite on a player's profile to add them here" : ""}</div>
     </div></div>
     <div class="wrap"><${RecentStrip}/></div>
@@ -1512,7 +1519,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181650";
+const HUB_V = "202612181654";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
