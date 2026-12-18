@@ -1500,7 +1500,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181513";
+const HUB_V = "202612181530";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1748,7 +1748,11 @@ function App() {
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
     <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/><${Tunnel} route=${route}/>${shown === "home" && html`<${Victory}/>`}
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
-    <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
+    <footer><div class="wrap fcols"><div class="fbrand"><img class="fcrest" src=${TEAM.logo} alt=""/><div><b>${TEAM.name.toUpperCase()}</b><small>${TEAM.season || ""} · 7-a-side · Roblox</small></div>
+        <a class="btn mag sm" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
+      ${[["Squad", [["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["stats", "Stats"], ["dressing-room", "Dressing room"]]], ["Matches", [["live", "Match centre"], ["fixtures", "Fixtures"], ["results", "Results"], ["calendar", "Calendar"], ["replays", "Replays"]]],
+         ["Club", [["news", "News"], ["transfers", "Transfers"], ["trophies", "Trophy cabinet"], ["hq", "Club HQ"], ["recruitment", "Join the club"]]], ["Fans", [["tv", "Chelsea TV"], ["games", "Minigames"], ["cards", "Cards"], ["vote", "Fan votes"], ["ff", "FootyFlow"]]]].map(([h, ls]) => html`<nav key=${h} class="fcol" aria-label=${h}><h4>${h}</h4>${ls.map(([r, t]) => html`<a key=${r} href=${"#" + r}>${t}</a>`)}</nav>`)}</div>
+      <div class="wrap fbot"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);

@@ -1825,3 +1825,18 @@ html[data-theme=chelsea] .tbl tbody tr:hover td:first-child{box-shadow:inset 3px
 html[data-theme=chelsea] .pitch{border:2px solid rgba(var(--gold-rgb),.55);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 8px rgba(3,70,148,.35),0 0 80px -10px rgba(120,170,255,.35)}
 html[data-theme=chelsea] .pitch::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 30% at 0% 0%,rgba(255,250,230,.16),transparent 70%),radial-gradient(40% 30% at 100% 0%,rgba(255,250,230,.16),transparent 70%),radial-gradient(40% 30% at 0% 100%,rgba(255,250,230,.1),transparent 70%),radial-gradient(40% 30% at 100% 100%,rgba(255,250,230,.1),transparent 70%)}
 html[data-theme=chelsea] .side .panel{border-top:3px solid var(--gold)}
+/* rich footer */
+footer .wrap.fcols{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:28px;align-items:start;padding-right:0;padding-bottom:26px;margin-bottom:22px;border-bottom:1px solid rgba(255,255,255,.08)}
+@media(max-width:900px){footer .wrap.fcols{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}}
+.fbrand{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.fbrand>div{display:flex;flex-direction:column}.fbrand b{font:900 30px/1 "Saira Condensed",Impact,sans-serif;letter-spacing:.06em;color:#fff}.fbrand small{color:var(--mut);letter-spacing:.08em}
+footer img.fcrest{width:64px;height:64px;border-radius:50%;margin:0;box-shadow:0 0 0 3px rgba(var(--gold-rgb),.7),0 0 30px rgba(var(--gold-rgb),.3)}.fbrand .btn{flex-basis:auto}
+.fcol{display:flex;flex-direction:column;gap:7px}.fcol h4{margin:0 0 4px;color:var(--gold);font:800 12px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+.fcol a{color:var(--ink);opacity:.75;text-decoration:none;font-size:14px;transition:opacity .2s,transform .2s}.fcol a:hover{opacity:1;transform:translateX(3px);color:var(--gold2)}
+footer .wrap.fbot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.pagewrap{min-height:calc(100vh - 68px)}
+/* empty states */
+html[data-theme=chelsea] .empty{position:relative;overflow:hidden;border:1px solid rgba(120,160,255,.25);background:radial-gradient(60% 90% at 50% 0%,rgba(3,70,148,.45),transparent 70%),repeating-linear-gradient(135deg,transparent 0 12px,rgba(255,255,255,.018) 12px 24px),rgba(4,22,70,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 30px rgba(0,0,0,.25)}
+html[data-theme=chelsea] .empty svg{width:62px;height:62px;padding:12px;border-radius:50%;opacity:1;color:var(--gold);background:rgba(var(--gold-rgb),.1);box-shadow:0 0 0 1px rgba(var(--gold-rgb),.4),0 0 30px rgba(var(--gold-rgb),.25);animation:emptyPulse 3s ease-in-out infinite}
+@keyframes emptyPulse{50%{box-shadow:0 0 0 6px rgba(var(--gold-rgb),.08),0 0 40px rgba(var(--gold-rgb),.35)}}
+html[data-theme=chelsea] .empty::after{content:"";position:absolute;right:-40px;bottom:-40px;width:180px;aspect-ratio:1;background:url(../assets/crest.png) center/contain no-repeat;opacity:.05;filter:grayscale(1) brightness(3);-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);pointer-events:none}
+html[data-fx=off] .empty svg{animation:none}@media (prefers-reduced-motion:reduce){.empty svg{animation:none}}
