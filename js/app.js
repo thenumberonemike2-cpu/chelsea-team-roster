@@ -440,17 +440,19 @@ function PositionCards({ go }) {
       <span class="go">View ${POS[k].label.replace("Central ", "").toLowerCase()} <i>→</i></span></button>`; })}</div>`;
 }
 
-function Home({ go, setJob }) {
+function Home({ go, setJob, open }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
   return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><${LiveBanner}/>
-    <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true"><span class="obc"><img src=${TEAM.logo} alt=""/></span>${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
+    <${Hero} kick=${(TEAM.season || TEAM.name).toUpperCase() + " · 7-A-SIDE"} title="MEET THE SQUAD" art=${html`<span class="scue" aria-hidden="true"><i></i></span><div class="orbit" aria-hidden="true"><span class="obc"><img src=${TEAM.logo} alt=""/></span>${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
       <p>${PLAYERS.length} players. Seven a side. One shirt. Browse the roster, build the starting 7 and follow every match.</p>
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting 7</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
+    <${HomeXI} open=${open}/>
     <${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadGlance} go=${go}/><//>
     <${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//><${PositionCards} go=${go}/><//>
+    <${Marquee} open=${open}/>
     <${Band}><${H2} t="Latest news"><a href="#news">All news →</a><//><${NewsList} n=${3}/><//>
     ${(D.MEDIA || []).some(m => m.homepage) && html`<${Band}><${H2} t="Chelsea TV"><a href="#tv">All videos →</a><//><div class="tvhome">${D.MEDIA.filter(m => m.homepage).slice(0, 3).map(m => html`<a key=${m.id || m.url} class="tvh" href=${"#tv~" + encodeURIComponent(m.id || m.url)}><img src=${m.thumb || (ytId(m.url) ? `https://i.ytimg.com/vi/${ytId(m.url)}/hqdefault.jpg` : TEAM.logo)} alt="" loading="lazy"/><span>${m.title}</span></a>`)}</div><//>`}
   </main>`;
@@ -552,6 +554,19 @@ function officialL() {
   if (!xi.some(Boolean)) return null;
   const subs = (O.subs || []).filter(x => byName[x]).slice(0, BENCH); while (subs.length < BENCH) subs.push(null);
   return { f, xi, subs, cap: O.captain || TEAM.captain || null, vc: O.viceCaptain || TEAM.viceCaptain || null, published: O.published || "" };
+}
+function HomeXI({ open }) { // official lineup preview on the homepage (only when one is published)
+  const L = useMemo(officialL, []); if (!L) return null; const slots = layout(L.f);
+  return html`<${Band}><${H2} t="Official Starting 7"><a href="#lineup">Full lineup →</a><//><div class="hxi"><div class="pitch mini2" role="group" aria-label=${"Official starting 7, " + L.f}><${PitchLines}/>
+      ${slots.map((sl, i) => { const p = byName[L.xi[i]], c = POS[ROLE(sl.r)].c; return html`<button key=${i} class="slot" style=${{ left: sl.x + "%", top: sl.y + "%", "--c": c, animationDelay: i * 90 + "ms" }} onClick=${() => p && open(p)} aria-label=${sl.r + ": " + (p ? p.name : "to be confirmed")}>
+        ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">?</span>`}<b>${p ? p.name : "TBC"}</b><small>${sl.r}</small></button>`; })}</div>
+    <div class="hxis"><span class="hxf">${L.f}</span><p class="muted">The official formation, published by management${L.published ? " on " + fmtDate(L.published) : ""}.</p>
+      ${L.cap ? html`<p><b>Captain</b> · ${L.cap}${L.vc ? html` &nbsp; <b>Vice</b> · ${L.vc}` : ""}</p>` : ""}<div class="btns"><a class="btn mag" href="#lineup">See the Starting 7</a><a class="btn o" href="#tactics">Tactical lab</a></div></div></div><//>`;
+}
+function Marquee({ open }) { // endless strip of player cards (pauses on hover; static when effects are off)
+  const ps = PLAYERS.filter(p => p.photo); if (ps.length < 4) return null; const row = [...ps, ...ps];
+  return html`<section class="mq" aria-label="Players"><div class="mqt">${row.map((p, i) => html`<button key=${i} class="mqc" tabindex=${i < ps.length ? 0 : -1} aria-hidden=${i >= ps.length} onClick=${() => open(p)} style=${{ "--c": (POS[p.pos] || POS.MID || { c: "#fff" }).c }}>
+    <img src=${p.photo} alt="" loading="lazy"/><span><b>${p.name}</b><small>${POS[p.pos] ? POS[p.pos].one : ""}</small></span></button>`)}</div></section>`;
 }
 function StartingXI({ open, setJob }) {
   const L = useMemo(officialL, []), [reveal, setReveal] = useState(false);
@@ -1485,7 +1500,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181402";
+const HUB_V = "202612181506";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
