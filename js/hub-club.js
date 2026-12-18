@@ -201,5 +201,51 @@ function History() {
 }
 PAGES.history = History;
 
+/* ================= 23. Season archives ================= */
+const sid = x => String(x || "").replace(/^.*\b(S\d+)\b.*$/i, "$1").toUpperCase();
+function liveSeason() { // the current season, built live from the site's data (never written anywhere)
+  const id = sid(C.TEAM.season) || "Current", inS = x => !x.season || sid(x.season) === id;
+  return { id, name: C.TEAM.season || "Current season", live: true, squad: C.PLAYERS.map(p => p.name), results: C.RESULTS, fixtures: C.FIXTURES, standings: C.STANDINGS,
+    transfers: C.TRANSFERS, awards: (D.AWARDS || []).filter(inS), trophies: C.TROPHIES.filter(inS), news: C.NEWS, media: (D.MEDIA || []).filter(inS), management: (C.STAFF || []).map(s => ({ name: s.name, role: s.role })),
+    stats: Object.fromEntries(Object.entries(C.STATS).filter(([, v]) => v && Object.values(v).some(x => x != null))) };
+}
+function SeasonView({ S }) {
+  const rs = S.results || [], w = rs.filter(r => r.for > r.against).length, d = rs.filter(r => r.for === r.against).length, l = rs.length - w - d;
+  const gf = rs.reduce((a, r) => a + (+r.for || 0), 0), ga = rs.reduce((a, r) => a + (+r.against || 0), 0), st = Object.entries(S.stats || {});
+  const top = k => { const v = st.filter(([, s]) => typeof s[k] === "number" && s[k] > 0).sort((a, b) => b[1][k] - a[1][k]); return v[0] ? `${v[0][0]} (${v[0][1][k]})` : null; };
+  const sec = (t, body) => body ? html`<section class="an"><h3>${t}</h3>${body}</section>` : "";
+  const AWN = { potm: "POTM", potw: "Player of the Week", potmonth: "Player of the Month", golden_boot: "Golden Boot", golden_glove: "Golden Glove", mvp: "Season MVP", totw: "Team of the Week" };
+  return html`<div class="ssn">
+    <div class="ssum">${[["Played", rs.length], ["Won", w], ["Drawn", d], ["Lost", l], ["Goals for", gf], ["Against", ga]].map(([k, v]) => html`<div key=${k}><b>${rs.length ? v : "—"}</b><small>${k}</small></div>`)}</div>
+    ${!rs.length ? html`<p class="nrc">No results recorded for this season${S.live ? " yet" : ""}.</p>` : ""}
+    <div class="angrid">
+      ${sec("Squad", (S.squad || []).length ? html`<p>${S.squad.join(", ")}</p>` : "")}
+      ${sec("Results", rs.length ? html`<ul class="anl">${rs.map((r, i) => html`<li key=${i}><span>${r.date || ""} · v ${C.clubName(r.opponent)}</span><b>${r.for}–${r.against}</b></li>`)}</ul>` : "")}
+      ${sec("Fixtures", (S.fixtures || []).length ? html`<ul class="anl">${S.fixtures.map((f, i) => html`<li key=${i}><span>${f.date || ""}</span><b>v ${C.clubName(f.opponent)}</b></li>`)}</ul>` : "")}
+      ${sec("Final table", (S.standings || []).length ? html`<ol class="anl">${[...S.standings].map(r => ({ ...r, pts: r.pts != null ? r.pts : (+r.w || 0) * 3 + (+r.d || 0) })).sort((a, b) => b.pts - a.pts).map((r, i) => html`<li key=${i}><span>${r.team}</span><b>${r.pts} pts</b></li>`)}</ol>` : "")}
+      ${sec("Leaders", [["Top scorer", top("goals")], ["Most assists", top("assists")], ["Most appearances", top("apps")]].some(x => x[1]) ? html`<ul class="anl">${[["Top scorer", top("goals")], ["Most assists", top("assists")], ["Most appearances", top("apps")]].filter(x => x[1]).map(([k, v]) => html`<li key=${k}><span>${k}</span><b>${v}</b></li>`)}</ul>` : "")}
+      ${sec("Trophies", (S.trophies || []).length ? html`<ul>${S.trophies.map((t, i) => html`<li key=${i}>🏆 ${t.title}</li>`)}</ul>` : "")}
+      ${sec("Awards", (S.awards || []).length ? html`<ul class="anl">${S.awards.map((a, i) => html`<li key=${i}><span>${AWN[a.type] || a.type}${a.period ? " · " + a.period : ""}</span><b>${a.winner || (a.team || []).join(", ")}</b></li>`)}</ul>` : "")}
+      ${sec("Transfers", (S.transfers || []).length ? html`<ul class="anl">${S.transfers.map((t, i) => html`<li key=${i}><span>${t.date || ""} · ${t.type === "out" ? "Out" : "In"}</span><b>${t.player}</b></li>`)}</ul>` : "")}
+      ${sec("Records", (S.records || []).length ? html`<ul class="anl">${S.records.map((r, i) => html`<li key=${i}><span>${r.title}</span><b>${r.value}</b></li>`)}</ul>` : "")}
+      ${sec("Management", (S.management || []).length ? html`<ul class="anl">${S.management.map((m, i) => html`<li key=${i}><span>${m.name}</span><b>${m.role || ""}</b></li>`)}</ul>` : "")}
+      ${sec("News", (S.news || []).length ? html`<ul>${S.news.slice(0, 8).map((n, i) => html`<li key=${i}>${n.date || ""} · ${n.title}</li>`)}</ul>` : "")}
+      ${sec("Media", (S.media || []).filter(m => /^https:\/\//.test(m.url || "")).length ? html`<ul>${S.media.filter(m => /^https:\/\//.test(m.url || "")).map((m, i) => html`<li key=${i}><a href=${m.url} target="_blank" rel="noopener noreferrer" data-video="1">${m.title || m.url} ↗</a></li>`)}</ul>` : "")}
+    </div></div>`;
+}
+function Seasons() {
+  const cur = useMemo(liveSeason, []), arch = (D.SEASONS || []).filter(x => x && x.id).sort((a, b) => String(b.id).localeCompare(String(a.id), undefined, { numeric: true }));
+  const all = [cur, ...arch.filter(a => sid(a.id) !== cur.id)], h = decodeURIComponent(location.hash.split("~")[1] || "");
+  const [k, setK] = useState(all.some(x => x.id === h) ? h : cur.id), S = all.find(x => x.id === k) || cur;
+  const pick = id => { setK(id); history.replaceState(null, "", "#seasons~" + encodeURIComponent(id)); };
+  const snap = async () => { const { live, ...o } = cur; try { await navigator.clipboard.writeText(JSON.stringify(o, null, 2)); C.toast("Season snapshot copied: paste it into SEASONS in js/data.js"); } catch (e) { C.toast("Couldn't copy: your browser blocked clipboard access"); } };
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="SEASON ARCHIVES"><p>Every season preserved: squad, results, table, transfers, awards, trophies, stats, management, news and media. Archived seasons are frozen and never overwritten.</p><//>
+    <${Band} first><div class="stabs" role="tablist" aria-label="Seasons">${all.map(x => html`<button key=${x.id} role="tab" aria-selected=${x.id === S.id} class=${"btn sm " + (x.id === S.id ? "mag" : "o")} onClick=${() => pick(x.id)}>${x.name || x.id}${x.live ? " (live)" : ""}</button>`)}</div>
+      ${arch.length ? "" : html`<p class="muted small">No archived seasons yet. When a season ends, management copies a snapshot into SEASONS so it is preserved.</p>`}
+      <${SeasonView} key=${S.id} S=${S}/>
+      ${S.live ? html`<p class="muted small"><button class="btn sm o" onClick=${snap}>Copy season snapshot</button> For management at the end of a season: copies this season's data to paste into SEASONS.</p>` : ""}<//></main>`;
+}
+PAGES.seasons = Seasons;
+
 window.CFC_CLUB = { links };
 })();
