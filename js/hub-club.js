@@ -150,5 +150,24 @@ function Hof() {
 }
 PAGES["hall-of-fame"] = Hof;
 
+/* ================= 19. Trophy cabinet (cup model made in Blender: assets/blender/trophy-cup.webp) ================= */
+const CUP = "assets/blender/trophy-cup.webp";
+function Trophies() {
+  const won = (C.TROPHIES || []).filter(t => t && t.title), obj = (D.OBJECTIVES || []).filter(o => o && o.title);
+  const comps = [...new Set(won.map(t => t.competition).filter(Boolean))], [f, setF] = useState("all"), [open, setOpen] = useState(null);
+  const list = won.filter(t => f === "all" || t.competition === f), img = t => t.image && /^(assets\/|https:\/\/)/.test(t.image) ? t.image : CUP;
+  const shelves = []; for (let i = 0; i < Math.max(1, Math.ceil(list.length / 4)); i++) shelves.push(list.slice(i * 4, i * 4 + 4));
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="TROPHY CABINET"><p>Every trophy Chelsea has actually won, with the date, competition and winning squad. Objectives are shown separately and clearly locked.</p><//>
+    <${Band} first>${comps.length > 1 && html`<div class="anctl"><label class="fl"><span>Competition</span><select value=${f} onChange=${e => setF(e.target.value)}><option value="all">All</option>${comps.map(c => html`<option key=${c}>${c}</option>`)}</select></label></div>`}
+      <div class="cab" role="list" aria-label="Trophy cabinet">${shelves.map((sh, i) => html`<div key=${i} class="shelf">${sh.map((t, j) => html`<button key=${j} role="listitem" class="tro" onClick=${() => setOpen(t)} aria-label=${t.title + (t.season ? ", " + t.season : "")}><img src=${img(t)} alt="" loading="lazy"/><b>${t.title}</b><small>${[t.season, t.date && C.fmtDate(t.date)].filter(Boolean).join(" · ")}</small></button>`)}
+        ${!sh.length && html`<p class="cabe">The cabinet is empty for now. Trophies appear here only once Chelsea actually wins them.</p>`}</div>`)}</div>
+      ${won.length ? html`<p class="muted small">${won.length} ${won.length > 1 ? "trophies" : "trophy"} won.</p>` : ""}<//>
+    ${obj.length ? html`<${Band}><h3>Objectives (not won yet)</h3><div class="cab"><div class="shelf">${obj.map((o, i) => html`<div key=${i} class="tro lock" role="note"><img src=${CUP} alt=""/><b>${o.title}</b><small>${[o.season, "Objective"].filter(Boolean).join(" · ")}</small></div>`)}</div></div><//>` : ""}
+    ${open && html`<${C.Modal} onClose=${() => setOpen(null)} label=${open.title} render=${cl => html`<div class="hofm trm"><button class="x" onClick=${cl} aria-label="Close">✕</button><img src=${img(open)} alt=""/><div>
+      <p class="ckick">${open.competition || "Honour"}</p><h2>${open.title}</h2><p class="muted">${[open.season, open.date && C.fmtDate(open.date)].filter(Boolean).join(" · ")}</p>
+      ${open.note ? html`<p>${open.note}</p>` : ""}${(open.squad || []).length ? html`<h3>Winning squad</h3><p>${open.squad.map((n, i) => html`<span key=${n}>${i ? ", " : ""}${C.byName[n] ? html`<a href=${"#" + C.slug(n)}>${n}</a>` : n}</span>`)}</p>` : ""}</div></div>`}/>`}</main>`;
+}
+PAGES.trophies = Trophies;
+
 window.CFC_CLUB = { links };
 })();
