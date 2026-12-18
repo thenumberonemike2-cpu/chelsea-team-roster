@@ -44,6 +44,27 @@ Everything below was actually run. Nothing here claims the Discord bot is runnin
 | Downloads | FootyFlow ZIP served (HTTP 200) | pass |
 | Packages | Secret scan of bot ZIP + site | only placeholders (`paste-your-bot-token-here`) |
 
+## Follow-up checks (second pass, same day)
+
+| Area | Test | Result |
+| --- | --- | --- |
+| Radio controls | Previous (restarts or goes back), next, shuffle, repeat off/all/one, play/pause (time freezes), volume, mute, settings kept after reload | pass, desktop + mobile |
+| Radio overlap | 6 fast "next" presses leave exactly 1 music engine running; pause leaves 0 | pass |
+| Sound effects | 20 identical sounds fired at once play once (throttled) | pass |
+| Layout shift | 18 pages, fresh load: worst CLS 0.034 (FootyFlow status), all others 0. Google's "good" limit is 0.1 | pass |
+| Memory | 11 laps through 18 pages with music on: heap 3.4 → 3.7 MB, event listeners unchanged (no leak) | pass |
+| Idle cost | Home page with music on: 1 timer call in 5 s | pass |
+| Offline | Service worker installs; roster, home, a profile and radio all open with the network off | pass |
+| Offline cache | One copy per file (no old `?v=` copies piling up) | pass |
+| Update banner | Changing `sw.js` shows "A new version of the site is ready. Reload" | pass |
+| Links | Crawled 56 pages from every internal link, desktop + mobile: 0 broken | pass |
+| Buttons | Clicked every visible button on 22 pages (139 desktop, 114 mobile; Clear/Reset/Delete skipped): 0 errors | pass |
+| Downloads | Player card, passport, matchday graphic, Starting 7 (official + editor), tactics, studio graphic, config JSON, bot ZIP: all real PNG/ZIP/JSON files, desktop + mobile | pass |
+
+**Bug found and fixed in this pass:** on phones and tablets, the closed menu's links were invisible but still tappable.
+Taps in the middle of many pages (for example the tactics "Download PNG" button) opened Fixtures or Chelsea Radio instead.
+The closed menu now ignores taps. Tested: 0 hits from a 380-point tap grid, and links still work when the menu is open.
+
 ## Fixed in this round
 
 - RF24 restarted from 0:00 when returning to the Radio page. It now seeks back to where it stopped.
