@@ -349,5 +349,47 @@ function Reports() {
 const DraftNote = () => { const s = C.adminSession(); return html`<p class=${"draftbar" + (s ? " pub" : "")}>${s ? html`<b>Signed in as ${s.user}</b> — approve, then publish straight to the site.` : html`<b>Local draft</b> — sign in on <a href="#admin">Admin</a> to publish, or approve and use <b>Copy for data.js</b>.`}</p>`; };
 PAGES.reports = Reports;
 
+/* ================= 8. Opposition scouting centre ================= */
+function PrivateReports({ opp }) {
+  const s = C.adminSession(), ok = s && C.adminAuth.can(["owner", "manager"]), [rows, setRows] = useState(null), [txt, setTxt] = useState(""), [err, setErr] = useState("");
+  const load = async () => { try { const c = C.sbCfg(); const r = await fetch(`${c.url}/rest/v1/cfc_scouting_private?select=id,opponent,report,created_at&opponent=eq.${encodeURIComponent(opp)}&order=created_at.desc`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + C.adminAuth.token() } }); if (!r.ok) throw new Error("Couldn't load (" + r.status + ")"); setRows(await r.json()); } catch (e) { setErr(e.message); } };
+  useEffect(() => { if (ok) load(); }, [opp, ok]);
+  if (!C.sbCfg()) return html`<p class="muted small">🔒 Private scouting reports need Supabase (managers only). See SUPABASE-SETUP.md.</p>`;
+  if (!ok) return html`<p class="muted small">🔒 Private scouting reports are only visible to signed-in owners and managers.${s ? "" : html` <a href="#admin">Sign in</a>`}</p>`;
+  const add = async () => { try { await C.adminAuth.rest("POST", "cfc_scouting_private", { opponent: opp, report: txt.trim().slice(0, 8000) }); setTxt(""); C.toast("Private report saved"); load(); } catch (e) { C.toast(e.message, true); } };
+  return html`<div class="scpriv"><h4>🔒 Private reports (managers only)</h4>${err && html`<p class="warn">${err}</p>`}
+    ${rows && (rows.length ? rows.map(r => html`<div key=${r.id} class="scrow"><small class="muted">${new Date(r.created_at).toLocaleString()}</small><p>${r.report}</p></div>`) : html`<p class="nrc">No private reports yet.</p>`)}
+    <label class="fl"><span>New private report</span><textarea rows="4" value=${txt} onInput=${e => setTxt(e.target.value)} maxlength="8000"></textarea></label><button class="btn sm mag" disabled=${!txt.trim()} onClick=${add}>Save privately</button></div>`;
+}
+function Scouting() {
+  const opps = useMemo(() => { const set = new Map(); const add = k => { const key = keyOf(k) || k; if (key && key !== "chelsea" && !set.has(key)) set.set(key, cn(key)); };
+    (D.SCOUTING || []).forEach(x => add(x.opponent)); C.upcoming().forEach(f => add(f.opponent)); FIXTURES.forEach(f => add(f.opponent)); RESULTS.forEach(r => add(r.opponent)); return [...set.entries()]; }, []);
+  const fromHash = () => decodeURIComponent((location.hash.split("~")[1] || ""));
+  const [o, setO] = useState(() => { const h = fromHash(); return opps.some(([k]) => k === h) ? h : (C.upcoming()[0] ? keyOf(C.upcoming()[0].opponent) || C.upcoming()[0].opponent : (opps[0] || [])[0]); });
+  const pick = k => { setO(k); history.replaceState(null, "", "#scouting~" + encodeURIComponent(k)); };
+  if (!opps.length) return html`<main class="page"><${Hero} sm kick="MATCHES" title="SCOUTING CENTRE"><p>Opposition analysis built from recorded matches and management's scouting notes.</p><//><${Band} first><${Empty} icon="users" title="No opponents yet">Opponents appear from fixtures, results and SCOUTING notes in js/data.js.<//><//></main>`;
+  const F = facts(o), S = F.scout || {}, nx = C.upcoming().find(f => (keyOf(f.opponent) || f.opponent) === o);
+  const list = (a, t) => a && a.length ? html`<ul class="scl">${a.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul>` : html`<p class="nrc">${t}</p>`;
+  const card = (t, body) => html`<section class="panel pad an"><h3>${t}</h3>${body}</section>`;
+  return html`<main class="page"><${Hero} sm kick="MATCHES" title="SCOUTING CENTRE"><p>Know the opponent: results against Chelsea, their shape, key players and management's notes. Only recorded information is shown.</p><//>
+    <${Band} first>
+      <div class="scbar" role="tablist" aria-label="Opponents">${opps.map(([k, n]) => html`<button key=${k} role="tab" aria-selected=${o === k} class=${"scopp" + (o === k ? " on" : "")} onClick=${() => pick(k)}>${CLUBS[k] && CLUBS[k].img ? html`<img src=${CLUBS[k].img} alt=""/>` : ""}${n}</button>`)}</div>
+      <div class="schead">${CLUBS[o] && CLUBS[o].img ? html`<img src=${CLUBS[o].img} alt=""/>` : ""}<div><h2>${cn(o)}</h2><p class="muted">${nx ? `Next meeting: ${vs(nx)} · ${fmtD(nx.t)} ${fmtT(nx.t)}` : "No upcoming meeting scheduled"}${F.them ? ` · ${F.them}${["", "st", "nd", "rd"][F.them] || "th"} in the table` : ""}</p></div>
+        <div class="btns">${nx && html`<a class="btn sm o" href="#programme">Programme</a>`}<a class="btn sm o" href="#tactics">Tactical lab</a></div></div>
+      <div class="angrid">
+        ${card("Head to head", F.h2h.length ? html`<p><b>${F.rec(F.h2h).W}W ${F.rec(F.h2h).D}D ${F.rec(F.h2h).L}L</b> · goals ${F.rec(F.h2h).gf}–${F.rec(F.h2h).ga}</p><ul class="anl">${F.h2h.map((r, i) => html`<li key=${i}><span>${r.date} · ${r.comp || ""}</span><b>${C.resultOf(r)} ${r.for}–${r.against}</b></li>`)}</ul>` : html`<p class="nrc">No previous recorded meetings.</p>`)}
+        ${card("Their recent form", S.form ? html`<p class="form">${String(S.form).toUpperCase().split("").filter(c => /[WDL]/.test(c)).slice(-5).map((c, i) => html`<span key=${i} class=${"res " + c}>${c}</span>`)}</p><p class="muted small">From management's scouting (latest last).</p>` : html`<p class="nrc">Not recorded. Only their results against Chelsea are known.</p>`)}
+        ${card("Preferred formation", S.formation ? html`<p class="scf">${S.formation}</p>` : html`<p class="nrc">Not recorded.</p>`)}
+        ${card("Key players", list(S.keyPlayers, "Not recorded."))}
+        ${card("Squad", list(S.squad, "Squad not recorded."))}
+        ${card("Strengths", list(S.strengths, "Not recorded."))}
+        ${card("Weaknesses", list(S.weaknesses, "Not recorded."))}
+        ${card("Tactical observations", S.notes ? html`<p>${S.notes}</p>` : html`<p class="nrc">No observations recorded.</p>`)}
+        ${card("Match preparation", html`${S.prep ? html`<p>${S.prep}</p>` : html`<p class="nrc">No preparation notes yet.</p>`}<${PrivateReports} opp=${o}/>`)}
+      </div>
+    <//></main>`;
+}
+PAGES.scouting = Scouting;
+
 window.CFC_MATCH = { buildReport, printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();

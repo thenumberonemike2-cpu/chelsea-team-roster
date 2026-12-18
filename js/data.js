@@ -120,7 +120,8 @@ window.CLUB_DATA = {
 
   /* Public scouting notes per opponent (private reports live in Supabase and only show to signed-in managers).
      e.g. { opponent: "metz", formation: "2-3-1", keyPlayers: ["name"], strengths: ["Fast counters"], weaknesses: ["Set pieces"],
-            squad: ["name", …], notes: "Observed v Murcia, 3 Jan" } */
+            squad: ["name", …], notes: "Observed v Murcia, 3 Jan" (tactical observations), prep: "Press their keeper" (match preparation),
+            form: "WWLDW" (their recent results, latest last — only if confirmed) } */
   SCOUTING: [],
 
   /* Transfer shortlist and free agents — only players who agreed to be listed / are publicly free agents.
