@@ -1455,7 +1455,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181240";
+const HUB_V = "202612181245";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1607,7 +1607,7 @@ function FFCredit() {
 }
 window.CFC = { D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
   Hero, Band, H2, Empty, Badge, Disc, Av, Tags, Radar, Modal, Ico, I, Img, fonts, loadImg, cover, backdrop, goldText, txt, fit, brandRow, lineupCard, playerCard, sfx, adminSession, adminAuth, sbCfg, gated, useLayoutEffect,
-  liveStore, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
+  liveStore, useLive, EV, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
   ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
 /* effects settings panel */
 /* Optional weather (rain / snow) — one canvas, paused when hidden, off unless the visitor turns it on. */
@@ -1671,7 +1671,7 @@ function App() {
   useEffect(() => { const f = n => setFfv(v => v + 1); ffSync.subs.add(f); return () => ffSync.subs.delete(f); }, []);
   useEffect(() => { const f = () => setFfv(v => v + 1); addEventListener("cfc:auth", f); return () => removeEventListener("cfc:auth", f); }, []); // re-render gated pages after sign in/out
   const [sel, setSel] = useState(null), [job, setJob] = useState(null), [fx, setFxS] = useState(getFx);
-  const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn() && getGfx().intro !== false; if (on) document.documentElement.classList.add("intro-on"); return on; });
+  const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn() && getGfx().intro !== false && !/^#overlay/.test(location.hash); if (on) document.documentElement.classList.add("intro-on"); return on; });
   const setFx = v => { sfx("settings"); try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
   const step = d => setSel(p => PLAYERS[(PLAYERS.indexOf(p) + d + PLAYERS.length) % PLAYERS.length]);
   const go = k => { store.set("cfc:roster", { ...store.get("cfc:roster", { q: "", view: "grid" }), pos: k, q: "" }); location.hash = "roster"; };
@@ -1682,6 +1682,8 @@ function App() {
   useEffect(() => { const n = { games: "Minigames", cards: "Collectible cards", yearbook: "Yearbook", wrapped: "Season Wrapped", seasons: "Season archives", history: "Club museum", trophies: "Trophy cabinet", "hall-of-fame": "Hall of Fame", awards: "Awards", tv: "Chelsea TV", social: "Social hub", calendar: "Calendar", conflicts: "Schedule conflicts", scouting: "Scouting centre", competitions: "Competitions", "broadcast-studio": "Broadcast studio", commentator: "Commentator panel", overlay: "Overlay", matchpass: "Matchday pass", programme: "Match programme", replays: "Replay centre", reports: "Match reports", depth: "Depth chart", emergency: "Emergency lineup", chemistry: "Chemistry", network: "Club & league network", compare: "Compare players", analytics: "Analytics", fantasy: "Fantasy Chelsea", roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
   const P = { ...Object.fromEntries(Object.keys(HUB_OF).map(r => [r, HubLoader])), home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
+  useEffect(() => { document.documentElement.classList.toggle("ovl", shown === "overlay"); }, [shown]);
+  if (shown === "overlay") return html`<${P} key=${shown} route=${shown} setJob=${setJob}/>`; // bare page for OBS / screen share
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}

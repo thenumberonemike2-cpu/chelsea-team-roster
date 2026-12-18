@@ -3,6 +3,7 @@
    Every sound effect is ORIGINAL and synthesized live with the Web Audio API — there are no audio files to license.
    Songs come from js/soundtrack.js (official YouTube uploads, licensed files, or generated originals). */
 (() => {
+if (/^#overlay/.test(location.hash)) return; // OBS overlay pages never load the music player
 const { useState, useEffect, useRef } = React;
 const html = htm.bind(React.createElement);
 const ST = window.SOUNDTRACK || { playlists: [] };

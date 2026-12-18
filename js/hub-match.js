@@ -504,5 +504,108 @@ function Replays() {
 }
 PAGES.replays = Replays;
 
+/* ================= 11. Broadcast overlays (OBS) + commentator panel ================= */
+const LIVE_CH = "cfc-live"; // same-browser channel: panel → overlay instantly (screen share / OBS window capture)
+const crestImg = k => { const c = C.CLUBS[k]; return c && c.img ? c.img : null; };
+const BadgeX = ({ k, name, cls }) => { const im = crestImg(k); return html`<span class=${"obadge " + (cls || "")}>${im ? html`<img src=${im} alt=""/>` : html`<b>${(name || "?").slice(0, 3).toUpperCase()}</b>`}</span>`; };
+const clockSec = (ck, now) => !ck ? null : Math.max(0, (ck.base || 0) + (ck.running && ck.start ? (now - ck.start) / 1000 : 0));
+const mmss = t => t == null ? "" : `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const okCue = c => c && ["lineup", "halftime", "fulltime", "potm", "countdown", "none"].includes(c.type) ? c : { type: "none", at: 0 };
+function useLiveFeed() { // newest of: published (Supabase / data.js) and same-browser panel
+  const pub = C.useLive().live, [loc, setLoc] = useState(null);
+  useEffect(() => { let bc; try { bc = new BroadcastChannel(LIVE_CH); bc.onmessage = e => e.data && e.data.live && setLoc(C.cleanLive(e.data.live)); } catch (x) {} return () => bc && bc.close(); }, []);
+  return loc && (loc.ts || 0) >= (pub.ts || 0) ? loc : pub;
+}
+function useNow(on = true) { const [n, setN] = useState(Date.now()); useEffect(() => { if (!on) return; const t = setInterval(() => setN(Date.now()), 500); return () => clearInterval(t); }, [on]); return n; }
+const EVG = { goal: "GOAL", pen: "PENALTY GOAL", own: "OWN GOAL", yellow: "YELLOW CARD", red: "RED CARD", sub: "SUBSTITUTION" };
+function Overlay() {
+  const q = new URLSearchParams((location.hash.split("~")[1] || "")), layout = ["bar", "box", "minimal", "full"].includes(q.get("layout")) ? q.get("layout") : "bar";
+  const bg = ["transparent", "green", "dark"].includes(q.get("bg")) ? q.get("bg") : "transparent", showScore = q.get("score") !== "0", scale = Math.max(.5, Math.min(2, +q.get("scale") || 1));
+  const L = useLiveFeed(), now = useNow(), cue = okCue(L.cue), opp = C.clubName(L.opponent) || "Opponent", oppK = L.opponentBadge || L.opponent;
+  const [pop, setPop] = useState(null), seen = useRef(null), [cueOn, setCueOn] = useState(null), cueSeen = useRef(null);
+  useEffect(() => { const evs = L.events || [], n = evs.length; if (seen.current == null) { seen.current = n; return; } if (n > seen.current) { const e = evs[n - 1]; if (EVG[e.type]) { setPop({ e, k: Date.now() }); } } seen.current = n; }, [L.events]);
+  useEffect(() => { if (!pop) return; const t = setTimeout(() => setPop(null), pop.e.type === "goal" && pop.e.assist ? 9000 : 6500); return () => clearTimeout(t); }, [pop]);
+  useEffect(() => { if (cueSeen.current == null) { cueSeen.current = cue.at; if (cue.type !== "none" && Date.now() - cue.at < 60000) setCueOn(cue); return; } if (cue.at !== cueSeen.current) { cueSeen.current = cue.at; setCueOn(cue.type === "none" ? null : cue); } }, [cue.at, cue.type]);
+  useEffect(() => { if (!cueOn || !["lineup", "potm"].includes(cueOn.type)) return; const t = setTimeout(() => setCueOn(null), 14000); return () => clearTimeout(t); }, [cueOn]);
+  const us = L.home !== false, t = clockSec(L.clock, now), lu = C.D.LINEUP || {}, lay = lu.formation && C.FORMATIONS[lu.formation] ? (() => { let k = 0; return C.FORMATIONS[lu.formation].map(line => line.map(pos => ({ pos, name: (lu.xi || [])[k++] }))).reverse(); })() : null;
+  const sb = showScore && html`<div class=${"osb " + layout}><${BadgeX} k="chelsea" name="CHE" cls="spin"/><span class="otn">${us ? C.TEAM.short || "CHE" : opp.slice(0, 3).toUpperCase()}</span>
+      <span class="osc"><b>${us ? L.score[0] : L.score[1]}</b><i>–</i><b>${us ? L.score[1] : L.score[0]}</b></span><span class="otn">${us ? opp.slice(0, 3).toUpperCase() : C.TEAM.short || "CHE"}</span><${BadgeX} k=${oppK} name=${opp} cls="spin"/>
+      <span class="ost">${L.status === "live" ? (t != null ? mmss(t) : "LIVE") : L.status === "halftime" ? "HT" : L.status === "fulltime" ? "FT" : "PRE"}</span>${layout !== "minimal" && L.comp ? html`<span class="ocomp">${L.comp}</span>` : ""}</div>`;
+  const e = pop && pop.e, who = e && (e.player || (e.team === "them" ? opp : ""));
+  return html`<div class=${"ovroot bg-" + bg + " lay-" + layout} style=${{ "--os": scale }} aria-live="polite">
+    ${layout === "full" ? html`<div class="ofull"><div class="ofh"><${BadgeX} k="chelsea" name="CHE" cls="big spin"/><div><b class="ofs">${L.score[0]} – ${L.score[1]}</b><p>${C.TEAM.name} v ${opp}</p><small>${L.comp || ""} · ${L.status === "live" ? (t != null ? mmss(t) : "LIVE") : ({ upcoming: "Kick-off soon", halftime: "Half-time", fulltime: "Full-time" }[L.status] || "")}</small></div><${BadgeX} k=${oppK} name=${opp} cls="big spin"/></div>
+      <ol class="ofe">${(L.events || []).slice(-8).map((x, i) => html`<li key=${i} class=${x.team}><b>${x.min}'</b> ${(C.EV[x.type] || C.EV.note)[0]} ${x.type === "sub" ? `${x.player} ⇄ ${x.out}` : x.player || (x.team === "them" ? opp : "")}${x.assist ? html` <small>(${x.assist})</small>` : ""}</li>`)}</ol></div>` : sb}
+    ${e && html`<div key=${pop.k} class=${"opop t-" + e.type + " " + e.team}><small>${EVG[e.type]}${e.min ? " · " + e.min + "'" : ""}</small>
+      ${e.type === "sub" ? html`<b><span class="in">▲ ${e.player}</span> <span class="out">▼ ${e.out}</span></b>` : html`<b>${who || "—"}</b>`}
+      ${["goal", "pen", "own"].includes(e.type) && e.assist ? html`<div class="oast">Assist · <b>${e.assist}</b></div>` : ""}
+      ${["goal", "pen", "own"].includes(e.type) ? html`<span class="oscr">${C.TEAM.short || "CHE"} ${L.score[0]} – ${L.score[1]} ${opp.slice(0, 3).toUpperCase()}</span>` : ""}</div>`}
+    ${cueOn && html`<div key=${cueOn.at} class=${"ocue c-" + cueOn.type}>
+      ${cueOn.type === "lineup" ? html`<div class="olu"><small>STARTING 7 · ${lu.formation || ""}</small>${lay ? lay.map((row, i) => html`<div key=${i} class="olr">${row.map((sl, j) => html`<span key=${j} style=${{ animationDelay: (i * 3 + j) * 120 + "ms" }}><i>${sl.pos || ""}</i>${sl.name || "TBC"}</span>`)}</div>`) : html`<p>No official lineup published</p>`}</div>`
+      : cueOn.type === "potm" ? html`<div class="opotm"><small>PLAYER OF THE MATCH</small><b>${L.potm || "To be announced"}</b>${C.byName[L.potm] && C.byName[L.potm].photo ? html`<img src=${C.byName[L.potm].photo} alt=""/>` : ""}</div>`
+      : cueOn.type === "countdown" ? html`<div class="ocd"><small>KICK-OFF IN</small><b>${L.kickoff && C.toDate(L.kickoff) ? (() => { const s = Math.max(0, (C.toDate(L.kickoff) - now) / 1000); return s >= 3600 ? Math.floor(s / 3600) + "h " + mmss(s % 3600) : mmss(s); })() : "Soon"}</b><p>${C.TEAM.name} v ${opp}</p></div>`
+      : html`<div class="oht"><small>${cueOn.type === "halftime" ? "HALF-TIME" : "FULL-TIME"}</small><b>${C.TEAM.name} ${L.score[0]} – ${L.score[1]} ${opp}</b>${(L.events || []).filter(x => ["goal", "pen", "own"].includes(x.type)).length ? html`<p>${L.events.filter(x => ["goal", "pen", "own"].includes(x.type)).map(x => `${x.player || (x.team === "them" ? opp : "")} ${x.min}'`).join(" · ")}</p>` : ""}</div>`}</div>`}
+  </div>`;
+}
+PAGES.overlay = Overlay;
+
+function Commentator() {
+  const pubL = C.useLive().live, [L, setL0] = useState(() => { try { return C.cleanLive(JSON.parse(localStorage.getItem("cfc:commdraft")) || pubL); } catch (e) { return C.cleanLive(pubL); } });
+  const [auto, setAuto] = useState(false), [busy, setBusy] = useState(false), bc = useRef(null), now = useNow(), s = C.adminSession(), canPub = s && C.adminAuth.can(["owner", "manager", "editor", "commentator"]);
+  const [f, setF] = useState({ team: "us", player: "", assist: "", out: "", type: "goal" });
+  useEffect(() => { try { bc.current = new BroadcastChannel(LIVE_CH); } catch (e) {} return () => bc.current && bc.current.close(); }, []);
+  const publish = async n => { setBusy(true); try { await C.adminAuth.publish("cfc_site", { key: "live", updated_by: s.user, updated_at: new Date().toISOString(), data: n }, "commentator update"); } catch (e) { C.toast(e.message, true); setAuto(false); } setBusy(false); };
+  const set = (patch) => { const n = C.cleanLive({ ...L, ...patch, ts: Date.now() }); n.cue = okCue(patch.cue || L.cue); n.clock = patch.clock !== undefined ? patch.clock : L.clock; n.ts = Date.now(); setL0(n);
+    try { localStorage.setItem("cfc:commdraft", JSON.stringify(n)); } catch (e) {} bc.current && bc.current.postMessage({ live: n }); if (auto && canPub) publish(n); };
+  const t = clockSec(L.clock, now), min = t == null ? 0 : Math.floor(t / 60) + 1;
+  const clockGo = () => set({ clock: L.clock && L.clock.running ? { base: clockSec(L.clock, Date.now()), running: false } : { base: (L.clock && L.clock.base) || 0, start: Date.now(), running: true } });
+  const addEv = () => { const e = { min, type: f.type, team: f.team, player: f.player, assist: ["goal", "pen"].includes(f.type) ? f.assist : "", out: f.type === "sub" ? f.out : "", text: "" };
+    const sc = [...L.score]; if (["goal", "pen", "own"].includes(f.type)) { const ours = f.type === "own" ? f.team === "them" : f.team === "us"; sc[ours ? 0 : 1]++; }
+    set({ events: [...L.events, e], score: sc }); setF({ ...f, player: "", assist: "", out: "" }); };
+  const undo = () => { const e = L.events[L.events.length - 1]; if (!e) return; const sc = [...L.score]; if (["goal", "pen", "own"].includes(e.type)) { const ours = e.type === "own" ? e.team === "them" : e.team === "us"; sc[ours ? 0 : 1] = Math.max(0, sc[ours ? 0 : 1] - 1); } set({ events: L.events.slice(0, -1), score: sc }); };
+  const pl = C.PLAYERS.map(p => p.name), opts = a => html`<option value="">—</option>${a.map(n => html`<option key=${n}>${n}</option>`)}`, cue = c => set({ cue: { type: c, at: Date.now() } });
+  return html`<main class="page"><${Hero} sm kick="BROADCAST" title="COMMENTATOR PANEL"><p>Run the live match: clock, score, events and on-screen graphics. Overlays open in this browser update instantly; signed-in commentators can also publish live to everyone.</p><//>
+    <${Band} first><div class="cmgrid">
+      <section class="panel cm"><h3>Match</h3><div class="fg"><label class="fl"><span>Opponent (club key or name)</span><input value=${L.opponent} onChange=${e => set({ opponent: e.target.value.slice(0, 60) })}/></label>
+        <label class="fl"><span>Competition</span><input value=${L.comp} onChange=${e => set({ comp: e.target.value.slice(0, 60) })}/></label><label class="fl"><span>Kick-off</span><input type="datetime-local" value=${(L.kickoff || "").slice(0, 16)} onChange=${e => set({ kickoff: e.target.value })}/></label>
+        <label class="fl chk"><input type="checkbox" checked=${L.active} onChange=${e => set({ active: e.target.checked })}/> Match is live on the site</label></div>
+        <div class="btns">${[["upcoming", "Pre-match"], ["live", "Live"], ["halftime", "Half-time"], ["fulltime", "Full-time"]].map(([k, t2]) => html`<button key=${k} class=${"btn sm " + (L.status === k ? "mag" : "o")} onClick=${() => set({ status: k })}>${t2}</button>`)}</div></section>
+      <section class="panel cm"><h3>Clock & score</h3><div class="cmclk"><b>${mmss(t || 0)}</b><button class="btn sm mag" onClick=${clockGo}>${L.clock && L.clock.running ? "Pause clock" : "Start clock"}</button><button class="btn sm o" onClick=${() => set({ clock: null })}>Reset</button></div>
+        <div class="cmsc">${[0, 1].map(i => html`<div key=${i}><small>${i ? C.clubName(L.opponent) || "Opponent" : C.TEAM.name}</small><div class="btns"><button class="btn sm o" aria-label="Minus one" onClick=${() => set({ score: L.score.map((v, j) => j === i ? Math.max(0, v - 1) : v) })}>−</button><b>${L.score[i]}</b><button class="btn sm o" aria-label="Plus one" onClick=${() => set({ score: L.score.map((v, j) => j === i ? v + 1 : v) })}>+</button></div></div>`)}</div></section>
+      <section class="panel cm"><h3>Add event (${min}')</h3><div class="fg"><label class="fl"><span>Type</span><select value=${f.type} onChange=${e => setF({ ...f, type: e.target.value })}>${Object.entries(EVG).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></label>
+        <label class="fl"><span>Team</span><select value=${f.team} onChange=${e => setF({ ...f, team: e.target.value })}><option value="us">${C.TEAM.name}</option><option value="them">Opponent</option></select></label>
+        <label class="fl"><span>${f.type === "sub" ? "Player on" : "Player"}</span>${f.team === "us" ? html`<select value=${f.player} onChange=${e => setF({ ...f, player: e.target.value })}>${opts(pl)}</select>` : html`<input value=${f.player} onInput=${e => setF({ ...f, player: e.target.value.slice(0, 40) })}/>`}</label>
+        ${["goal", "pen"].includes(f.type) && html`<label class="fl"><span>Assist</span>${f.team === "us" ? html`<select value=${f.assist} onChange=${e => setF({ ...f, assist: e.target.value })}>${opts(pl)}</select>` : html`<input value=${f.assist} onInput=${e => setF({ ...f, assist: e.target.value.slice(0, 40) })}/>`}</label>`}
+        ${f.type === "sub" && html`<label class="fl"><span>Player off</span>${f.team === "us" ? html`<select value=${f.out} onChange=${e => setF({ ...f, out: e.target.value })}>${opts(pl)}</select>` : html`<input value=${f.out} onInput=${e => setF({ ...f, out: e.target.value.slice(0, 40) })}/>`}</label>`}</div>
+        <div class="btns"><button class="btn sm mag" onClick=${addEv}>Add ${EVG[f.type].toLowerCase()}</button><button class="btn sm o" disabled=${!L.events.length} onClick=${undo}>Undo last</button></div>
+        <ol class="cmev">${L.events.slice(-6).map((e, i) => html`<li key=${i}>${e.min}' ${(C.EV[e.type] || C.EV.note)[0]} ${e.type === "sub" ? e.player + " ⇄ " + e.out : e.player}${e.assist ? " (" + e.assist + ")" : ""}</li>`)}</ol></section>
+      <section class="panel cm"><h3>On-screen graphics</h3><div class="btns">${[["lineup", "Starting 7"], ["countdown", "Countdown"], ["halftime", "Half-time"], ["fulltime", "Full-time"], ["potm", "Player of the Match"], ["none", "Clear graphic"]].map(([k, t2]) => html`<button key=${k} class=${"btn sm " + (okCue(L.cue).type === k && k !== "none" ? "mag" : "o")} onClick=${() => cue(k)}>${t2}</button>`)}</div>
+        <label class="fl"><span>Player of the Match</span><select value=${L.potm} onChange=${e => set({ potm: e.target.value })}>${opts(pl)}</select></label></section>
+      <section class="panel cm"><h3>Publishing</h3>${canPub ? html`<label class="fl chk"><input type="checkbox" checked=${auto} onChange=${e => { setAuto(e.target.checked); if (e.target.checked) publish(L); }}/> Publish every change live to everyone (${s.user}, ${s.role})</label>${busy ? html`<p class="muted small">Publishing…</p>` : ""}`
+        : html`<p class="muted small">${s ? `Your role (${s.role}) can't publish live.` : "Not signed in: changes only reach overlays open in this browser (fine for OBS window capture or Discord screen share from this computer)."} <a href="#admin">Admin sign-in</a></p>`}
+        <p class="muted small"><a href="#broadcast-studio">Open the broadcast studio</a> to get overlay links.</p></section>
+    </div><//></main>`;
+}
+PAGES.commentator = Commentator;
+
+function BroadcastStudio() {
+  const [o, setO] = useState({ layout: "bar", bg: "transparent", score: "1", scale: "1" }), qs = new URLSearchParams(o).toString(), url = `${location.origin}${location.pathname}#overlay~${qs}`;
+  const pv = useRef(null); useEffect(() => { const el = pv.current; if (!el || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => el.style.setProperty("--k", el.clientWidth / 1920)); ro.observe(el); return () => ro.disconnect(); }, []);
+  const S = (k, l, opts) => html`<label class="fl"><span>${l}</span><select value=${o[k]} onChange=${e => setO({ ...o, [k]: e.target.value })}>${opts.map(([v, t]) => html`<option key=${v} value=${v}>${t}</option>`)}</select></label>`;
+  return html`<main class="page"><${Hero} sm kick="BROADCAST" title="BROADCAST STUDIO"><p>Overlays for OBS and Discord screen share: scoreboard, goal / assist / substitution / card graphics, starting 7, half-time, full-time, Player of the Match and countdown, all driven from the <a href="#commentator">commentator panel</a>.</p><//>
+    <${Band} first><div class="bsg"><section class="panel cm"><h3>Overlay settings</h3>
+        ${S("layout", "Layout", [["bar", "Scoreboard bar (top-left)"], ["box", "Scoreboard box (top-right)"], ["minimal", "Minimal score bug"], ["full", "Full-screen presentation"]])}
+        ${S("bg", "Background", [["transparent", "Transparent (OBS browser source)"], ["green", "Green screen (chroma key)"], ["dark", "Dark (Discord screen share)"]])}
+        ${S("score", "Scoreboard", [["1", "Show"], ["0", "Hide (graphics only)"]])}${S("scale", "Size", [["0.75", "Small"], ["1", "Normal"], ["1.25", "Large"], ["1.5", "Extra large"]])}
+        <label class="fl"><span>Overlay link</span><input readOnly value=${url} onFocus=${e => e.target.select()}/></label>
+        <div class="btns"><button class="btn sm mag" onClick=${() => C.copyLink(url, "Overlay link")}>Copy overlay link</button><a class="btn sm o" href=${url} target="_blank" rel="noopener">Open overlay</a><a class="btn sm o" href="#commentator">Commentator panel</a></div></section>
+      <section class="panel cm"><h3>Preview</h3><div class="bsprev" ref=${pv}><iframe title="Overlay preview" src=${"index.html#overlay~" + qs} loading="lazy"></iframe></div><p class="muted small">Preview is 1920×1080 scaled down. 7-a-side lineup graphics use the official Starting 7 and its formation.</p></section></div>
+      <section class="panel cm"><h3>How to use it</h3><ol class="bshow">
+        <li><b>OBS:</b> Sources → + → Browser. Paste the overlay link, width 1920, height 1080. With "Transparent" the video underneath shows through. Tick "Refresh browser when scene becomes active".</li>
+        <li><b>Discord screen share:</b> choose the Dark or Green background, click Open overlay, then share that browser window in your Discord call.</li>
+        <li><b>Run the match</b> in the commentator panel. On the same computer and browser, overlays update instantly. To update overlays anywhere (e.g. OBS on another PC), sign in as a commentator and turn on "Publish every change"; that needs the Supabase setup.</li>
+      </ol></section><//></main>`;
+}
+PAGES["broadcast-studio"] = BroadcastStudio;
+
 window.CFC_MATCH = { buildReport, printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();
