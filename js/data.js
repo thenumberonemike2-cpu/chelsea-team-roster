@@ -76,8 +76,7 @@ window.CLUB_DATA = {
     { name: "just_lunamn", pos: "MID", clubs: ["mex", "rfl"], former: [], photo: "assets/players/just_lunamn.webp" },
     { name: "Ihkira",      pos: "ATT", clubs: ["elbe"],       former: [], photo: "assets/players/Ihkira.webp" },
     { name: "nenxfl",      pos: "ATT", clubs: [],             former: ["rfl"], photo: "assets/players/nenxfl.webp" },
-    { name: "nemaxfv",     pos: "ATT", clubs: [],             former: ["ifa"], photo: "assets/players/nemaxfv.webp" },
-    { name: "Nemadyx",     pos: "ATT", clubs: [],             former: [], photo: "assets/players/Nemadyx.webp" }
+    { name: "nemaxfv",     pos: "ATT", clubs: [],             former: ["ifa"], photo: "assets/players/nemaxfv.webp" }
   ],
 
   /* Management. role: "Owner" | "Co-Owner" | "Manager" | "Assistant Manager" | "Captain" | "Vice-Captain" | "Coach"
