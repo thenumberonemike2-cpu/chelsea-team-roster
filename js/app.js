@@ -137,6 +137,10 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
 
+/* smooth image fade-in: lazy images get .in once loaded (cached ones immediately) */
+const imgIn = i => i.complete && i.naturalWidth ? i.classList.add("in") : i.addEventListener("load", () => i.classList.add("in"), { once: true }) || i.addEventListener("error", () => i.classList.add("in"), { once: true });
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches("img[loading=lazy]")) imgIn(n); n.querySelectorAll && n.querySelectorAll("img[loading=lazy]:not(.in)").forEach(imgIn); } }).observe(document.documentElement, { childList: true, subtree: true });
+
 /* click ripple on buttons (Full effects) */
 addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".btn,.tab,.seg button"); if (!b || !fxFull()) return;
   const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, i = document.createElement("i"); i.className = "rpl";
@@ -455,6 +459,7 @@ function Home({ go, setJob, open }) {
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting 7</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
+    <${Facts}/>
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
     <${HomeXI} open=${open}/>
     <${Potd} open=${open}/>
@@ -571,6 +576,21 @@ function HomeXI({ open }) { // official lineup preview on the homepage (only whe
         ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">?</span>`}<b>${p ? p.name : "TBC"}</b><small>${sl.r}</small></button>`; })}</div>
     <div class="hxis"><span class="hxf">${L.f}</span><p class="muted">The official formation, published by management${L.published ? " on " + fmtDate(L.published) : ""}.</p>
       ${L.cap ? html`<p><b>Captain</b> · ${L.cap}${L.vc ? html` &nbsp; <b>Vice</b> · ${L.vc}` : ""}</p>` : ""}<div class="btns"><a class="btn mag" href="#lineup">See the Starting 7</a><a class="btn o" href="#tactics">Tactical lab</a></div></div></div><//>`;
+}
+function Facts() { // ticker of facts counted live from the roster (nothing typed in by hand)
+  const F = useMemo(() => {
+    const n = k => PLAYERS.filter(p => p.pos === k).length, f = [`${PLAYERS.length} players in the squad`];
+    f.push(`${n("GK")} goalkeepers · ${n("DEF")} defenders · ${n("MID")} midfielders · ${n("ATT")} attackers`);
+    const cnt = {}; for (const p of PLAYERS) for (const k of new Set(p.clubs || [])) if (CLUBS[k] && k !== "chelsea") cnt[k] = (cnt[k] || 0) + 1;
+    const clubs = Object.keys(cnt).filter(k => CLUBS[k].type !== "league"), leagues = Object.keys(cnt).filter(k => CLUBS[k].type === "league");
+    if (clubs.length) f.push(`Our players also turn out for ${clubs.length} other club${clubs.length > 1 ? "s" : ""}`);
+    const top = clubs.sort((a, b) => cnt[b] - cnt[a])[0]; if (top && cnt[top] > 1) f.push(`${cnt[top]} players are also at ${CLUBS[top].name}`);
+    for (const l of leagues) f.push(`${cnt[l]} player${cnt[l] > 1 ? "s" : ""} also play${cnt[l] > 1 ? "" : "s"} in the ${CLUBS[l].name}`);
+    const L = officialL(); if (L) f.push(`Official formation: ${L.f}`);
+    if (RESULTS.length) f.push(`${RESULTS.length} match${RESULTS.length > 1 ? "es" : ""} recorded`);
+    f.push(`${TEAM.season || TEAM.name} · 7-a-side on Roblox`);
+    return f; }, []);
+  return html`<div class="facts" role="region" aria-label="Club facts"><div class="factt">${[0, 1].map(k => html`<span key=${k} aria-hidden=${k > 0}>${F.map((t, i) => html`<b key=${i}><img src=${TEAM.logo} alt=""/>${t}</b>`)}</span>`)}</div></div>`;
 }
 function Potd({ open }) { // "Player of the day": a different squad member each day, picked by the date (not a rating)
   const ps = PLAYERS.filter(p => p.photo); if (!ps.length) return null;
@@ -1519,7 +1539,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181654";
+const HUB_V = "202612181702";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");

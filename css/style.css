@@ -1933,3 +1933,14 @@ html[data-fx=off] .potdph,html[data-fx=off] .potdph img{animation:none}@media (p
 .rpl{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.45),rgba(255,255,255,0) 60%);transform:scale(0);animation:rpl .65s var(--ease) forwards;pointer-events:none}
 @keyframes rpl{to{transform:scale(1);opacity:0}}
 .ctl .rnd{min-height:40px;font-size:15px;padding:0 14px}
+/* club facts ticker */
+.facts{position:relative;overflow:hidden;border-block:1px solid rgba(var(--gold-rgb),.35);background:linear-gradient(90deg,#031650,#05307a 50%,#031650);-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.factt{display:flex;width:max-content;animation:facts 55s linear infinite}.facts:hover .factt{animation-play-state:paused}
+.factt span{display:flex}.factt b{display:inline-flex;align-items:center;gap:10px;padding:13px 34px 13px 0;font:700 15px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e9eefc;white-space:nowrap}
+.factt img{width:20px;height:20px;border-radius:50%;opacity:.85}
+@keyframes facts{to{transform:translateX(-50%)}}
+html[data-fx=off] .factt{animation:none;flex-wrap:wrap;width:auto}html[data-fx=off] .factt span+span{display:none}
+@media (prefers-reduced-motion:reduce){.factt{animation:none;flex-wrap:wrap;width:auto}.factt span+span{display:none}}
+/* images fade in as they load */
+img[loading=lazy]{transition:opacity .5s ease}
+img[loading=lazy]:not(.in){opacity:0}
