@@ -1,5 +1,22 @@
 # Test report — 2026-12-18
 
+## Phase 3 — Foundations (data architecture + security)
+
+| Area | What was tested | Result |
+| --- | --- | --- |
+| Database | `003_club_platform.sql` run twice (safe to re-run); `npm run test:sql` **87/87** | pass |
+| Roles | player can't publish the live match or broadcasts; commentator can; media edits news but not the roster; editor edits results; owner edits everything | pass |
+| Drafts / scheduling | visitors see published content only — not drafts, not scheduled content before its time | pass |
+| Undo / backups | every edit kept in history (2 versions after 1 edit); owners can take a full backup; editors can't | pass |
+| Private data | private scouting, availability, attendance, other fans' profiles and individual votes are hidden from visitors and other roles | pass |
+| Voting | one vote per poll, no changing it, no voting on a closed poll, no fake option, no voting as someone else; results = counts only | pass |
+| Predictions | can't predict after kick-off; fans can't create matches; leaderboard points from the real result (exact = 3) | pass |
+| Website content | published online sections replace data.js; drafts, scheduled and malformed sections ignored; removing online restores data.js | pass |
+| League labels | RFL / IFA shown as leagues on roster tags, list view, profiles and transfers | pass |
+| Regression | t8, t10, t11, tprof, tradio, tpage, tsync, tsync2, tadmin + bot 41/41 | pass |
+
+Bug found by the regression suite and fixed: a new screen-reader helper CSS class (`.sr`) clashed with the signing-reveal animation's class, which broke the "Reveal" on Transfers. Renamed to `.vh`.
+
 ## Phase 2 — Squad hub + calendar + conflicts (Playwright, desktop 1440 px + phone 390 px)
 
 Data used: the real `data.js`, plus a separate **test-only** dataset (3 results, fixtures, training, a cup, a clash) that is never deployed.

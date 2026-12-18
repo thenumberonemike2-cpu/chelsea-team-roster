@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 339 · In development: 1 · Implemented: 4 · Tested: 1 · Requires external configuration: 1 · Completed: 153
+**Totals:** Not started: 323 · In development: 1 · Implemented: 4 · Tested: 17 · Requires external configuration: 1 · Completed: 153
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -128,7 +128,7 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | Key players | Not started |  |
 | Tactical observations | Not started |  |
 | Match preparation notes | Not started |  |
-| Private reports for authorised management only | Not started | Needs Supabase |
+| Private reports for authorised management only | Tested | Database ready + tested; UI next phase; needs Supabase |
 
 ## 9. Competition tools  ·  `#competitions`
 
@@ -467,37 +467,37 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| POTM / POTMonth / Goal of the Month / kit / decisions / polls | Not started | Needs Supabase |
-| Deadlines | Not started | Needs Supabase |
-| Results with animated bars | Not started | Needs Supabase |
-| Duplicate-vote prevention | Not started | Needs Supabase |
-| Authenticated backend | Not started | Needs Supabase |
-| Never shows local votes as community results | Not started | Needs Supabase |
+| POTM / POTMonth / Goal of the Month / kit / decisions / polls | Not started | Database tested; needs Supabase |
+| Deadlines | Tested | Database tested; needs Supabase |
+| Results with animated bars | Not started | Database tested; needs Supabase |
+| Duplicate-vote prevention | Tested | Database tested; needs Supabase |
+| Authenticated backend | Tested | Database tested; needs Supabase |
+| Never shows local votes as community results | Not started | Database tested; needs Supabase |
 
 ## 29. Match predictions
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Score + winner predictions | Not started | Needs Supabase |
-| Deadlines | Not started | Needs Supabase |
-| Points from real results | Not started | Needs Supabase |
-| History | Not started | Needs Supabase |
-| Season leaderboard | Not started | Needs Supabase |
-| Accuracy stats | Not started | Needs Supabase |
-| Community rankings | Not started | Needs Supabase |
-| No money or gambling | Not started | Needs Supabase |
+| Score + winner predictions | Not started | Database tested; needs Supabase |
+| Deadlines | Tested | Database tested; needs Supabase |
+| Points from real results | Tested | Database tested; needs Supabase |
+| History | Not started | Database tested; needs Supabase |
+| Season leaderboard | Tested | Database tested; needs Supabase |
+| Accuracy stats | Not started | Database tested; needs Supabase |
+| Community rankings | Not started | Database tested; needs Supabase |
+| No money or gambling | Tested | Database tested; needs Supabase |
 
 ## 30. Fan profiles & memberships
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Display name, favourite player/position | Not started | Needs Supabase |
-| Prediction history | Not started | Needs Supabase |
-| Website achievements | Not started | Needs Supabase |
-| Collectible cards | Not started | Needs Supabase |
-| Membership card download | Not started | Needs Supabase |
-| Participation | Not started | Needs Supabase |
-| Secure authentication, private data protected | Not started | Needs Supabase |
+| Display name, favourite player/position | Not started | Database tested; needs Supabase |
+| Prediction history | Not started | Database tested; needs Supabase |
+| Website achievements | Not started | Database tested; needs Supabase |
+| Collectible cards | Not started | Database tested; needs Supabase |
+| Membership card download | Not started | Database tested; needs Supabase |
+| Participation | Not started | Database tested; needs Supabase |
+| Secure authentication, private data protected | Tested | Database tested; needs Supabase |
 
 ## 31. Fantasy Chelsea  ·  `#fantasy`
 
@@ -544,7 +544,7 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | --- | --- | --- |
 | Secure Supabase authentication | Completed | Requires Supabase project |
 | Owner/admin, manager permissions | Completed |  |
-| Media, commentator, player permissions | Not started |  |
+| Media, commentator, player permissions | Tested | Database roles + policies tested (87 checks); editor screens come in Phase 7 |
 | Online roster editor | Not started |  |
 | Online statistics editor | Not started |  |
 | Online news editor | Not started |  |
@@ -555,13 +555,13 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | Recruitment manager | Not started |  |
 | Staff management | Not started |  |
 | Training schedules | Not started |  |
-| Attendance tracking | Not started |  |
-| Match availability submissions | Not started |  |
-| Private scouting reports | Not started |  |
-| Scheduled publishing | Not started |  |
-| Admin activity log | Implemented | cfc_audit table + writes; viewer not built |
-| Undo and redo | Not started |  |
-| Database backups | Not started |  |
+| Attendance tracking | Tested | Managers-only table tested; UI in Phase 7 |
+| Match availability submissions | Tested | Players submit own only (tested); UI in Phase 7 |
+| Private scouting reports | Tested | Table + managers-only policy tested; UI in Phase 4 |
+| Scheduled publishing | Tested | Database + site honour publish_at (tested); editor UI in Phase 7 |
+| Admin activity log | Implemented | cfc_audit + content history tables; viewer in Phase 7 |
+| Undo and redo | Tested | Every edit versioned in cfc_content_history (tested); UI in Phase 7 |
+| Database backups | Tested | cfc_backup() for owners/managers (tested); button in Phase 7 |
 | Database restoration | Not started |  |
 | Preview before publishing | Completed | Lineup / live match / broadcasts |
 | Secure online publishing | Completed | Lineup / live match / broadcasts |

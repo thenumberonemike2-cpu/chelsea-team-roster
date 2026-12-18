@@ -255,7 +255,7 @@ function Compare() {
   return html`<main class="page"><${Hero} sm kick="SQUAD" title="COMPARE PLAYERS"><p>Put up to four Chelsea players side by side. Only recorded numbers are used, and anything not recorded is clearly marked.</p><//>
     <${Band} first>
       <div class="cmpsel">${sel.map((n, i) => html`<span key=${n} class="cmpchip" style=${{ "--c": COLS[i] }}><${Av} p=${C.byName[n]}/>${n}<button aria-label=${"Remove " + n} onClick=${() => set(sel.filter(x => x !== n))}>✕</button></span>`)}
-        ${sel.length < 4 && html`<label class="fl cmpadd"><span class="sr">Add a player</span><select value="" onChange=${e => e.target.value && set([...sel, e.target.value])}><option value="">+ Add a player…</option>${ORDER.map(k => html`<optgroup key=${k} label=${POS[k].label}>${opts.filter(p => p.pos === k).map(p => html`<option key=${p.name} value=${p.name}>${p.name}</option>`)}</optgroup>`)}</select></label>`}
+        ${sel.length < 4 && html`<label class="fl cmpadd"><span class="vh">Add a player</span><select value="" onChange=${e => e.target.value && set([...sel, e.target.value])}><option value="">+ Add a player…</option>${ORDER.map(k => html`<optgroup key=${k} label=${POS[k].label}>${opts.filter(p => p.pos === k).map(p => html`<option key=${p.name} value=${p.name}>${p.name}</option>`)}</optgroup>`)}</select></label>`}
         ${sel.length > 1 && html`<button class="btn sm o" onClick=${() => C.copyLink(location.href, "Comparison link")}>Copy link</button>`}</div>
       ${sel.length < 2 ? html`<${Empty} icon="users" title="Pick at least two players">Use “Add a player” to start a comparison.<//>` : html`
       <div class="cmpgrid" style=${{ "--n": R.length }}>
