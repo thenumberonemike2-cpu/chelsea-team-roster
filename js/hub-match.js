@@ -512,7 +512,7 @@ const clockSec = (ck, now) => !ck ? null : Math.max(0, (ck.base || 0) + (ck.runn
 const mmss = t => t == null ? "" : `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const okCue = c => c && ["lineup", "halftime", "fulltime", "potm", "countdown", "none"].includes(c.type) ? c : { type: "none", at: 0 };
 function useLiveFeed() { // newest of: published (Supabase / data.js) and same-browser panel
-  const pub = C.useLive().live, [loc, setLoc] = useState(null);
+  const pub = C.useLive().live, [loc, setLoc] = useState(() => { try { const d = JSON.parse(localStorage.getItem("cfc:commdraft")); return d && Date.now() - (d.ts || 0) < 12 * 3600e3 ? C.cleanLive(d) : null; } catch (e) { return null; } });
   useEffect(() => { let bc; try { bc = new BroadcastChannel(LIVE_CH); bc.onmessage = e => e.data && e.data.live && setLoc(C.cleanLive(e.data.live)); } catch (x) {} return () => bc && bc.close(); }, []);
   return loc && (loc.ts || 0) >= (pub.ts || 0) ? loc : pub;
 }

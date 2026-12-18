@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 102 · In development: 1 · Implemented: 5 · Tested: 16 · Requires external configuration: 2 · Completed: 374
+**Totals:** Not started: 84 · In development: 1 · Implemented: 5 · Tested: 16 · Requires external configuration: 2 · Completed: 392
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -171,24 +171,24 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Transparent OBS scoreboard overlay | Not started |  |
-| Full-screen presentation mode | Not started |  |
-| Animated starting lineup overlay | Not started |  |
-| Goalscorer overlay | Not started |  |
-| Assist announcement | Not started |  |
-| Substitution overlay | Not started |  |
-| Yellow card graphic | Not started |  |
-| Red card graphic | Not started |  |
-| Half-time graphic | Not started |  |
-| Full-time graphic | Not started |  |
-| Player of the Match graphic | Not started |  |
-| Match countdown graphic | Not started |  |
-| Animated team badges | Not started |  |
-| Configurable scoreboard layouts | Not started |  |
-| Transparent background options | Not started |  |
-| Separate commentator control panel | Not started |  |
-| 7-a-side formats | Not started |  |
-| OBS / Discord screen-share capture | Not started |  |
+| Transparent OBS scoreboard overlay | Completed |  |
+| Full-screen presentation mode | Completed |  |
+| Animated starting lineup overlay | Completed |  |
+| Goalscorer overlay | Completed |  |
+| Assist announcement | Completed |  |
+| Substitution overlay | Completed |  |
+| Yellow card graphic | Completed |  |
+| Red card graphic | Completed |  |
+| Half-time graphic | Completed |  |
+| Full-time graphic | Completed |  |
+| Player of the Match graphic | Completed |  |
+| Match countdown graphic | Completed |  |
+| Animated team badges | Completed |  |
+| Configurable scoreboard layouts | Completed |  |
+| Transparent background options | Completed |  |
+| Separate commentator control panel | Completed |  |
+| 7-a-side formats | Completed |  |
+| OBS / Discord screen-share capture | Completed |  |
 
 ## 12. Digital matchday passes  ·  `#matchpass`
 
