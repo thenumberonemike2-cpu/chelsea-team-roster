@@ -53,6 +53,81 @@ const statsKnown = PLAYERS.some(p => KEYS.some(([k]) => STATS[p.name][k] != null
 let toastFn = null;
 const toast = m => toastFn && toastFn(m);
 
+/* ================= effects engine ================= */
+const FX_KEY = "cfc:fx";
+const mq = q => window.matchMedia && matchMedia(q).matches;
+const fxDefault = () => mq("(prefers-reduced-motion: reduce)") ? "off" : (mq("(pointer: coarse)") || innerWidth < 760) ? "reduced" : "full";
+const getFx = () => { try { return localStorage.getItem(FX_KEY) || fxDefault(); } catch (e) { return fxDefault(); } };
+const applyFx = v => { document.documentElement.dataset.fx = v; };
+applyFx(getFx());
+const fxFull = () => document.documentElement.dataset.fx === "full";
+const fxOn = () => document.documentElement.dataset.fx !== "off";
+
+/* one rAF-throttled scroll listener: reading progress + parallax offset */
+(() => { let q = false; const r = document.documentElement;
+  const upd = () => { q = false; const h = r.scrollHeight - innerHeight; r.style.setProperty("--prog", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0); r.style.setProperty("--sy", fxFull() ? Math.round(scrollY) : 0); };
+  addEventListener("scroll", () => { if (!q) { q = true; requestAnimationFrame(upd); } }, { passive: true }); addEventListener("resize", upd); setTimeout(upd, 0); })();
+
+/* reveal once on scroll (.rv, .stg) and pause hero animations off-screen */
+const revealIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const el = e.target;
+  if (el.classList.contains("stg")) [...el.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 10)));
+  el.setAttribute("data-in", ""); revealIO.unobserve(el); }), { threshold: .06, rootMargin: "0px 0px -5% 0px" }) : null;
+const heroIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("paused", !e.isIntersecting))) : null;
+const scanReveal = () => {
+  document.querySelectorAll(".rv:not([data-in]),.stg:not([data-in])").forEach(el => { if (revealIO && fxOn()) revealIO.observe(el); else el.setAttribute("data-in", ""); });
+  if (heroIO) document.querySelectorAll(".hero:not([data-o])").forEach(h => { h.dataset.o = 1; heroIO.observe(h); });
+};
+let scanQ = false;
+new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame(() => { scanQ = false; scanReveal(); }); } }).observe(document.getElementById("root"), { childList: true, subtree: true });
+
+/* cursor effects (mouse only, Full effects): 3D tilt + light on .tilt, magnetic pull on .mag */
+(() => { let el = null, raf = 0, ev = null;
+  const reset = t => { t.classList.remove("tilting"); ["--rx", "--ry"].forEach(k => t.style.removeProperty(k)); if (t.classList.contains("mag")) t.style.transform = ""; };
+  const run = () => { raf = 0; const t = ev.target && ev.target.closest ? ev.target.closest(".tilt,.mag") : null;
+    if (el && el !== t) reset(el); el = t; if (!t || !fxFull()) return;
+    const r = t.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    if (t.classList.contains("tilt")) { t.classList.add("tilting"); t.style.setProperty("--rx", ((.5 - y) * 9).toFixed(2) + "deg"); t.style.setProperty("--ry", ((x - .5) * 11).toFixed(2) + "deg"); t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); }
+    else t.style.transform = `translate(${((x - .5) * 8).toFixed(1)}px,${((y - .5) * 6).toFixed(1)}px)`; };
+  addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
+
+/* keep removed items briefly so they can animate out */
+function useExit(list, key, ms = 260) {
+  const [out, setOut] = useState([]), prev = useRef(list);
+  useLayoutEffect(() => { const now = new Set(list.map(key)), gone = prev.current.filter(x => !now.has(key(x))); prev.current = list;
+    setOut(o => [...o.filter(x => !now.has(key(x))), ...(fxOn() ? gone : [])]);
+    if (gone.length && fxOn()) setTimeout(() => setOut(o => o.filter(x => !gone.includes(x))), ms); }, [list]);
+  const live = new Set(list.map(key));
+  return [...list.map(x => ({ x, out: false })), ...out.filter(x => !live.has(key(x))).map(x => ({ x, out: true }))];
+}
+/* FLIP: slide [data-k] children from their old position to the new one */
+function useFlip(ref, dep) {
+  const rects = useRef({});
+  useLayoutEffect(() => { const box = ref.current; if (!box) return; const next = {};
+    box.querySelectorAll("[data-k]").forEach(el => { const r = el.getBoundingClientRect(), k = el.dataset.k, o = rects.current[k], now = { x: r.left + scrollX, y: r.top + scrollY };
+      next[k] = now; if (o && fxOn() && el.animate && (Math.abs(o.x - now.x) > 1 || Math.abs(o.y - now.y) > 1))
+        el.animate([{ transform: `translate(${o.x - now.x}px,${o.y - now.y}px)` }, { transform: "translate(0,0)" }], { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" }); });
+    rects.current = next; }, [dep]);
+}
+/* image that fades in when loaded (skeleton shows underneath) */
+const Img = ({ cls, src, alt }) => html`<img class=${cls} src=${src} alt=${alt || ""} loading="lazy" draggable="false"
+  ref=${el => { if (el && el.complete && el.naturalWidth) el.classList.add("ok"); }} onLoad=${e => e.currentTarget.classList.add("ok")}/>`;
+/* overlays render straight into <body> so animated page wrappers can't trap them */
+const Portal = ({ children }) => ReactDOM.createPortal(children, document.body);
+/* modal shell with matching open / close animation */
+function Modal({ onClose, label, style, cls, render }) {
+  const [out, setOut] = useState(false), done = useRef(false);
+  const close = () => { if (done.current) return; done.current = true; if (!fxOn()) return onClose(); setOut(true); setTimeout(onClose, 230); };
+  useEffect(() => { const f = e => e.key === "Escape" && close(); addEventListener("keydown", f); document.body.style.overflow = "hidden";
+    return () => { removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, []);
+  return html`<${Portal}><div class=${"ov" + (out ? " out" : "")} onClick=${e => e.target === e.currentTarget && close()}>
+    <div class=${"md " + (cls || "")} role="dialog" aria-modal="true" aria-label=${label} style=${style}>${render(close)}</div></div><//>`;
+}
+/* rolling digits: each changed character re-mounts and slides in */
+const Digits = ({ v }) => html`<span class="dgs">${String(v).split("").map((c, i, a) => html`<span key=${(a.length - i) + c} class="dg">${c}</span>`)}</span>`;
+/* staggered letters for big headings (each letter carries its own gold gradient) */
+const splitTitle = t => { let n = 0; return String(t).split(" ").map((w, k) => html`<${React.Fragment} key=${k}>${k ? " " : ""}<span class="w" aria-hidden="true">${[...w].map((c, j) => html`<span key=${j} class="ch" style=${{ "--i": n++ }}>${c}</span>`)}</span><//>`); };
+
 /* ================= small visual pieces ================= */
 function Badge({ k, x, ex, size, tip }) {
   const c = k ? CLUBS[k] : club(x); if (!c) return null;
@@ -178,21 +253,17 @@ async function matchCard(f) {
 
 /* preview modal with download (works on GitHub Pages; inside sandboxed viewers, right-click / long-press the image) */
 function ImgPreview({ job, close }) {
-  const [url, setUrl] = useState(null), [err, setErr] = useState(false), blobRef = useRef(null);
+  const [url, setUrl] = useState(null), [err, setErr] = useState(false);
   useEffect(() => { let off = false;
-    job.make().then(cv => cv.toBlob(b => { if (off) return; if (!b) { setErr(true); return; } blobRef.current = b; setUrl(URL.createObjectURL(b)); }, "image/png"))
-      .catch(() => setErr(true));
-    const f = e => e.key === "Escape" && close(); addEventListener("keydown", f);
-    return () => { off = true; removeEventListener("keydown", f); }; }, []);
+    job.make().then(cv => cv.toBlob(b => { if (off) return; if (!b) { setErr(true); return; } setUrl(URL.createObjectURL(b)); }, "image/png")).catch(() => setErr(true));
+    return () => { off = true; }; }, []);
   useEffect(() => () => url && URL.revokeObjectURL(url), [url]);
   const dl = () => { const a = document.createElement("a"); a.href = url; a.download = job.file; document.body.appendChild(a); a.click(); a.remove(); toast("Download started"); };
-  return html`<div class="ov" onClick=${e => e.target === e.currentTarget && close()}>
-    <div class="md" role="dialog" aria-modal="true" aria-label=${job.title}>
-      <button class="x" onClick=${close} aria-label="Close">×</button>
-      <div class="prev"><h2 style=${{ fontSize: "34px" }}>${job.title}</h2>
-        ${err ? html`<${Empty} title="Could not build the image">Open the site from its web address (not a saved file) and try again.<//>` : url ? html`<img src=${url} alt=${job.title}/>` : html`<p class="muted">Rendering…</p>`}
-        <div class="btns"><button class="btn" disabled=${!url} onClick=${dl}>Download PNG</button><button class="btn o" onClick=${close}>Close</button></div>
-        <p class="hint">If the download doesn't start, right-click (or long-press) the image and save it.</p></div></div></div>`;
+  return html`<${Modal} onClose=${close} label=${job.title} render=${cl => html`<button class="x" onClick=${cl} aria-label="Close">×</button>
+    <div class="prev"><h2 style=${{ fontSize: "34px" }}>${job.title}</h2>
+      ${err ? html`<${Empty} title="Could not build the image">Open the site from its web address (not a saved file) and try again.<//>` : url ? html`<img class="pimg" src=${url} alt=${job.title}/>` : html`<div class="skelbox" aria-label="Rendering"></div>`}
+      <div class="btns"><button class="btn mag" disabled=${!url} onClick=${dl}>Download PNG</button><button class="btn o" onClick=${cl}>Close</button></div>
+      <p class="hint">If the download doesn't start, right-click (or long-press) the image and save it.</p></div>`}/>`;
 }
 
 /* ================= routing + nav ================= */
@@ -201,7 +272,7 @@ const ALIAS = { xi: "lineup", "starting-xi": "lineup", squad: "roster", matches:
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) ? h : "home"; };
   const [r, setR] = useState(get);
-  useEffect(() => { const f = () => { setR(get()); window.scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
+  useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
 const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["matches", "Matches", [["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
@@ -219,15 +290,16 @@ function Nav({ route }) {
     <nav class=${"links" + (open ? " open" : "")} ref=${box} onClick=${e => e.target.closest("a") && setOpen(false)}>
       ${TOP.map(([k, t, sub]) => sub
         ? html`<div key=${k} class=${"dd" + (topOf(route) === k ? " on" : "")}><button data-top=${k} aria-haspopup="true">${t}</button>
-            <div class="menu">${sub.map(([s, st]) => html`<a key=${s} href=${"#" + s} aria-current=${route === s ? "page" : null}>${st}</a>`)}</div></div>`
+            <div class="menu">${sub.map(([s, st], j) => html`<a key=${s} style=${{ "--i": j }} href=${"#" + s} aria-current=${route === s ? "page" : null}>${st}</a>`)}</div></div>`
         : html`<a key=${k} data-top=${k} href=${"#" + k} aria-current=${route === k ? "page" : null}>${t}</a>`)}
       <a class="cta" href="#recruitment" aria-current=${route === "recruitment" ? "page" : null}>Join the club</a>
       ${ind && html`<span class="ind" style=${{ left: ind.left + "px", width: ind.width + "px" }}></span>`}
     </nav></div></header>`;
 }
 function Atmo() {
-  const dots = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ left: Math.random() * 100 + "%", "--d": 14 + Math.random() * 16 + "s", "--dl": -Math.random() * 30 + "s", "--x": (Math.random() * 120 - 60) + "px", "--c": i % 5 ? "#f2d68b" : "#5b8fff", width: i % 3 ? "2px" : "3px", height: i % 3 ? "2px" : "3px" })), []);
-  return html`<div class="atmo" aria-hidden="true">${dots.map((s, i) => html`<i key=${i} style=${s}></i>`)}</div>`;
+  const dots = useMemo(() => Array.from({ length: 22 }, (_, i) => ({ left: Math.random() * 100 + "%", "--d": 16 + Math.random() * 16 + "s", "--dl": -Math.random() * 30 + "s", "--x": (Math.random() * 120 - 60) + "px", "--c": i % 6 ? "#f2d68b" : "#8fb0ff", width: i % 3 ? "2px" : "3px", height: i % 3 ? "2px" : "3px" })), []);
+  return html`<div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div></div>
+    ${dots.map((s, i) => html`<i key=${i} style=${s}></i>`)}</div>`;
 }
 function Hero({ sm, kick, title, children, art }) {
   return html`<section class=${"hero" + (sm ? " sm" : "")}>
@@ -235,9 +307,9 @@ function Hero({ sm, kick, title, children, art }) {
     <div class="lamps l">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .7 + "s" }}></i>`)}</div>
     <div class="lamps r">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .5 + "s" }}></i>`)}</div>
     <div class="turf"></div>${art}
-    <div class="wrap"><div class="kick">${kick}</div><h1>${title}</h1>${children}</div></section>`;
+    <div class="wrap"><div class="kick">${kick}</div><h1 class="split" aria-label=${title}>${splitTitle(title)}</h1>${children}</div></section>`;
 }
-const Band = ({ first, children }) => html`<section class=${"band" + (first ? " first" : "")}><div class="wrap">${children}</div></section>`;
+const Band = ({ first, children }) => html`<section class=${"band rv" + (first ? " first" : "")}><div class="wrap">${children}</div></section>`;
 const H2 = ({ t, children }) => html`<div class="h2"><h2>${t}</h2>${children}</div>`;
 const MatchNav = ({ route }) => html`<div class="subnav" role="navigation" aria-label="Matches">${[["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]].map(([h, t]) => html`<a key=${h} class="tab" href=${"#" + h} aria-current=${route === h ? "page" : null}>${t}</a>`)}</div>`;
 
@@ -266,15 +338,15 @@ function Countdown({ setJob }) {
       <span class="muted">${f.t.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} · your local time</span>
       <div><span class=${"pill " + (home ? "h" : "a")}>${home ? "HOME" : "AWAY"}</span><span class="pill ok">CONFIRMED</span>
         ${setJob && html`<button class="btn sm o" style=${{ marginLeft: "8px" }} onClick=${() => setJob({ title: "Matchday announcement", file: "chelsea-matchday.png", make: () => matchCard(f) })}>Matchday graphic</button>`}</div></div>
-    <div class="clock">${[[Math.floor(s / 86400), "Days"], [Math.floor(s / 3600) % 24, "Hours"], [Math.floor(s / 60) % 60, "Mins"], [s % 60, "Secs"]].map(([v, l]) => html`<div key=${l}><b>${l === "Days" ? v : pad(v)}</b><span>${l}</span></div>`)}</div></div>`;
+    <div class="clock">${[[Math.floor(s / 86400), "Days"], [Math.floor(s / 3600) % 24, "Hours"], [Math.floor(s / 60) % 60, "Mins"], [s % 60, "Secs"]].map(([v, l]) => html`<div key=${l}><b><${Digits} v=${l === "Days" ? String(v) : pad(v)}/></b><span>${l}</span></div>`)}</div></div>`;
 }
 function Home({ go, setJob }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
   return html`<main class="page">
     <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true">${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
       <p>${PLAYERS.length} players. Four lines. One shirt. Browse the roster, build the starting XI and follow every match.</p>
-      <div class="btns"><a class="btn" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting XI</a>
-        <a class="btn b" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
+      <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting XI</a>
+        <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
     <${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadStats}/><//>
@@ -287,15 +359,17 @@ function Home({ go, setJob }) {
 }
 
 /* ================= roster ================= */
-function Card({ p, open, i }) {
-  return html`<button class="card" style=${{ "--c": POS[p.pos].c, animationDelay: i * 40 + "ms" }} onClick=${() => open(p)} aria-label=${"Open profile: " + p.name}>
-    <div class="top">${p.photo ? html`<img class="shot" src=${p.photo} alt="" loading="lazy"/>` : html`<${BigBadge} p=${p}/>`}<span class="pos">${p.pos}</span>${p.number != null && html`<span class="num">${p.number}</span>`}</div>
+function Card({ p, open, i, out }) {
+  return html`<button class=${"card tilt" + (out ? " out" : "")} data-k=${p.name} tabindex=${out ? -1 : null} style=${{ "--c": POS[p.pos].c, animationDelay: Math.min(i, 12) * 45 + "ms" }} onClick=${() => !out && open(p)} aria-label=${"Open profile: " + p.name}>
+    <span class="glare"></span>
+    <div class="top">${p.photo ? html`<${Img} cls="shot fade" src=${p.photo}/><span class="skel"></span>` : html`<${BigBadge} p=${p}/>`}<span class="pos">${p.pos}</span>${p.number != null && html`<span class="num">${p.number}</span>`}</div>
     <div class="body"><div class="nm"><b>${p.name}</b><${Arm} n=${p.name}/></div>
       <div class="meta">${POS[p.pos].one}${p.secondary && p.secondary.length ? " · also " + p.secondary.join(", ") : ""}</div>
-      <div class="bdr"><${Badges} p=${p}/></div><div class="meta"><${Tags} p=${p}/></div></div></button>`;
+      <div class="bdr"><${Badges} p=${p}/></div><div class="meta"><${Tags} p=${p}/></div>
+      <span class="more">View profile <i>→</i></span></div></button>`;
 }
-function Row({ p, open }) {
-  return html`<button class="row" style=${{ "--c": POS[p.pos].c }} onClick=${() => open(p)}>
+function Row({ p, open, out }) {
+  return html`<button class=${"row" + (out ? " out" : "")} data-k=${p.name} style=${{ "--c": POS[p.pos].c }} onClick=${() => !out && open(p)}>
     <span class="p">${p.pos}</span><${Av} p=${p}/>
     <span class="nm"><b>${p.name}</b><${Arm} n=${p.name}/><${Badges} p=${p}/></span>
     <span class="c3 meta" style=${{ marginTop: 0 }}>${p.clubs.map(k => CLUBS[k].name).join(" · ") || "—"}</span>
@@ -315,6 +389,8 @@ function Roster({ open }) {
   const set = o => setSt(s => { const n = Object.assign({}, s, o); store.set("cfc:roster", n); return n; });
   const { q, pos, view } = st;
   const list = useMemo(() => PLAYERS.filter(p => (pos === "ALL" || p.pos === pos) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [q, pos]);
+  const items = sorted(useExit(list, p => p.name), (a, b) => PLAYERS.indexOf(a.x) - PLAYERS.indexOf(b.x));
+  const box = useRef(); useFlip(box, view + "|" + items.map(o => o.x.name + o.out).join());
   useEffect(() => { const f = e => e.detail.setRows("#roster-out", PLAYERS.map(p => ({ Username: p.name, Position: POS[p.pos].one, "Club / league": p.clubs.map(k => CLUBS[k].name).join(", "), "Previous experience": p.former.map(k => "Ex-" + CLUBS[k].name).join(", ") }))); addEventListener("claude:export", f); return () => removeEventListener("claude:export", f); }, []);
   return html`<main class="page">
     <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><//>
@@ -322,44 +398,43 @@ function Roster({ open }) {
       <div class="tabs" role="group" aria-label="Filter by position">
         ${[["ALL", "All"], ...ORDER.map(k => [k, k])].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": k === "ALL" ? "var(--gold)" : POS[k].c }} aria-pressed=${pos === k} onClick=${() => set({ pos: k })}><i></i>${t}</button>`)}
       </div>
-      <label class="search"><span aria-hidden="true" style=${{ color: "var(--gold)" }}>⌕</span><input id="q" type="search" placeholder="Search username…" value=${q} onInput=${e => set({ q: e.target.value })} aria-label="Search players by username"/></label>
+      <label class="search"><span aria-hidden="true" class="si">⌕</span><input id="q" type="search" placeholder="Search username…" value=${q} onInput=${e => set({ q: e.target.value })} aria-label="Search players by username"/></label>
       <div class="seg" role="group" aria-label="View">${[["grid", "▦ Grid"], ["list", "☰ List"], ["pitch", "◫ Pitch"]].map(([k, t]) => html`<button key=${k} aria-pressed=${view === k} onClick=${() => set({ view: k })}>${t}</button>`)}</div>
       <div class="count" aria-live="polite">Showing ${list.length} of ${PLAYERS.length}</div>
     </div></div>
-    <div class="wrap" id="roster-out" style=${{ paddingBottom: "40px" }}>
+    <div class="wrap" id="roster-out" ref=${box} style=${{ paddingBottom: "40px" }}>
       ${view === "pitch" ? html`<${PitchView} list=${list} open=${open}/>` :
-        !list.length ? html`<div style=${{ marginTop: "32px" }}><${Empty} icon="user" title="No players match">Nothing matches “${q}”.<//><div style=${{ textAlign: "center", marginTop: "12px" }}><button class="btn sm o" onClick=${() => set({ q: "", pos: "ALL" })}>Clear filters</button></div></div>` :
-        ORDER.map(k => { const g = list.filter(p => p.pos === k); if (!g.length) return null;
-          return html`<section key=${k} class="grp" style=${{ "--c": POS[k].c }}><h2>${POS[k].label}<small>${g.length}</small></h2>
-            ${view === "grid" ? html`<div class="grid">${g.map((p, i) => html`<${Card} key=${p.name} p=${p} i=${i} open=${open}/>`)}</div>` : html`<div class="list">${g.map(p => html`<${Row} key=${p.name} p=${p} open=${open}/>`)}</div>`}</section>`; })}
+        !items.length ? html`<div style=${{ marginTop: "32px" }}><${Empty} icon="user" title="No players match">Nothing matches “${q}”.<//><div style=${{ textAlign: "center", marginTop: "12px" }}><button class="btn sm o" onClick=${() => set({ q: "", pos: "ALL" })}>Clear filters</button></div></div>` :
+        ORDER.map(k => { const g = items.filter(o => o.x.pos === k); if (!g.length) return null; const live = g.filter(o => !o.out).length;
+          return html`<section key=${k} class=${"grp" + (live ? "" : " gout")} style=${{ "--c": POS[k].c }}><h2>${POS[k].label}<small>${live}</small></h2>
+            ${view === "grid" ? html`<div class="grid">${g.map((o, i) => html`<${Card} key=${o.x.name} p=${o.x} i=${i} out=${o.out} open=${open}/>`)}</div>`
+              : html`<div class="list">${g.map(o => html`<${Row} key=${o.x.name} p=${o.x} out=${o.out} open=${open}/>`)}</div>`}</section>`; })}
     </div></main>`;
 }
 function Profile({ p, close, step, setJob }) {
-  useEffect(() => { const f = e => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }; addEventListener("keydown", f); document.body.style.overflow = "hidden";
-    return () => { removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, [p]);
+  useEffect(() => { const f = e => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   const ref = useRef(); useEffect(() => { ref.current && ref.current.focus(); }, [p]);
   const chip = (k, ex) => html`<span key=${k + ex} class="chip"><${Badge} k=${k} ex=${ex}/>${ex ? "Ex-" : ""}${CLUBS[k].name}</span>`;
   const s = STATS[p.name], cap = captainOf(p.name), none = html`<span class="muted">None listed</span>`;
-  return html`<div class="ov" onClick=${e => e.target === e.currentTarget && close()}>
-    <div class="md" role="dialog" aria-modal="true" aria-label=${p.name + " profile"} style=${{ "--c": POS[p.pos].c }} key=${p.name}>
-      <button class="x" ref=${ref} onClick=${close} aria-label="Close">×</button>
-      <div class="hd">${p.photo ? html`<img class="shot" src=${p.photo} alt=${p.name}/>` : html`<${BigBadge} p=${p}/>`}<div>
+  const rows = [
+    ["Primary position", html`<span class="chip" style=${{ padding: "4px 10px" }}><span style=${{ width: 10, height: 10, background: POS[p.pos].c }}></span>${POS[p.pos].one} (${p.pos})</span>`],
+    ["Secondary positions", p.secondary && p.secondary.length ? p.secondary.map(k => html`<span key=${k} class="tag">${POS[k] ? POS[k].one : k}</span>`) : none],
+    ["Jersey number", p.number != null ? html`<b style=${{ font: "800 24px var(--hd)" }}>#${p.number}</b>` : html`<span class="muted">Not assigned</span>`],
+    ["Armband", cap ? (cap === "C" ? "Captain" : "Vice-captain") : html`<span class="muted">—</span>`],
+    ["Club / league", p.clubs.length ? p.clubs.map(k => chip(k, false)) : none],
+    ["Previous clubs & league experience", p.former.length ? p.former.map(k => chip(k, true)) : none],
+    ["Achievements", p.achievements && p.achievements.length ? p.achievements.map((a, i) => html`<span key=${i} class="tag ex">🏆 ${a}</span>`) : none],
+    ["Season stats", KEYS.some(([k]) => s[k] != null) ? html`<div class="mini">${KEYS.map(([k, l], i) => html`<div key=${k} style=${{ "--i": i }}><b><${Digits} v=${s[k] != null ? s[k] : "—"}/></b><span>${l}</span></div>`)}</div>` : html`<span class="muted">Not recorded yet</span>`]];
+  return html`<${Modal} onClose=${close} label=${p.name + " profile"} style=${{ "--c": POS[p.pos].c }} render=${cl => html`
+    <button class="x" ref=${ref} onClick=${cl} aria-label="Close">×</button>
+    <div class="mdc" key=${p.name}>
+      <div class="hd">${p.photo ? html`<span class="shotw"><${Img} cls="shot fade" src=${p.photo} alt=${p.name}/></span>` : html`<${BigBadge} p=${p}/>`}<div>
         <div class="pp">${POS[p.pos].one.toUpperCase()}${p.number != null ? " · #" + p.number : ""}</div><h2>${p.name}</h2>
         <div class="nm" style=${{ marginTop: "10px" }}>${cap && html`<${Arm} n=${p.name}/>`}<${Badges} p=${p}/></div></div></div>
-      <dl>
-        <dt>Primary position</dt><dd><span class="chip" style=${{ padding: "4px 10px" }}><span style=${{ width: 10, height: 10, background: POS[p.pos].c }}></span>${POS[p.pos].one} (${p.pos})</span></dd>
-        <dt>Secondary positions</dt><dd>${p.secondary && p.secondary.length ? p.secondary.map(k => html`<span key=${k} class="tag">${POS[k] ? POS[k].one : k}</span>`) : none}</dd>
-        <dt>Jersey number</dt><dd>${p.number != null ? html`<b style=${{ font: "800 24px var(--hd)" }}>#${p.number}</b>` : html`<span class="muted">Not assigned</span>`}</dd>
-        <dt>Armband</dt><dd>${cap ? (cap === "C" ? "Captain" : "Vice-captain") : html`<span class="muted">—</span>`}</dd>
-        <dt>Club / league</dt><dd>${p.clubs.length ? p.clubs.map(k => chip(k, false)) : none}</dd>
-        <dt>Previous clubs & league experience</dt><dd>${p.former.length ? p.former.map(k => chip(k, true)) : none}</dd>
-        <dt>Achievements</dt><dd>${p.achievements && p.achievements.length ? p.achievements.map((a, i) => html`<span key=${i} class="tag ex">🏆 ${a}</span>`) : none}</dd>
-        <dt>Season stats</dt><dd>${KEYS.some(([k]) => s[k] != null) ? html`<div class="mini">${KEYS.map(([k, l]) => html`<div key=${k}><b>${s[k] != null ? s[k] : "—"}</b><span>${l}</span></div>`)}</div>` : html`<span class="muted">Not recorded yet</span>`}</dd>
-      </dl>
+      <dl>${rows.map(([t, v], i) => html`<${React.Fragment} key=${t}><dt style=${{ "--i": i }}>${t}</dt><dd style=${{ "--i": i }}>${v}</dd><//>`)}</dl>
       <div class="ft"><button class="btn o sm" onClick=${() => step(-1)}>← Prev</button>
-        <button class="btn sm" onClick=${() => setJob({ title: p.name + " — player card", file: p.name + "-card.png", make: () => playerCard(p) })}>Download player card</button>
-        <button class="btn o sm" onClick=${() => step(1)}>Next →</button></div>
-    </div></div>`;
+        <button class="btn sm mag" onClick=${() => setJob({ title: p.name + " — player card", file: p.name + "-card.png", make: () => playerCard(p) })}>Download player card</button>
+        <button class="btn o sm" onClick=${() => step(1)}>Next →</button></div></div>`}/>`;
 }
 
 /* ================= starting XI ================= */
@@ -370,7 +445,7 @@ function Lineup({ setJob }) {
   const F0 = Object.keys(FORMATIONS)[0];
   const [L, setL] = useState(() => { const s = store.get("cfc:xi", blank(F0)); return FORMATIONS[s.f] && s.xi.length === layout(s.f).length ? s : blank(F0); });
   const save = n => { store.set("cfc:xi", n); setL(n); };
-  const [pick, setPick] = useState(null), [ghost, setGhost] = useState(null), [hot, setHot] = useState(null);
+  const [pick, setPick] = useState(null), [ghost, setGhost] = useState(null), [hot, setHot] = useState(null), [reveal, setReveal] = useState(false);
   const slots = layout(L.f), used = new Set([...L.xi, ...L.subs].filter(Boolean));
   const place = (name, to, i) => { // swap-aware move
     const n = { ...L, xi: [...L.xi], subs: [...L.subs] }; let from = null;
@@ -391,7 +466,7 @@ function Lineup({ setJob }) {
     save({ ...L, xi, subs }); toast("Auto-filled by position"); };
 
   /* pointer drag & drop (mouse + touch) */
-  const drag = useRef(null);
+  const drag = useRef(null), suppress = useRef(0);
   const down = (e, name, from) => { if (!name || e.button > 0) return; if (e.pointerType === "mouse") e.preventDefault(); drag.current = { name, from, x: e.clientX, y: e.clientY, on: false }; };
   useEffect(() => {
     const move = e => { const d = drag.current; if (!d) return;
@@ -399,22 +474,22 @@ function Lineup({ setJob }) {
       d.on = true; e.preventDefault(); setGhost({ name: d.name, x: e.clientX, y: e.clientY });
       const t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest("[data-drop]"); setHot(z ? z.dataset.drop : null); };
     const up = e => { const d = drag.current; drag.current = null; if (!d || !d.on) return;
-      setGhost(null); setHot(null); d.moved = true; suppress.current = Date.now();
+      setGhost(null); setHot(null); suppress.current = Date.now();
       const t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest("[data-drop]"); if (!z) return;
       const [to, i] = z.dataset.drop.split(":"); place(d.name, to, +i); };
     addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up);
     return () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
   }, [L]);
-  const suppress = useRef(0); const click = fn => () => { if (Date.now() - suppress.current < 300) return; fn(); };
+  const click = fn => () => { if (Date.now() - suppress.current < 300) return; fn(); };
   const text = () => `${TEAM.name} — Starting XI (${L.f})\n\n` + slots.map((s, i) => `${s.r.padEnd(4)} ${L.xi[i] ? L.xi[i] + (L.cap === L.xi[i] ? " (C)" : L.vc === L.xi[i] ? " (VC)" : "") : "—"}`).join("\n") + `\n\nSubs: ${L.subs.filter(Boolean).join(", ") || "—"}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text()); toast("Lineup copied"); } catch (e) { toast("Copy blocked by the browser"); } };
   const filled = L.xi.filter(Boolean).length;
   return html`<main class="page" onDragStart=${e => e.preventDefault()}>
     <${Hero} sm kick="MATCHDAY" title="STARTING XI"><p>Choose a formation, then drag players onto the pitch — or tap a position to pick. Swap by dropping one player onto another. Saved on this device.</p><//>
     <${Band} first><div class="xi">
-      <div class="pitch" role="group" aria-label=${"Starting XI, " + L.f}><${PitchLines}/>
+      <div class=${"pitch" + (ghost ? " dragging" : "")} role="group" aria-label=${"Starting XI, " + L.f}><${PitchLines}/>
         ${slots.map((s, i) => { const p = byName[L.xi[i]], c = POS[ROLE(s.r)].c, id = "xi:" + i;
-          return html`<button key=${L.f + i} data-drop=${id} class=${"slot" + (pick && pick.where === "xi" && pick.i === i ? " sel" : "") + (hot === id ? " drop-hot" : "")} style=${{ left: s.x + "%", top: s.y + "%", "--c": c }}
+          return html`<button key=${p ? p.name : "e" + i} data-drop=${id} class=${"slot" + (pick && pick.where === "xi" && pick.i === i ? " sel" : "") + (hot === id ? " drop-hot" : "") + (p ? "" : " empty")} style=${{ left: s.x + "%", top: s.y + "%", "--c": c }}
             onPointerDown=${e => down(e, p && p.name, "xi")} onClick=${click(() => setPick({ where: "xi", i }))} aria-label=${s.r + ": " + (p ? p.name : "empty")}>
             ${p && (L.cap === p.name || L.vc === p.name) && html`<span class=${"arm" + (L.vc === p.name ? " v" : "")}>${L.cap === p.name ? "C" : "VC"}</span>`}
             ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">+</span>`}<b>${p ? p.name : "Drop player"}</b><small>${s.r}</small></button>`; })}
@@ -423,40 +498,62 @@ function Lineup({ setJob }) {
         <div class="panel pad"><h3>Formation</h3>
           <div class="tabs">${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" aria-pressed=${L.f === f} onClick=${() => changeF(f)}>${f}</button>`)}</div>
           <p class="muted" style=${{ margin: "14px 0" }}>${filled}/11 picked · Captain: ${L.cap || "—"} · Vice: ${L.vc || "—"}</p>
-          <div class="btns"><button class="btn sm" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
+          <div class="btns"><button class="btn sm g mag" onClick=${() => setReveal(true)} disabled=${!filled}>▶ Reveal lineup</button>
+            <button class="btn sm mag" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
             <button class="btn sm o" onClick=${auto}>Auto-fill</button><button class="btn sm o" onClick=${copy}>Copy text</button>
             <button class="btn sm o" onClick=${() => { save(blank(L.f)); toast("Lineup cleared"); }}>Clear</button></div></div>
         <div class="panel pad"><h3>Substitutes</h3><div class="bench">
           ${L.subs.map((n, i) => { const p = byName[n], id = "subs:" + i;
-            return html`<button key=${i} data-drop=${id} class=${"bslot" + (pick && pick.where === "subs" && pick.i === i ? " sel" : "") + (hot === id ? " drop-hot" : "")} style=${{ "--c": p ? POS[p.pos].c : null }}
+            return html`<button key=${n || "e" + i} data-drop=${id} class=${"bslot" + (pick && pick.where === "subs" && pick.i === i ? " sel" : "") + (hot === id ? " drop-hot" : "") + (p ? " filled" : "")} style=${{ "--c": p ? POS[p.pos].c : null }}
               onPointerDown=${e => down(e, n, "subs")} onClick=${click(() => setPick({ where: "subs", i }))}>
               ${p ? html`<${Av} p=${p}/>` : html`<span class="av" style=${{ color: "var(--mut)" }}>+</span>`}<b>${p ? p.name : "Sub " + (i + 1)}</b><small>${p ? p.pos : ""}</small></button>`; })}</div></div>
-        <div class="panel pad" data-drop="pool:0" style=${hot === "pool:0" ? { borderColor: "var(--gold)" } : null}><h3>Squad</h3><div class="pool">
+        <div class=${"panel pad" + (hot === "pool:0" ? " pool-hot" : "")} data-drop="pool:0"><h3>Squad</h3><div class="pool">
           ${PLAYERS.map(p => html`<button key=${p.name} class=${"bslot" + (used.has(p.name) ? " used" : "")} style=${{ "--c": POS[p.pos].c }} onPointerDown=${e => down(e, p.name, "pool")}
             onClick=${click(() => { const k = L.xi.indexOf(null); if (used.has(p.name)) toast(p.name + " is already selected"); else if (k > -1) { place(p.name, "xi", k); } else { const b = L.subs.indexOf(null); b > -1 ? place(p.name, "subs", b) : toast("XI and bench are full"); } })}>
             <${Av} p=${p}/><b>${p.name}</b><small>${p.pos}</small></button>`)}</div>
           <p class="hint">Drag a player onto the pitch or bench. Drop a selected player here to remove them.</p></div>
       </div></div><//>
-    ${ghost && byName[ghost.name] && html`<div class="ghost" style=${{ left: ghost.x + "px", top: ghost.y + "px" }}><${Disc} p=${byName[ghost.name]}/><b>${ghost.name}</b></div>`}
+    ${ghost && byName[ghost.name] && html`<${Portal}><div class="ghost" style=${{ left: ghost.x + "px", top: ghost.y + "px" }}><${Disc} p=${byName[ghost.name]}/><b>${ghost.name}</b></div><//>`}
     ${pick && html`<${Picker} L=${L} pick=${pick} slots=${slots} close=${() => setPick(null)}
       assign=${n => { place(n, pick.where, pick.i); setPick(null); }} clear=${() => { const n = { ...L, xi: [...L.xi], subs: [...L.subs] }; n[pick.where][pick.i] = null; save(n); setPick(null); }}
       setArm=${(k, n) => { const o = { ...L, [k]: n }; if (k === "cap" && o.vc === n) o.vc = null; if (k === "vc" && o.cap === n) o.cap = null; save(o); setPick(null); toast(n + (k === "cap" ? " is captain" : " is vice-captain")); }}/>`}
+    ${reveal && html`<${LineupReveal} L=${L} slots=${slots} close=${() => setReveal(false)}/>`}
   </main>`;
 }
 function Picker({ L, pick, slots, close, assign, clear, setArm }) {
   const role = pick.where === "xi" ? slots[pick.i].r : null, g = role ? ROLE(role) : null, cur = L[pick.where][pick.i];
   const list = sorted(PLAYERS, (a, b) => (g ? (b.pos === g) - (a.pos === g) : 0) || ORDER.indexOf(a.pos) - ORDER.indexOf(b.pos));
-  const ref = useRef(); useEffect(() => { ref.current && ref.current.focus(); const f = e => e.key === "Escape" && close(); addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
-  return html`<div class="ov" onClick=${e => e.target === e.currentTarget && close()}>
-    <div class="md" role="dialog" aria-modal="true" aria-label="Choose a player" style=${{ "--c": g ? POS[g].c : "var(--gold)" }}>
-      <button class="x" ref=${ref} onClick=${close} aria-label="Close">×</button>
-      <div class="hd" style=${{ padding: "24px 22px" }}><div><div class="pp">${role ? "POSITION · " + role : "SUBSTITUTE " + (pick.i + 1)}</div><h2 style=${{ fontSize: "40px" }}>Choose a player</h2>
-        ${cur && html`<div class="btns" style=${{ marginTop: "12px" }}>${pick.where === "xi" && html`<button class="btn sm" onClick=${() => setArm("cap", cur)}>Make captain</button><button class="btn sm o" onClick=${() => setArm("vc", cur)}>Make vice-captain</button>`}<button class="btn sm o" onClick=${clear}>Remove ${cur}</button></div>`}</div></div>
-      <div class="pick">${list.map(p => html`<button key=${p.name} class="bslot" style=${{ "--c": POS[p.pos].c }} onClick=${() => assign(p.name)}>
-        <${Av} p=${p}/><b>${p.name}</b><small>${p.name === cur ? "SELECTED" : L.xi.includes(p.name) ? "IN XI · SWAP" : L.subs.includes(p.name) ? "BENCH · SWAP" : p.pos}</small></button>`)}</div>
-    </div></div>`;
+  const ref = useRef(); useEffect(() => { ref.current && ref.current.focus(); }, []);
+  return html`<${Modal} onClose=${close} label="Choose a player" style=${{ "--c": g ? POS[g].c : "var(--gold)" }} render=${cl => html`
+    <button class="x" ref=${ref} onClick=${cl} aria-label="Close">×</button>
+    <div class="hd" style=${{ padding: "24px 22px" }}><div><div class="pp">${role ? "POSITION · " + role : "SUBSTITUTE " + (pick.i + 1)}</div><h2 style=${{ fontSize: "40px" }}>Choose a player</h2>
+      ${cur && html`<div class="btns" style=${{ marginTop: "12px" }}>${pick.where === "xi" && html`<button class="btn sm" onClick=${() => setArm("cap", cur)}>Make captain</button><button class="btn sm o" onClick=${() => setArm("vc", cur)}>Make vice-captain</button>`}<button class="btn sm o" onClick=${clear}>Remove ${cur}</button></div>`}</div></div>
+    <div class="pick stg">${list.map(p => html`<button key=${p.name} class="bslot" style=${{ "--c": POS[p.pos].c }} onClick=${() => assign(p.name)}>
+      <${Av} p=${p}/><b>${p.name}</b><small>${p.name === cur ? "SELECTED" : L.xi.includes(p.name) ? "IN XI · SWAP" : L.subs.includes(p.name) ? "BENCH · SWAP" : p.pos}</small></button>`)}</div>`}/>`;
 }
-
+/* cinematic lineup reveal: one starter at a time, then the full XI */
+function LineupReveal({ L, slots, close }) {
+  const xi = slots.map((s, i) => ({ s, p: byName[L.xi[i]] })).filter(o => o.p), n = xi.length;
+  const [k, setK] = useState(0), [out, setOut] = useState(false);
+  const shut = () => { setOut(true); setTimeout(close, fxOn() ? 380 : 0); };
+  useEffect(() => { if (k >= n) return; const t = setTimeout(() => setK(k + 1), fxOn() ? 1900 : 1200); return () => clearTimeout(t); }, [k]);
+  useEffect(() => { const f = e => { if (e.key === "Escape") shut(); if (e.key === "ArrowRight") setK(x => Math.min(n, x + 1)); if (e.key === "ArrowLeft") setK(x => Math.max(0, x - 1)); };
+    addEventListener("keydown", f); document.body.style.overflow = "hidden"; return () => { removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, []);
+  const cur = xi[k];
+  return html`<${Portal}><div class=${"cine" + (out ? " out" : "")} role="dialog" aria-modal="true" aria-label="Starting XI reveal">
+    <div class="cbg"></div><div class="fl l"></div><div class="fl r"></div>
+    ${cur ? html`<div class="cp" key=${k} style=${{ "--c": POS[ROLE(cur.s.r)].c }}>
+        <div class="cpor">${cur.p.photo ? html`<img src=${cur.p.photo} alt=""/>` : html`<${Disc} p=${cur.p}/>`}</div>
+        <div class="ctx"><span class="cnum">${k + 1}<small>/${n}</small></span><span class="cpos">${cur.s.r} · ${POS[ROLE(cur.s.r)].one.toUpperCase()}</span>
+          <h2 class="cname split">${splitTitle(cur.p.name.toUpperCase())}</h2>
+          <div class="cbd"><${Badges} p=${cur.p}/>${(L.cap === cur.p.name || L.vc === cur.p.name) && html`<span class="arm">${L.cap === cur.p.name ? "CAPTAIN" : "VICE-CAPTAIN"}</span>`}</div></div></div>`
+      : html`<div class="csum" key="sum"><span class="kick">${TEAM.name.toUpperCase()} · ${L.f}</span><h2 class="split">${splitTitle("STARTING XI")}</h2>
+        <div class="cgrid">${xi.map(({ s, p }, i) => html`<div key=${p.name} style=${{ "--i": i, "--c": POS[ROLE(s.r)].c }}><${Disc} p=${p}/><b>${p.name}</b><small>${s.r}</small></div>`)}</div></div>`}
+    <div class="cbar">${xi.map((o, i) => html`<i key=${i} class=${i < k ? "d" : i === k ? "a" : ""}></i>`)}</div>
+    <div class="cctl"><button class="btn sm o" onClick=${() => setK(Math.max(0, k - 1))} disabled=${k === 0}>‹ Prev</button>
+      ${k < n ? html`<button class="btn sm o" onClick=${() => setK(n)}>Skip to XI</button>` : html`<button class="btn sm o" onClick=${() => setK(0)}>Replay</button>`}
+      <button class="btn sm" onClick=${shut}>Close</button></div></div><//>`;
+}
 /* ================= matches ================= */
 const Side = ({ us, x, right }) => html`<div class=${"tm" + (right ? " r" : "")}>${right && (us ? TEAM.name : clubName(x))}${us ? html`<${Badge} k="chelsea" tip=""/>` : html`<${Badge} x=${x} tip=""/>`}${!right && (us ? TEAM.name : clubName(x))}</div>`;
 const statusPill = f => { const t = toDate(f.kickoff || f.date), now = Date.now(), st = f.status || "confirmed";
@@ -469,7 +566,7 @@ function Fixtures({ route, setJob }) {
   return html`<main class="page"><${Hero} sm kick=${TEAM.season || "SCHEDULE"} title="FIXTURES"><p>Upcoming matches, kick-off times in your local time, and a live countdown to the next confirmed game.</p><//>
     <${Band} first><${MatchNav} route=${route}/>${list.length > 0 && html`<${Countdown} setJob=${setJob}/><div style=${{ height: "22px" }}></div>`}
       ${list.length ? html`<div class="fx">${list.map((f, i) => { const home = f.home !== false;
-        return html`<div key=${i} class="fxr"><div class="d1"><b style=${{ font: "700 18px var(--hd)" }}>${fmtDate(f.kickoff || f.date)}</b><br/><small>${fmtTime(f.kickoff) || "Kick-off TBA"}</small></div>
+        return html`<div key=${i} class="fxr rv"><div class="d1"><b style=${{ font: "700 18px var(--hd)" }}>${fmtDate(f.kickoff || f.date)}</b><br/><small>${fmtTime(f.kickoff) || "Kick-off TBA"}</small></div>
           <${Side} us=${home} x=${f.opponent} right/><div class="vs">VS</div><${Side} us=${!home} x=${f.opponent}/>
           <div class="d2"><small>${f.comp || ""}</small><br/><span class=${"pill " + (home ? "h" : "a")}>${home ? "HOME" : "AWAY"}</span>${statusPill(f)}</div></div>`; })}</div>`
         : html`<${Empty} icon="cal" title="No matches scheduled">The next fixtures will be announced in our Discord and listed here with kick-off times and a countdown.<//>`}<//></main>`;
@@ -480,34 +577,38 @@ function Results({ route }) {
   return html`<main class="page"><${Hero} sm kick="FULL TIME" title="RESULTS"><p>Final scores, goalscorers, assists and player of the match.</p><//>
     <${Band} first><${MatchNav} route=${route}/>
       ${list.length ? html`<${Record}/><p class="muted" style=${{ margin: "0 0 18px" }}>Recent form (oldest → newest): <${Form} s=${form}/></p>
-        <div class="fx">${list.map((r, i) => { const home = r.home !== false, res = resultOf(r), o = openI === i;
-          return html`<div key=${i} class="fxr" style=${{ cursor: "pointer" }} onClick=${() => setOpen(o ? null : i)} role="button" tabindex="0" aria-expanded=${o} onKeyDown=${e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(o ? null : i))}>
+        <div class="fx">${list.map((r, i) => { const home = r.home !== false, res = resultOf(r), o = openI === i, tog = () => setOpen(o ? null : i);
+          return html`<div key=${i} class=${"fxr rv r" + res + (o ? " open" : "")} style=${{ cursor: "pointer" }} onClick=${tog} role="button" tabindex="0" aria-expanded=${o} onKeyDown=${e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tog())}>
+            ${res === "W" && html`<span class="cele" aria-hidden="true">${Array.from({ length: 10 }, (_, j) => html`<i key=${j} style=${{ "--a": j * 36 + "deg", "--dl": (j % 3) * 60 + "ms" }}></i>`)}</span>`}
             <div class="d1"><span class=${"res " + res}>${res}</span> <b style=${{ font: "700 17px var(--hd)", marginLeft: "6px" }}>${fmtDate(r.date)}</b></div>
             <${Side} us=${home} x=${r.opponent} right/>
             <div class="score"><span>${home ? r.for : r.against}</span><i>–</i><span>${home ? r.against : r.for}</span></div>
             <${Side} us=${!home} x=${r.opponent}/>
             <div class="d2"><small>${r.comp || ""}</small><br/><span class=${"pill " + (home ? "h" : "a")}>${home ? "HOME" : "AWAY"}</span><span class="pill">${o ? "HIDE ▲" : "DETAILS ▼"}</span></div>
-            ${o && html`<div class="det">
+            <div class="detw" aria-hidden=${!o}><div><div class="det">
               <div><b>Goals:</b> ${r.goals && r.goals.length ? html`<ul>${r.goals.map((g, j) => html`<li key=${j}>⚽ ${g.scorer}${g.min != null ? " " + g.min + "'" : ""}${g.assist ? html` <span class="muted">· assist ${g.assist}</span>` : ""}</li>`)}</ul>` : html`<span class="muted">Not recorded</span>`}</div>
               <div><b>Player of the match:</b> ${r.potm || html`<span class="muted">Not recorded</span>`}</div>
-              ${r.notes && html`<div><b>Notes:</b> ${r.notes}</div>`}</div>`}</div>`; })}</div>`
+              ${r.notes && html`<div><b>Notes:</b> ${r.notes}</div>`}</div></div></div></div>`; })}</div>`
         : html`<${Empty} icon="ball" title="No results yet">Scores, goalscorers and player-of-the-match awards appear here after each match.<//>`}<//></main>`;
 }
 function Record() {
   const w = RESULTS.filter(r => resultOf(r) === "W").length, d = RESULTS.filter(r => resultOf(r) === "D").length, l = RESULTS.length - w - d;
   const gf = RESULTS.reduce((a, r) => a + (+r.for || 0), 0), ga = RESULTS.reduce((a, r) => a + (+r.against || 0), 0);
-  return html`<div class="stats" style=${{ marginBottom: "18px" }}><div class="stat"><b>${RESULTS.length}</b><span>Played</span></div>
-    <div class="stat" style=${{ "--c": "#22c98a" }}><b>${w}</b><span>Won</span></div><div class="stat" style=${{ "--c": "#b9b6ad" }}><b>${d}</b><span>Drawn</span></div>
-    <div class="stat" style=${{ "--c": "#ff4d61" }}><b>${l}</b><span>Lost</span></div><div class="stat"><b>${gf}:${ga}</b><span>Goals for : against</span></div></div>`;
+  return html`<div class="stats" style=${{ marginBottom: "18px" }}><div class="stat"><${Count} to=${RESULTS.length} max=${RESULTS.length}/><span>Played</span></div>
+    <div class="stat" style=${{ "--c": "#22c98a" }}><${Count} to=${w} c="#22c98a" max=${RESULTS.length}/><span>Won</span></div><div class="stat" style=${{ "--c": "#b9b6ad" }}><${Count} to=${d} c="#b9b6ad" max=${RESULTS.length}/><span>Drawn</span></div>
+    <div class="stat" style=${{ "--c": "#ff4d61" }}><${Count} to=${l} c="#ff4d61" max=${RESULTS.length}/><span>Lost</span></div><div class="stat"><b>${gf}:${ga}</b><span>Goals for : against</span></div></div>`;
 }
 function Table({ route }) {
   const rows = sorted(STANDINGS.map(r => ({ ...r, pts: r.pts != null ? r.pts : (+r.w || 0) * 3 + (+r.d || 0), gd: (+r.gf || 0) - (+r.ga || 0) })), (a, b) => b.pts - a.pts || b.gd - a.gd || (b.gf || 0) - (a.gf || 0));
-  return html`<main class="page"><${Hero} sm kick=${TEAM.season || "LEAGUE"} title="LEAGUE TABLE"><p>Standings with points, goal difference and recent form.</p><//>
+  const prev = useMemo(() => store.get("cfc:table", {}), []); // positions last time this visitor looked
+  useEffect(() => { const o = {}; rows.forEach((r, i) => o[r.team] = i + 1); if (rows.length) store.set("cfc:table", o); }, []);
+  return html`<main class="page"><${Hero} sm kick=${TEAM.season || "LEAGUE"} title="LEAGUE TABLE"><p>Standings with points, goal difference and recent form. Arrows show movement since your last visit.</p><//>
     <${Band} first><${MatchNav} route=${route}/>
       ${rows.length ? html`<div class="scroll"><table class="tbl"><thead><tr><th>#</th><th class="l">Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr></thead>
-        <tbody>${rows.map((r, i) => html`<tr key=${r.team} class=${r.team === TEAM.name ? "us" : ""}><td>${i + 1}</td>
+        <tbody>${rows.map((r, i) => { const was = prev[r.team], mv = was ? was - (i + 1) : 0;
+          return html`<tr key=${r.team} class=${(r.team === TEAM.name ? "us " : "") + (mv ? "moved " + (mv > 0 ? "up" : "dn") : "")} style=${{ "--i": i }}><td>${i + 1}${mv ? html`<span class="mv">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</span>` : ""}</td>
           <td class="l"><span class="team"><${Badge} x=${r.team === TEAM.name ? TEAM.logo : (r.badge || r.team)} tip=""/><b>${r.team}</b></span></td>
-          <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd > 0 ? "+" + r.gd : r.gd}</td><td class="pts">${r.pts}</td><td>${r.form ? html`<${Form} s=${r.form}/>` : "—"}</td></tr>`)}</tbody></table></div>`
+          <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd > 0 ? "+" + r.gd : r.gd}</td><td class="pts">${r.pts}</td><td>${r.form ? html`<${Form} s=${r.form}/>` : "—"}</td></tr>`; })}</tbody></table></div>`
         : html`<${Empty} icon="table" title="Table not published yet">League standings appear here once the season table is released.<//>`}<//></main>`;
 }
 
@@ -523,8 +624,8 @@ function Stats({ open }) {
   return html`<main class="page"><${Hero} sm kick="NUMBERS" title="PLAYER STATS"><p>Appearances, goals, assists, clean sheets, saves and player-of-the-match awards — worked out from recorded matches and player data.</p><//>
     <${Band} first>
       ${!statsKnown ? html`<${Empty} icon="chart" title="No statistics recorded yet">Leaderboards fill in automatically once match results or player stats are added.<//>` : html`
-        <${H2} t="Leaderboards"/><div class="lbd"><${Board} t="Top goalscorers" k="goals"/><${Board} t="Top assists" k="assists"/><${Board} t="Player of the match" k="potm"/><${Board} t="Appearances" k="apps"/></div>
-        <${H2} t="By position"><span/><//><div class="lbd"><${Board} t="Goalkeepers · saves" k="saves" f="GK"/><${Board} t="Goalkeepers · clean sheets" k="cleanSheets" f="GK"/><${Board} t="Defenders · clean sheets" k="cleanSheets" f="DEF"/><${Board} t="Midfielders · assists" k="assists" f="MID"/><${Board} t="Attackers · goals" k="goals" f="ATT"/></div>`}
+        <${H2} t="Leaderboards"/><div class="lbd stg"><${Board} t="Top goalscorers" k="goals"/><${Board} t="Top assists" k="assists"/><${Board} t="Player of the match" k="potm"/><${Board} t="Appearances" k="apps"/></div>
+        <${H2} t="By position"><span/><//><div class="lbd stg"><${Board} t="Goalkeepers · saves" k="saves" f="GK"/><${Board} t="Goalkeepers · clean sheets" k="cleanSheets" f="GK"/><${Board} t="Defenders · clean sheets" k="cleanSheets" f="DEF"/><${Board} t="Midfielders · assists" k="assists" f="MID"/><${Board} t="Attackers · goals" k="goals" f="ATT"/></div>`}
       <div style=${{ height: "36px" }}></div><${H2} t="All players"><p>Click a column to sort</p><//>
       <div class="ctl" style=${{ position: "static", background: "none", border: 0, padding: "0 0 14px" }}><div style=${{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
         <div class="tabs">${[["ALL", "All"], ...ORDER.map(k => [k, k])].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": k === "ALL" ? "var(--gold)" : POS[k].c }} aria-pressed=${pos === k} onClick=${() => setPos(k)}><i></i>${t}</button>`)}</div>
@@ -537,27 +638,44 @@ function Stats({ open }) {
 
 /* ================= transfers ================= */
 function Transfers({ setJob }) {
-  const [f, setF] = useState("all");
+  const [f, setF] = useState("all"), [rev, setRev] = useState(null);
   const all = sorted(TRANSFERS, (a, b) => (toDate(b.date) || 0) - (toDate(a.date) || 0)), list = all.filter(t => f === "all" || t.type === f);
   const ins = TRANSFERS.filter(t => t.type === "in").length;
-  return html`<main class="page"><${Hero} sm kick="TRANSFER CENTRE" title="TRANSFERS"><p>Every signing and departure, with club badges, dates and official announcement graphics.</p><//>
+  const card = t => ({ title: t.type !== "out" ? "Welcome to " + TEAM.name : "Departure announcement", file: t.player + (t.type !== "out" ? "-welcome" : "-farewell") + ".png", make: () => transferCard(t) });
+  return html`<main class="page"><${Hero} sm kick="TRANSFER CENTRE" title="TRANSFERS"><p>Every signing and departure, with club badges, dates, cinematic reveals and official announcement graphics.</p><//>
     <${Band} first>
-      ${TRANSFERS.length > 0 && html`<div class="stats" style=${{ gridTemplateColumns: "repeat(3,minmax(0,1fr))", marginBottom: "22px" }}><div class="stat"><b>${TRANSFERS.length}</b><span>Total moves</span></div><div class="stat" style=${{ "--c": "#22c98a" }}><b>${ins}</b><span>Signings</span></div><div class="stat" style=${{ "--c": "#ff4d61" }}><b>${TRANSFERS.length - ins}</b><span>Departures</span></div></div>`}
+      ${TRANSFERS.length > 0 && html`<div class="stats" style=${{ gridTemplateColumns: "repeat(3,minmax(0,1fr))", marginBottom: "22px" }}><div class="stat"><${Count} to=${TRANSFERS.length} max=${TRANSFERS.length}/><span>Total moves</span></div><div class="stat" style=${{ "--c": "#22c98a" }}><${Count} to=${ins} c="#22c98a" max=${TRANSFERS.length}/><span>Signings</span></div><div class="stat" style=${{ "--c": "#ff4d61" }}><${Count} to=${TRANSFERS.length - ins} c="#ff4d61" max=${TRANSFERS.length}/><span>Departures</span></div></div>`}
       <div class="subnav">${[["all", "Transfer history"], ["in", "New signings"], ["out", "Departures"]].map(([k, t]) => html`<button key=${k} class="tab" aria-pressed=${f === k} onClick=${() => setF(k)}>${t}</button>`)}</div>
       ${list.length ? html`<div class="fx">${list.map((t, i) => { const inn = t.type !== "out", p = byName[t.player];
-        return html`<div key=${i} class="tc" style=${{ "--c": inn ? "#22c98a" : "#ff4d61" }}><span class="d">${fmtDate(t.date)}</span><span class="ty">${inn ? "IN" : "OUT"}</span>
+        return html`<div key=${t.player + t.date + f} class="tc rv" style=${{ "--c": inn ? "#22c98a" : "#ff4d61" }}><span class="d">${fmtDate(t.date)}</span><span class="ty">${inn ? "IN" : "OUT"}</span>
           <span class="who">${p ? html`<${Av} p=${p}/>` : null}<b>${t.player}</b></span>
-          <span class="path">${t.from ? html`<span class="club"><${Badge} x=${t.from}/>${clubName(t.from)}</span>` : "—"}<span style=${{ color: "var(--gold)" }}>→</span>
-            <span class="club"><${Badge} x=${t.to || (inn ? "chelsea" : "")}/>${clubName(t.to || (inn ? "chelsea" : "")) || "—"}</span>${t.note ? html`<small>${t.note}</small>` : ""}</span>
-          <span class="act"><button class="btn sm o" onClick=${() => setJob({ title: inn ? "Welcome to " + TEAM.name : "Departure announcement", file: t.player + (inn ? "-welcome" : "-farewell") + ".png", make: () => transferCard(t) })}>${inn ? "Welcome card" : "Farewell card"}</button></span></div>`; })}</div>`
-        : html`<${Empty} icon="swap" title=${TRANSFERS.length ? "Nothing in this filter" : "No transfers announced"}>Official signings and departures will appear here with “Welcome to ${TEAM.name}” announcement graphics.<//>`}<//></main>`;
+          <span class="path">${t.from ? html`<span class="club ca"><${Badge} x=${t.from}/>${clubName(t.from)}</span>` : "—"}<span style=${{ color: "var(--gold)" }}>→</span>
+            <span class="club cb"><${Badge} x=${t.to || (inn ? "chelsea" : "")}/>${clubName(t.to || (inn ? "chelsea" : "")) || "—"}</span>${t.note ? html`<small>${t.note}</small>` : ""}</span>
+          <span class="act">${inn && html`<button class="btn sm g mag" onClick=${() => setRev(t)}>▶ Reveal</button> `}<button class="btn sm o" onClick=${() => setJob(card(t))}>${inn ? "Welcome card" : "Farewell card"}</button></span></div>`; })}</div>`
+        : html`<${Empty} icon="swap" title=${TRANSFERS.length ? "Nothing in this filter" : "No transfers announced"}>Official signings and departures will appear here with cinematic “Welcome to ${TEAM.name}” reveals and announcement graphics.<//>`}<//>
+    ${rev && html`<${SigningReveal} t=${rev} close=${() => setRev(null)} download=${() => { setRev(null); setJob(card(rev)); }}/>`}</main>`;
+}
+/* cinematic signing reveal (replayable) */
+function SigningReveal({ t, close, download }) {
+  const [n, setN] = useState(0), [out, setOut] = useState(false), p = byName[t.player] || {}, ph = t.photo || p.photo;
+  const shut = () => { setOut(true); setTimeout(close, fxOn() ? 380 : 0); };
+  useEffect(() => { const f = e => e.key === "Escape" && shut(); addEventListener("keydown", f); document.body.style.overflow = "hidden"; return () => { removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, []);
+  return html`<${Portal}><div class=${"cine sr" + (out ? " out" : "")} role="dialog" aria-modal="true" aria-label=${"Welcome to " + TEAM.name + ", " + t.player}>
+    <div class="cbg"></div><div class="fl l"></div><div class="fl r"></div>
+    <div class="srw" key=${n}>
+      <div class="flash"></div>
+      ${ph && html`<img class="srp" src=${ph} alt=""/>`}
+      <div class="srt"><span class="k">OFFICIAL · NEW SIGNING</span><div class="w1">WELCOME TO</div><div class="w2">${TEAM.name.toUpperCase()}</div>
+        <div class="srb">${t.from && html`<span class="sa"><${Badge} x=${t.from} size="72px" tip=""/></span><span class="sarr">→</span>`}<span class="sb"><${Badge} k="chelsea" size="72px" tip=""/></span></div>
+        <div class="w3">${t.player}</div><div class="w4">${fmtDate(t.date)}</div></div></div>
+    <div class="cctl"><button class="btn sm o" onClick=${() => setN(n + 1)}>↻ Replay</button><button class="btn sm o" onClick=${download}>Download graphic</button><button class="btn sm" onClick=${shut}>Close</button></div></div><//>`;
 }
 
 /* ================= news ================= */
 const CAT = { Signing: "#22c98a", Match: "#5b8fff", Result: "#d6b25e", Announcement: "#f2d68b", Achievement: "#ff9f2e", Recruitment: "#c58bff" };
 function NewsList({ n, cat }) {
   const list = sorted(NEWS.filter(a => !cat || cat === "All" || a.category === cat), (a, b) => (toDate(b.date) || 0) - (toDate(a.date) || 0)).slice(0, n || 999);
-  return list.length ? html`<div class="news">${list.map((a, i) => html`<article key=${i} class="panel post" style=${{ "--c": CAT[a.category] || "var(--gold)" }}><div class="t"><span>${a.category || "News"}</span>${fmtDate(a.date)}</div><h3>${a.title}</h3>${a.body && html`<p>${a.body}</p>`}</article>`)}</div>`
+  return list.length ? html`<div class="news stg">${list.map((a, i) => html`<article key=${i} class="panel post" style=${{ "--c": CAT[a.category] || "var(--gold)" }}><div class="t"><span>${a.category || "News"}</span>${fmtDate(a.date)}</div><h3>${a.title}</h3>${a.body && html`<p>${a.body}</p>`}</article>`)}</div>`
     : html`<${Empty} icon="news" title=${NEWS.length ? "No stories in this category" : "No announcements yet"}>Signings, match previews, results, achievements and recruitment news will be posted here.<//>`;
 }
 function News() {
@@ -574,7 +692,7 @@ function Management({ open }) {
   if (TEAM.viceCaptain && !people.some(s => s.role === "Vice-Captain")) people.push({ name: TEAM.viceCaptain, role: "Vice-Captain" });
   const list = sorted(people, (a, b) => ((ROLES.indexOf(a.role) + 1) || 99) - ((ROLES.indexOf(b.role) + 1) || 99));
   return html`<main class="page"><${Hero} sm kick="THE CLUB" title="MANAGEMENT"><p>Ownership, coaching staff and the players who wear the armband.</p><//>
-    <${Band} first>${list.length ? html`<div class="staff">${list.map((s, i) => { const p = byName[s.name], ph = s.photo || (p && p.photo);
+    <${Band} first>${list.length ? html`<div class="staff stg">${list.map((s, i) => { const p = byName[s.name], ph = s.photo || (p && p.photo);
       return html`<button key=${i} class="panel st" onClick=${() => p && open(p)} style=${{ cursor: p ? "pointer" : "default" }}>
         ${ph ? html`<img class="ph" src=${ph} alt=""/>` : html`<span class="ph">${initials(s.name)}</span>`}<span class="rl">${s.role.toUpperCase()}</span><b>${s.name}</b></button>`; })}</div>`
       : html`<${Empty} icon="user" title="Management to be announced">Owner, co-owner, manager, assistant manager, captain, vice-captain and coaching staff profiles will appear here.<//>`}<//></main>`;
@@ -590,11 +708,11 @@ function About() {
       <div class="panel pad"><h3>Club history</h3>${ABOUT.history ? html`<p style=${{ margin: 0, whiteSpace: "pre-line" }}>${ABOUT.history}</p>` : html`<p class="muted" style=${{ margin: 0 }}>Our story is still being written — the club history will be published here.</p>`}</div>
       <div class="panel pad"><h3>Ambitions & objectives</h3>${ABOUT.ambitions.length ? html`<ul class="req">${ABOUT.ambitions.map((a, i) => html`<li key=${i}>${a}</li>`)}</ul>` : html`<p class="muted" style=${{ margin: 0 }}>Season objectives will be announced by club management.</p>`}</div>
     </div><//>
-    <${Band}><${H2} t="Honours & trophies"/>${TROPHIES.length ? html`<div class="trophies">${TROPHIES.map((t, i) => html`<div key=${i} class="panel trophy"><${Cup}/><b>${t.title}</b><span class="muted">${t.season || ""}${t.note ? " · " + t.note : ""}</span></div>`)}</div>`
+    <${Band}><${H2} t="Honours & trophies"/>${TROPHIES.length ? html`<div class="trophies stg">${TROPHIES.map((t, i) => html`<div key=${i} class="panel trophy"><${Cup}/><b>${t.title}</b><span class="muted">${t.season || ""}${t.note ? " · " + t.note : ""}</span></div>`)}</div>`
       : html`<${Empty} icon="cup" title="The trophy cabinet awaits">Titles and achievements will be displayed here as they're won.<//>`}<//>
     <${Band}><div class="panel pad" style=${{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: "20px", alignItems: "center", borderColor: "rgba(91,143,255,.4)", background: "linear-gradient(120deg,rgba(29,95,209,.18),var(--c1) 60%)" }}>
       <div><h3 style=${{ fontSize: "34px" }}>Join the ${TEAM.name} community</h3><p class="muted" style=${{ margin: "4px 0 0" }}>Matchday announcements, lineups, results, tryouts and the squad — all in our Discord server.</p><p style=${{ margin: "8px 0 0", fontSize: "14px", color: "#b9ceff" }}>${TEAM.discord}</p></div>
-      <a class="btn b" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div><//></main>`;
+      <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div><//></main>`;
 }
 
 /* ================= recruitment ================= */
@@ -609,27 +727,58 @@ function Recruitment() {
       <div class="panel pad"><h3>Player requirements</h3>${RECRUITMENT.requirements.length ? html`<ul class="req">${RECRUITMENT.requirements.map((r, i) => html`<li key=${i}>${r}</li>`)}</ul>` : html`<p class="muted" style=${{ margin: 0 }}>Requirements will be listed with the next recruitment window.</p>`}</div>
     </div>
     <div class="panel pad" style=${{ marginTop: "16px", textAlign: "center", borderColor: "rgba(214,178,94,.45)" }}><h3 style=${{ fontSize: "34px" }}>Ready to apply?</h3><p class="muted" style=${{ margin: "0 0 16px" }}>All applications and tryouts run through our Discord server.</p>
-      <a class="btn" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a></div><//></main>`;
+      <a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a></div><//></main>`;
 }
 
 /* ================= app ================= */
 function Toast() {
-  const [m, setM] = useState(null), t = useRef();
-  useEffect(() => { toastFn = x => { setM(x); clearTimeout(t.current); t.current = setTimeout(() => setM(null), 2400); }; }, []);
-  return m && html`<div class="toast" role="status">${m}</div>`;
+  const [m, setM] = useState(null), [n, setN] = useState(0), t = useRef();
+  useEffect(() => { toastFn = x => { setM(x); setN(c => c + 1); clearTimeout(t.current); t.current = setTimeout(() => setM(null), 2600); }; }, []);
+  return m && html`<div class="toast" key=${n} role="status"><span class="tk" aria-hidden="true">✓</span>${m}</div>`;
+}
+/* once-per-session cinematic intro (skippable) */
+function Intro({ done }) {
+  const [out, setOut] = useState(false), fin = useRef(false);
+  const finish = () => { if (fin.current) return; fin.current = true; try { sessionStorage.setItem("cfc:intro", "1"); } catch (e) {} setOut(true); document.documentElement.classList.remove("intro-on"); setTimeout(done, 700); };
+  useEffect(() => { const t = setTimeout(finish, 3000); const k = e => ["Escape", "Enter", " "].includes(e.key) && finish(); addEventListener("keydown", k); return () => { clearTimeout(t); removeEventListener("keydown", k); }; }, []);
+  return html`<div class=${"intro" + (out ? " out" : "")} onClick=${finish} role="dialog" aria-label=${TEAM.name + " intro"}>
+    <div class="fl l"></div><div class="fl r"></div>
+    <div class="ilamps l">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ "--i": i }}></i>`)}</div><div class="ilamps r">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ "--i": i }}></i>`)}</div>
+    <div class="ic"><span class="halo"></span><img src=${TEAM.logo} alt=""/></div>
+    <div class="it" aria-label=${TEAM.name}>${[...TEAM.name.toUpperCase()].map((c, i) => html`<span key=${i} style=${{ "--i": i }}>${c}</span>`)}</div>
+    <div class="is">${(TEAM.season ? TEAM.season + " · " : "") + TEAM.tagline.toUpperCase()}</div>
+    <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
+}
+/* effects settings panel */
+function FxPanel({ fx, setFx }) {
+  const [open, setOpen] = useState(false), box = useRef();
+  useEffect(() => { if (!open) return; const f = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }, k = e => e.key === "Escape" && setOpen(false);
+    addEventListener("pointerdown", f); addEventListener("keydown", k); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", k); }; }, [open]);
+  return html`<div class="fxw" ref=${box}><button class="fxbtn" aria-label="Visual effects settings" aria-expanded=${open} onClick=${() => setOpen(!open)}>✦</button>
+    ${open && html`<div class="fxp" role="group" aria-label="Visual effects"><b>Visual effects</b>
+      ${[["full", "Full effects", "Cinematic motion, 3D cards, parallax"], ["reduced", "Reduced effects", "Simple fades, lighter on battery"], ["off", "Effects off", "No animation"]].map(([k, t, d]) => html`<button key=${k} aria-pressed=${fx === k} onClick=${() => { setFx(k); setOpen(false); }}><span>${t}</span><small>${d}</small></button>`)}
+      <small class="muted">Saved on this device</small></div>`}</div>`;
 }
 function App() {
-  const route = useRoute(), [sel, setSel] = useState(null), [job, setJob] = useState(null);
+  const route = useRoute(), [shown, setShown] = useState(route), [leaving, setLeaving] = useState(false);
+  const [sel, setSel] = useState(null), [job, setJob] = useState(null), [fx, setFxS] = useState(getFx);
+  const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn(); if (on) document.documentElement.classList.add("intro-on"); return on; });
+  const setFx = v => { try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
   const step = d => setSel(p => PLAYERS[(PLAYERS.indexOf(p) + d + PLAYERS.length) % PLAYERS.length]);
   const go = k => { store.set("cfc:roster", { ...store.get("cfc:roster", { q: "", view: "grid" }), pos: k, q: "" }); location.hash = "roster"; };
-  useEffect(() => { const l = document.getElementById("loader"); if (l) setTimeout(() => l.classList.add("done"), 500); }, []);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[route];
-    document.title = (n ? n + " · " : "") + "Chelsea Team Roster"; }, [route]);
-  const P = { home: Home, roster: Roster, lineup: Lineup, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[route];
-  return html`<${Atmo}/><${Nav} route=${route}/><${P} key=${route} route=${route} open=${setSel} go=${go} setJob=${setJob}/>
+  useEffect(() => { const l = document.getElementById("loader"); if (l) setTimeout(() => l.classList.add("done"), intro ? 0 : 400); }, []);
+  useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    if (!fxOn()) { setShown(route); top(); return; }
+    setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+    document.title = (n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
+  const P = { home: Home, roster: Roster, lineup: Lineup, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown];
+  return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
+    <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
-    <${Toast}/>
+    <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/>
+    ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
     <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
 }

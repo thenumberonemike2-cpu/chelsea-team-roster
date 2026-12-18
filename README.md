@@ -106,6 +106,16 @@ If there's no image yet, use `img: ""` with `mono: "OF"` to show a styled monogr
 
 Downloads work on the live GitHub Pages site. Viewers that block downloads still show the image, so you can right-click or long-press it to save.
 
+
+## Visual effects
+
+- **Intro:** a crest reveal plays once per browser session. Skip it with a click or Esc, Enter or Space.
+- **Effects settings:** the ✦ button at the bottom-left switches between **Full**, **Reduced** and **Off**, and is saved per device.
+  - The default is Off when the device asks for reduced motion, and Reduced on phones and tablets.
+  - Full adds 3D card tilt, cursor lighting, magnetic buttons, parallax and motion blur.
+- **Cinematic reveals:** Starting XI has **Reveal lineup**, and Transfers has **Reveal** on each signing. Both can be replayed.
+- **Performance:** animations use transform and opacity only. Hero animations pause when off-screen, and scroll reveals play once.
+
 ## Adding more formations
 
 Add a formation to `FORMATIONS` in `data.js`. List the lines from the goalkeeper upwards, using these position codes:
