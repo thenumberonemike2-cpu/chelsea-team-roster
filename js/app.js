@@ -267,7 +267,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const ROUTES = ["home", "roster", "lineup", "lineup-editor", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) ? h : "home"; };
@@ -439,11 +439,43 @@ function Profile({ p, close, step, setJob }) {
 
 /* ================= starting XI ================= */
 const BENCH = 7;
+const REPO = "https://github.com/thenumberonemike2-cpu/chelsea-team-roster";
 function layout(f) { const lines = FORMATIONS[f], n = lines.length, out = []; lines.forEach((ln, i) => ln.forEach((r, j) => out.push({ r, x: 100 * (j + .5) / ln.length, y: 88 - i * (76 / (n - 1)) }))); return out; }
 const blank = f => ({ f, xi: Array(layout(f).length).fill(null), subs: Array(BENCH).fill(null), cap: TEAM.captain || null, vc: TEAM.viceCaptain || null });
-function Lineup({ setJob }) {
+/* official lineup from data.js (only repo admins can change it) */
+function officialL() {
+  const O = D.LINEUP || {}, f = FORMATIONS[O.formation] ? O.formation : Object.keys(FORMATIONS)[0], n = layout(f).length;
+  const xi = Array.from({ length: n }, (_, i) => byName[(O.xi || [])[i]] ? O.xi[i] : null);
+  if (!xi.some(Boolean)) return null;
+  const subs = (O.subs || []).filter(x => byName[x]).slice(0, BENCH); while (subs.length < BENCH) subs.push(null);
+  return { f, xi, subs, cap: O.captain || TEAM.captain || null, vc: O.viceCaptain || TEAM.viceCaptain || null, published: O.published || "" };
+}
+function StartingXI({ open, setJob }) {
+  const L = useMemo(officialL, []), [reveal, setReveal] = useState(false);
+  if (!L) return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING XI"><p>The starting XI is announced by club management before each match.</p><//>
+    <${Band} first><${Empty} icon="user" title="Starting XI not announced yet">The official lineup appears here once club management publishes it.<//><//></main>`;
+  const slots = layout(L.f), subs = L.subs.filter(Boolean);
+  return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING XI"><p>Announced by club management${L.published ? " · " + fmtDate(L.published) : ""}. Click a player for their profile.</p><//>
+    <${Band} first><div class="xi">
+      <div class="pitch" role="group" aria-label=${"Official starting XI, " + L.f}><${PitchLines}/>
+        ${slots.map((s, i) => { const p = byName[L.xi[i]], c = POS[ROLE(s.r)].c;
+          return html`<button key=${p ? p.name : "e" + i} class="slot" style=${{ left: s.x + "%", top: s.y + "%", "--c": c }} onClick=${() => p && open(p)} aria-label=${s.r + ": " + (p ? p.name : "to be confirmed")}>
+            ${p && (L.cap === p.name || L.vc === p.name) && html`<span class=${"arm" + (L.vc === p.name ? " v" : "")}>${L.cap === p.name ? "C" : "VC"}</span>`}
+            ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">?</span>`}<b>${p ? p.name : "TBC"}</b><small>${s.r}</small></button>`; })}
+      </div>
+      <div class="side">
+        <div class="panel pad"><h3>Matchday squad</h3><p class="muted" style=${{ margin: "0 0 14px" }}>Formation ${L.f} · Captain: ${L.cap || "—"} · Vice: ${L.vc || "—"}</p>
+          <div class="btns"><button class="btn sm g mag" onClick=${() => setReveal(true)}>▶ Reveal lineup</button>
+            <button class="btn sm mag" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })}>Export image</button></div></div>
+        <div class="panel pad"><h3>Substitutes</h3>${subs.length ? html`<div class="bench">${subs.map(n => { const p = byName[n];
+          return html`<button key=${n} class="bslot filled" style=${{ "--c": POS[p.pos].c }} onClick=${() => open(p)}><${Av} p=${p}/><b>${p.name}</b><small>${p.pos}</small></button>`; })}</div>` : html`<p class="muted" style=${{ margin: 0 }}>No substitutes named.</p>`}</div>
+      </div></div><//>
+    ${reveal && html`<${LineupReveal} L=${L} slots=${slots} close=${() => setReveal(false)}/>`}</main>`;
+}
+/* admin-only editor (hidden page #lineup-editor). Drafts stay on this device; publishing = pasting into data.js on GitHub. */
+function LineupEditor({ setJob }) {
   const F0 = Object.keys(FORMATIONS)[0];
-  const [L, setL] = useState(() => { const s = store.get("cfc:xi", blank(F0)); return FORMATIONS[s.f] && s.xi.length === layout(s.f).length ? s : blank(F0); });
+  const [L, setL] = useState(() => { const s = store.get("cfc:xi", officialL() || blank(F0)); return FORMATIONS[s.f] && s.xi.length === layout(s.f).length ? s : blank(F0); });
   const save = n => { store.set("cfc:xi", n); setL(n); };
   const [pick, setPick] = useState(null), [ghost, setGhost] = useState(null), [hot, setHot] = useState(null), [reveal, setReveal] = useState(false);
   const slots = layout(L.f), used = new Set([...L.xi, ...L.subs].filter(Boolean));
@@ -483,9 +515,11 @@ function Lineup({ setJob }) {
   const click = fn => () => { if (Date.now() - suppress.current < 300) return; fn(); };
   const text = () => `${TEAM.name} — Starting XI (${L.f})\n\n` + slots.map((s, i) => `${s.r.padEnd(4)} ${L.xi[i] ? L.xi[i] + (L.cap === L.xi[i] ? " (C)" : L.vc === L.xi[i] ? " (VC)" : "") : "—"}`).join("\n") + `\n\nSubs: ${L.subs.filter(Boolean).join(", ") || "—"}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text()); toast("Lineup copied"); } catch (e) { toast("Copy blocked by the browser"); } };
-  const filled = L.xi.filter(Boolean).length;
+  const filled = L.xi.filter(Boolean).length, [showCode, setShowCode] = useState(false);
+  const snippet = () => { const d = new Date(), today = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    return `LINEUP: {\n    formation: "${L.f}",\n    xi: [${L.xi.map(n => JSON.stringify(n || "")).join(", ")}],\n    subs: [${L.subs.filter(Boolean).map(n => JSON.stringify(n)).join(", ")}],\n    captain: ${JSON.stringify(L.cap || "")},\n    viceCaptain: ${JSON.stringify(L.vc || "")},\n    published: "${today}"\n  },`; };
   return html`<main class="page" onDragStart=${e => e.preventDefault()}>
-    <${Hero} sm kick="MATCHDAY" title="STARTING XI"><p>Choose a formation, then drag players onto the pitch — or tap a position to pick. Swap by dropping one player onto another. Saved on this device.</p><//>
+    <${Hero} sm kick="ADMIN" title="LINEUP EDITOR"><p>Build the lineup by dragging players onto the pitch, then copy it into <b>js/data.js</b> on GitHub to publish. Only admins with access to the GitHub repo can publish — drafts here are saved on this device only.</p><//>
     <${Band} first><div class="xi">
       <div class=${"pitch" + (ghost ? " dragging" : "")} role="group" aria-label=${"Starting XI, " + L.f}><${PitchLines}/>
         ${slots.map((s, i) => { const p = byName[L.xi[i]], c = POS[ROLE(s.r)].c, id = "xi:" + i;
@@ -502,6 +536,12 @@ function Lineup({ setJob }) {
             <button class="btn sm mag" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
             <button class="btn sm o" onClick=${auto}>Auto-fill</button><button class="btn sm o" onClick=${copy}>Copy text</button>
             <button class="btn sm o" onClick=${() => { save(blank(L.f)); toast("Lineup cleared"); }}>Clear</button></div></div>
+        <div class="panel pad" style=${{ borderColor: "rgba(214,178,94,.45)" }}><h3>Publish (admins)</h3>
+          <ol class="req" style=${{ margin: "0 0 12px" }}><li>Press <b>Copy for data.js</b>.</li><li>Open <b>data.js on GitHub</b> and replace the whole <code>LINEUP: { … },</code> block with what you copied.</li><li>Commit — the official Starting XI updates in about a minute.</li></ol>
+          <div class="btns"><button class="btn sm mag" onClick=${async () => { try { await navigator.clipboard.writeText(snippet()); toast("Copied — paste it into data.js"); } catch (e) { setShowCode(true); toast("Copy blocked — select the code below"); } }} disabled=${!filled}>Copy for data.js</button>
+            <a class="btn sm o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Open data.js on GitHub</a>
+            <button class="btn sm o" onClick=${() => setShowCode(!showCode)}>${showCode ? "Hide code" : "Show code"}</button></div>
+          ${showCode && html`<pre class="code" style=${{ marginTop: "12px" }}>${snippet()}</pre>`}</div>
         <div class="panel pad"><h3>Substitutes</h3><div class="bench">
           ${L.subs.map((n, i) => { const p = byName[n], id = "subs:" + i;
             return html`<button key=${n || "e" + i} data-drop=${id} class=${"bslot" + (pick && pick.where === "subs" && pick.i === i ? " sel" : "") + (hot === id ? " drop-hot" : "") + (p ? " filled" : "")} style=${{ "--c": p ? POS[p.pos].c : null }}
@@ -770,9 +810,9 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     document.title = (n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: Lineup, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown];
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown];
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}

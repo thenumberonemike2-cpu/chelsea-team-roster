@@ -101,6 +101,19 @@ window.CLUB_DATA = {
     info: ""
   },
 
+  /* OFFICIAL STARTING XI — only people who can edit this GitHub repo can change it.
+     Build it on the hidden admin page  #lineup-editor , press "Copy for data.js",
+     and paste the result over this whole LINEUP block.
+     xi = 11 usernames in position order (goalkeeper first, then each line left → right). */
+  LINEUP: {
+    formation: "4-3-3",
+    xi: [],
+    subs: [],
+    captain: "",
+    viceCaptain: "",
+    published: ""
+  },
+
   /* Lineup formations, lines from the goalkeeper upwards. */
   FORMATIONS: {
     "4-3-3":   [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["LW", "ST", "RW"]],

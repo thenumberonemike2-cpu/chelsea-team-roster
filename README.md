@@ -107,6 +107,21 @@ If there's no image yet, use `img: ""` with `mono: "OF"` to show a styled monogr
 Downloads work on the live GitHub Pages site. Viewers that block downloads still show the image, so you can right-click or long-press it to save.
 
 
+
+## Official Starting XI (admins only)
+
+The public **Starting XI** page is read-only. It shows the official lineup from `LINEUP` in `js/data.js`. Only people with write access to this GitHub repo can change that file, so only admins can set the XI.
+
+To publish a lineup:
+
+1. Open the hidden editor: `https://<your-site>/#lineup-editor`. It isn't linked anywhere on the site.
+2. Build the lineup: drag players onto the pitch, then set the captain and subs.
+3. Press **Copy for data.js**.
+4. Press **Open data.js on GitHub** and replace the whole `LINEUP: { … },` block with what you copied.
+5. Commit. The Starting XI page updates for everyone in about a minute.
+
+Anyone who finds the editor can only make a draft saved in their own browser. It never changes the public page. Only a commit to GitHub can do that.
+
 ## Visual effects
 
 - **Intro:** a crest reveal plays once per browser session. Skip it with a click or Esc, Enter or Space.
