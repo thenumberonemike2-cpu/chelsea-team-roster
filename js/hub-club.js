@@ -146,6 +146,9 @@ function Hof() {
         <p class="muted">${[open.years, open.inducted && "Inducted " + C.fmtDate(open.inducted)].filter(Boolean).join(" · ")}</p>
         ${open.bio ? html`<p>${open.bio}</p>` : ""}${(open.achievements || []).length ? html`<h3>Achievements</h3><ul>${open.achievements.map((a, i) => html`<li key=${i}>${a}</li>`)}</ul>` : ""}
         ${s ? html`<div class="hofs">${C.KEYS.filter(([k]) => s[k] != null).map(([k, t]) => html`<span key=${k}><b>${s[k]}</b>${t}</span>`)}</div>` : ""}
+        ${p && ((p.timeline || []).length || (p.clubs || []).length || (p.former || []).length || p.joined) ? html`<h3>Career</h3>${p.joined ? html`<p>Joined Chelsea ${C.fmtDate(p.joined)}</p>` : ""}
+          ${(p.timeline || []).length ? html`<ul>${p.timeline.map((t, i) => html`<li key=${i}>${t.date ? C.fmtDate(t.date) + ": " : ""}${t.text}</li>`)}</ul>` : ""}
+          ${(p.clubs || []).length ? html`<p class="small"><b>Current:</b> ${p.clubs.map(k => C.clubName(k)).join(", ")}</p>` : ""}${(p.former || []).length ? html`<p class="small"><b>Previously:</b> ${p.former.map(k => C.clubName(k)).join(", ")}</p>` : ""}` : ""}
         ${p ? html`<a class="btn sm o" href=${"#" + C.slug(p.name)}>Player profile</a>` : ""}</div>`; }}/>`}</main>`;
 }
 PAGES["hall-of-fame"] = Hof;
@@ -186,7 +189,8 @@ function History() {
   const tl = [...(H.timeline || []).filter(e => e && e.title), ...autoMilestones()].sort((a, b) => (C.toDate(a.date) || 0) - (C.toDate(b.date) || 0));
   const ident = [["Founded", H.founded && C.fmtDate(H.founded)], ["Founder", H.founder], ["Identity", H.identity], ["Philosophy", H.philosophy]].filter(x => x[1]);
   const values = (H.values || []).filter(Boolean), mgr = (H.managers || []).filter(m => m && m.name), vic = (H.victories || []).filter(v => v && v.title), shots = (H.screenshots || []).filter(x => ok(x.src));
-  const nothing = !tl.length && !ident.length && !values.length && !mgr.length && !vic.length && !shots.length;
+  const former = C.FORMER, past = (D.SEASONS || []).filter(x => x && x.id && (x.squad || []).length), comps = (D.COMPETITIONS || []).filter(c => c && c.name), tro = C.TROPHIES.filter(t => t && t.title);
+  const nothing = !tl.length && !ident.length && !values.length && !mgr.length && !vic.length && !shots.length && !former.length && !past.length && !comps.length && !tro.length;
   let yr = null;
   return html`<main class="page"><${Hero} sm kick="CLUB" title="CLUB MUSEUM"><p>The story of Chelsea: founding, identity, values, managers, memorable victories and the moments that shaped the club. Supplied by management or taken straight from club records.</p><//>
     <${Band} first>${nothing ? html`<${Empty} icon="cup" title="The museum is being prepared">Management adds the club's story in HISTORY (js/data.js). Milestones such as the first recorded match appear automatically once results are recorded.<//>` : html`
@@ -195,6 +199,10 @@ function History() {
         return html`<li key=${i} class=${e.auto ? "auto" : ""}>${mark && y ? html`<span class="mus-y">${y}</span>` : ""}<div class="panel"><small>${e.date ? C.fmtDate(e.date) : "Date not recorded"}${e.auto ? " · from club records" : ""}</small><b>${e.title}</b>${e.text ? html`<p>${e.text}</p>` : ""}${ok(e.image) ? html`<img src=${e.image} alt="" loading="lazy"/>` : ""}</div></li>`; })}</ol>` : ""}
       ${mgr.length ? html`<h3>Managers</h3><ul class="anl">${mgr.map((m, i) => html`<li key=${i}><span>${m.name}</span><b>${[m.from, m.to || "present"].filter(Boolean).join(" – ")}</b></li>`)}</ul>` : ""}
       ${vic.length ? html`<h3>Memorable victories</h3><div class="angrid">${vic.map((v, i) => html`<section key=${i} class="an"><small class="muted">${v.date ? C.fmtDate(v.date) : ""}</small><h4>${v.title}</h4>${v.text ? html`<p>${v.text}</p>` : ""}</section>`)}</div>` : ""}
+      ${tro.length ? html`<h3>Trophy history</h3><ul class="anl">${tro.map((t, i) => html`<li key=${i}><span>🏆 ${t.title}</span><b>${t.date ? C.fmtDate(t.date) : t.season || ""}</b></li>`)}</ul>` : ""}
+      ${comps.length ? html`<h3>Competitions</h3><ul class="anl">${comps.map((c, i) => html`<li key=${i}><span>${c.name}</span><b>${c.season || ""}</b></li>`)}</ul>` : ""}
+      ${past.length ? html`<h3>Previous squads</h3>${past.map(x => html`<p key=${x.id}><a href=${"#seasons~" + encodeURIComponent(x.id)}><b>${x.name || x.id}</b></a>: ${x.squad.join(", ")}</p>`)}` : ""}
+      ${former.length ? html`<h3>Former players</h3><p>${former.map((p, i) => html`<span key=${p.name}>${i ? " · " : ""}<a href=${"#" + C.slug(p.name)}>${p.name}</a></span>`)}</p>` : ""}
       ${shots.length ? html`<h3>Historic screenshots</h3><div class="rpls">${shots.map((x, i) => html`<figure key=${i}><img src=${x.src} alt=${x.caption || "Historic screenshot"} loading="lazy"/>${x.caption ? html`<figcaption>${x.caption}</figcaption>` : ""}</figure>`)}</div>` : ""}
       <p class="muted small">See also: <a href="#trophies">Trophy cabinet</a> · <a href="#hall-of-fame">Hall of Fame</a> · <a href="#awards">Awards</a></p>`}
     <//></main>`;
@@ -223,6 +231,7 @@ function SeasonView({ S }) {
       ${sec("Results", rs.length ? html`<ul class="anl">${rs.map((r, i) => html`<li key=${i}><span>${r.date || ""} · v ${C.clubName(r.opponent)}</span><b>${r.for}–${r.against}</b></li>`)}</ul>` : "")}
       ${sec("Fixtures", (S.fixtures || []).length ? html`<ul class="anl">${S.fixtures.map((f, i) => html`<li key=${i}><span>${f.date || ""}</span><b>v ${C.clubName(f.opponent)}</b></li>`)}</ul>` : "")}
       ${sec("Final table", (S.standings || []).length ? html`<ol class="anl">${[...S.standings].map(r => ({ ...r, pts: r.pts != null ? r.pts : (+r.w || 0) * 3 + (+r.d || 0) })).sort((a, b) => b.pts - a.pts).map((r, i) => html`<li key=${i}><span>${r.team}</span><b>${r.pts} pts</b></li>`)}</ol>` : "")}
+      ${sec("Player statistics", Object.keys(S.stats || {}).length ? html`<div class="tscroll"><table class="ant"><thead><tr><th>Player</th>${C.KEYS.map(([, t]) => html`<th key=${t}>${t}</th>`)}</tr></thead><tbody>${Object.entries(S.stats).map(([n, x]) => html`<tr key=${n}><td>${n}</td>${C.KEYS.map(([k]) => html`<td key=${k}>${x[k] ?? "—"}</td>`)}</tr>`)}</tbody></table></div>` : "")}
       ${sec("Leaders", [["Top scorer", top("goals")], ["Most assists", top("assists")], ["Most appearances", top("apps")]].some(x => x[1]) ? html`<ul class="anl">${[["Top scorer", top("goals")], ["Most assists", top("assists")], ["Most appearances", top("apps")]].filter(x => x[1]).map(([k, v]) => html`<li key=${k}><span>${k}</span><b>${v}</b></li>`)}</ul>` : "")}
       ${sec("Trophies", (S.trophies || []).length ? html`<ul>${S.trophies.map((t, i) => html`<li key=${i}>🏆 ${t.title}</li>`)}</ul>` : "")}
       ${sec("Awards", (S.awards || []).length ? html`<ul class="anl">${S.awards.map((a, i) => html`<li key=${i}><span>${AWN[a.type] || a.type}${a.period ? " · " + a.period : ""}</span><b>${a.winner || (a.team || []).join(", ")}</b></li>`)}</ul>` : "")}
@@ -258,9 +267,14 @@ function wrapSlides(S, who) { // every slide comes from recorded data; slides wi
   } else {
     out.push({ k: "CHELSEA", big: (S.name || S.id).toUpperCase(), sub: "Season Wrapped" });
     if (rs.length) out.push({ k: "MATCHES PLAYED", big: String(rs.length), sub: `${w} won · ${d} drawn · ${rs.length - w - d} lost` });
+    const cs = rs.filter(r => +r.against === 0).length; if (cs) out.push({ k: "CLEAN SHEETS", big: String(cs), sub: "matches without conceding" });
+    let run = 0, longest = 0; [...rs].filter(r => C.toDate(r.date)).sort((a, b) => C.toDate(a.date) - C.toDate(b.date)).forEach(r => { run = r.for >= r.against ? run + 1 : 0; longest = Math.max(longest, run); });
+    if (longest > 1) out.push({ k: "LONGEST UNBEATEN RUN", big: String(longest), sub: "matches" });
     if (rs.length) out.push({ k: "GOALS SCORED", big: String(rs.reduce((a, r) => a + (+r.for || 0), 0)), sub: `${rs.reduce((a, r) => a + (+r.against || 0), 0)} conceded` });
-    const lead = (k, t) => { const v = Object.entries(st).filter(([, x]) => typeof x[k] === "number" && x[k] > 0).sort((a, b) => b[1][k] - a[1][k]); v[0] && out.push({ k: t, big: v[0][0], sub: `${v[0][1][k]} ${k === "apps" ? "appearances" : k === "potm" ? "POTM awards" : k}`, p: v[0][0] }); };
-    lead("goals", "TOP SCORER"); lead("assists", "ASSIST KING"); lead("potm", "MOST POTM AWARDS");
+    const lead = (k, t) => { const v = Object.entries(st).filter(([, x]) => typeof x[k] === "number" && x[k] > 0).sort((a, b) => b[1][k] - a[1][k]); v[0] && out.push({ k: t, big: v[0][0], sub: `${v[0][1][k]} ${k === "apps" ? "appearances" : k === "potm" ? "POTM awards" : k === "cleanSheets" ? "clean sheets" : k}`, p: v[0][0] }); };
+    lead("goals", "TOP SCORER"); lead("assists", "ASSIST KING"); lead("cleanSheets", "BEST GOALKEEPER"); lead("potm", "MOST POTM AWARDS");
+    const mvp = (S.awards || []).find(a => a.type === "mvp" && a.winner); if (mvp) out.push({ k: "PLAYER OF THE SEASON", big: mvp.winner, sub: "Season MVP" });
+    const hl = (S.media || []).filter(m => m.featured || m.category === "highlights"); if (hl.length) out.push({ k: "HIGHLIGHTS", big: String(hl.length), sub: hl.slice(0, 3).map(m => m.title).filter(Boolean).join(" · ") || "videos on Chelsea TV" });
     const bw = rs.filter(r => r.for > r.against).sort((a, b) => (b.for - b.against) - (a.for - a.against))[0]; if (bw) out.push({ k: "BIGGEST WIN", big: `${bw.for}–${bw.against}`, sub: "v " + C.clubName(bw.opponent) });
     if ((S.trophies || []).length) out.push({ k: "TROPHIES WON", big: String(S.trophies.length), sub: S.trophies.map(t => t.title).join(" · ") });
     if ((S.awards || []).length) out.push({ k: "AWARDS GIVEN", big: String(S.awards.length), sub: "" });
@@ -303,6 +317,8 @@ function Yearbook() {
   const squad = (S.squad || []).map(n => C.byName[n] || C.FORMER.find(p => p.name === n) || { name: n, pos: "" }), hof = (D.HALL_OF_FAME || []).filter(h => h && h.name);
   const st = n => (S.stats || {})[n] || {}, awd = n => (S.awards || []).filter(a => a.winner === n || (a.team || []).includes(n));
   const posName = p => C.POS[p.pos] ? C.POS[p.pos].one : "";
+  const moments = [...(S.moments || []), ...(H.timeline || []).filter(e => e && e.season && sid(e.season) === sid(S.id))].filter(e => e && e.title);
+  const shots = [...(S.screenshots || []), ...rs.flatMap(r => r.screenshots || [])].filter(x => x && /^(assets\/|https:\/\/)/.test(x.src || "")).slice(0, 12);
   return html`<main class="page"><${Hero} sm kick="CLUB" title="YEARBOOK"><p>A printable yearbook for each season: the club, every squad member with their recorded stats and awards, results, honours and a signatures page. Print it or save it as a PDF.</p><//>
     <${Band} first><div class="anctl"><label class="fl"><span>Season</span><select value=${si} onChange=${e => setSi(+e.target.value)}>${all.map((x, k) => html`<option key=${x.id} value=${k}>${x.name || x.id}</option>`)}</select></label>
       <button class="btn sm mag" onClick=${() => printOnly(ref.current)}>Print / save as PDF</button></div>
@@ -314,6 +330,11 @@ function Yearbook() {
       <section><h3>Season in numbers</h3>${rs.length ? html`<p>${rs.length} played · ${w} won · ${d} drawn · ${rs.length - w - d} lost · ${rs.reduce((x, r) => x + (+r.for || 0), 0)} scored · ${rs.reduce((x, r) => x + (+r.against || 0), 0)} conceded</p>
         <table class="ant"><tbody>${rs.map((r, k) => html`<tr key=${k}><td>${r.date || ""}</td><td>v ${C.clubName(r.opponent)}</td><td>${r.comp || ""}</td><td><b>${r.for}–${r.against}</b></td></tr>`)}</tbody></table>` : html`<p class="nrc">No results recorded for this season.</p>`}</section>
       ${(S.trophies || []).length || (S.awards || []).length ? html`<section><h3>Honours</h3>${(S.trophies || []).map((t, k) => html`<p key=${"t" + k}>🏆 <b>${t.title}</b>${t.date ? " · " + C.fmtDate(t.date) : ""}</p>`)}${(S.awards || []).map((a, k) => html`<p key=${"a" + k}>🏅 ${AW[a.type] || a.type}${a.period ? " (" + a.period + ")" : ""}: <b>${a.winner || (a.team || []).join(", ")}</b></p>`)}</section>` : ""}
+      ${(S.management || []).length ? html`<section><h3>Management</h3><p>${S.management.map(m => m.name + (m.role ? " (" + m.role + ")" : "")).join(" · ")}</p></section>` : ""}
+      ${(S.transfers || []).length ? html`<section><h3>Transfers</h3>${S.transfers.map((t, k) => html`<p key=${k}>${t.date || ""} · ${t.type === "out" ? "Left" : "Joined"}: <b>${t.player}</b></p>`)}</section>` : ""}
+      ${(S.records || []).length ? html`<section><h3>Records</h3>${S.records.map((x, k) => html`<p key=${k}>${x.title}: <b>${x.value}</b></p>`)}</section>` : ""}
+      ${moments.length ? html`<section><h3>Major moments</h3>${moments.map((e, k) => html`<p key=${k}>${e.date ? C.fmtDate(e.date) + " · " : ""}<b>${e.title}</b>${e.text ? ": " + e.text : ""}</p>`)}</section>` : ""}
+      ${shots.length ? html`<section><h3>Screenshots</h3><div class="ysh">${shots.map((x, k) => html`<figure key=${k}><img src=${x.src} alt=${x.caption || "Screenshot"}/>${x.caption ? html`<figcaption>${x.caption}</figcaption>` : ""}</figure>`)}</div></section>` : ""}
       ${hof.length ? html`<section><h3>Hall of Fame</h3><p>${hof.map(h => h.name).join(" · ")}</p></section>` : ""}
       <section class="ysig"><h3>Signatures</h3><div>${Array.from({ length: Math.max(8, squad.length) }, (_, k) => html`<span key=${k}></span>`)}</div></section>
     </article><//></main>`;
@@ -326,14 +347,17 @@ function cardSet() { // a card's rarity comes only from recorded achievements, n
   const hof = new Set((D.HALL_OF_FAME || []).map(h => h.name)), tro = new Set(C.TROPHIES.flatMap(t => t.squad || [])), aw = {};
   (D.AWARDS || []).forEach(a => (a.winner ? [a.winner] : a.team || []).forEach(n => aw[n] = (aw[n] || 0) + 1));
   return C.PLAYERS.map(p => { const s = C.STATS[p.name] || {}, r = hof.has(p.name) || tro.has(p.name) ? "legendary" : aw[p.name] ? "epic" : (s.goals > 0 || s.assists > 0 || s.potm > 0 || s.cleanSheets > 0) ? "rare" : "common";
-    return { id: p.name, p, r, why: r === "legendary" ? (hof.has(p.name) ? "Hall of Fame" : "Trophy winner") : r === "epic" ? `${aw[p.name]} award${aw[p.name] > 1 ? "s" : ""}` : r === "rare" ? "Recorded goal contributions" : "Chelsea squad" }; });
+    return { id: p.name, p, r, why: r === "legendary" ? (hof.has(p.name) ? "Hall of Fame" : "Trophy winner") : r === "epic" ? `${aw[p.name]} award${aw[p.name] > 1 ? "s" : ""}` : r === "rare" ? "Recorded goal contributions" : "Chelsea squad" }; })
+    .concat(C.PLAYERS.filter(p => C.captainOf(p.name) === "C").map(p => ({ id: p.name + "|captain", p, r: "epic", ed: "Captain edition", why: "Club captain" })))
+    .concat((D.AWARDS || []).filter(a => AW[a.type] && a.winner && C.byName[a.winner]).map(a => ({ id: `${a.winner}|${a.type}|${a.period || a.season || ""}`, p: C.byName[a.winner], r: ["mvp", "golden_boot", "golden_glove"].includes(a.type) ? "legendary" : "epic", ed: AW[a.type] + " edition", why: [a.period, a.season].filter(Boolean).join(" · ") || AW[a.type] })));
 }
+const affil = p => [...(p.clubs || []).map(k => C.clubName(k)), ...(p.former || []).map(k => "Ex-" + C.clubName(k))].join(" · ");
 const today = () => new Date().toLocaleDateString("en-CA");
 async function cardPng(c) {
   await C.fonts(); const W = 630, H = 880, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), col = RAR[c.r][2];
   C.backdrop(ctx, W, H); ctx.strokeStyle = col; ctx.lineWidth = 14; ctx.strokeRect(7, 7, W - 14, H - 14);
   const im = c.p.photo ? await C.loadImg(c.p.photo) : null; ctx.save(); ctx.beginPath(); ctx.rect(40, 90, W - 80, 470); ctx.clip(); ctx.fillStyle = "#000"; ctx.fillRect(40, 90, W - 80, 470); if (im) C.cover(ctx, im, 40, 90, W - 80, 470, .5, .3); ctx.restore();
-  C.txt(ctx, RAR[c.r][0].toUpperCase(), 44, 62, 26, col, "left", 800, 6); C.txt(ctx, c.p.number != null ? "#" + c.p.number : "", W - 44, 62, 30, "#f3f1ea", "right", 800);
+  C.txt(ctx, (c.ed || RAR[c.r][0]).toUpperCase(), 44, 62, 26, col, "left", 800, 6); if (affil(c.p)) C.txt(ctx, affil(c.p), W / 2, 785, C.fit(ctx, affil(c.p), W - 80, 22), "#9a9890", "center", 700); C.txt(ctx, c.p.number != null ? "#" + c.p.number : "", W - 44, 62, 30, "#f3f1ea", "right", 800);
   C.goldText(ctx, c.p.name.toUpperCase(), W / 2, 640, C.fit(ctx, c.p.name.toUpperCase(), W - 80, 76), "center");
   C.txt(ctx, C.POS[c.p.pos] ? C.POS[c.p.pos].one.toUpperCase() : "", W / 2, 690, 26, col, "center", 800, 6); C.txt(ctx, c.why, W / 2, 740, 24, "#cfccc2", "center", 600);
   C.txt(ctx, "CHELSEA · COLLECTIBLE", W / 2, 830, 20, "#9a9890", "center", 800, 6); return cv;
@@ -342,8 +366,14 @@ function Card({ c, have, onClick }) {
   const ref = useRef(null), tilt = e => { if (!C.fxOn() || !ref.current) return; const b = ref.current.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
     ref.current.style.setProperty("--rx", (-y * 14) + "deg"); ref.current.style.setProperty("--ry", (x * 14) + "deg"); ref.current.style.setProperty("--hx", (x + .5) * 100 + "%"); };
   if (!have) return html`<div class="ccard locked" aria-label="Not collected yet"><span>?</span></div>`;
-  return html`<button ref=${ref} class=${"ccard r-" + c.r} onMouseMove=${tilt} onMouseLeave=${() => { if (ref.current) { ref.current.style.setProperty("--rx", "0deg"); ref.current.style.setProperty("--ry", "0deg"); } }} onClick=${onClick} aria-label=${`${c.p.name}, ${RAR[c.r][0]} card`}>
-    <span class="cph">${c.p.photo ? html`<img src=${c.p.photo} alt="" loading="lazy"/>` : c.p.name[0]}</span><small>${RAR[c.r][0]}</small><b>${c.p.name}</b><em>${c.why}</em>${have > 1 ? html`<i>×${have}</i>` : ""}</button>`;
+  return html`<button ref=${ref} class=${"ccard r-" + c.r} onMouseMove=${tilt} onMouseLeave=${() => { if (ref.current) { ref.current.style.setProperty("--rx", "0deg"); ref.current.style.setProperty("--ry", "0deg"); } }} onClick=${onClick} aria-label=${`${c.p.name}, ${c.ed || RAR[c.r][0]} card`}>
+    <span class="cph">${c.p.photo ? html`<img src=${c.p.photo} alt="" loading="lazy"/>` : c.p.name[0]}</span><small>${c.ed || RAR[c.r][0]}</small><b>${c.p.name}</b><em>${c.why}</em>${affil(c.p) ? html`<em class="caf">${affil(c.p)}</em>` : ""}${have > 1 ? html`<i>×${have}</i>` : ""}</button>`;
+}
+function Flip({ c, have }) {
+  const [b, setB] = useState(false), s = C.STATS[c.p.name] || {}, rows = C.KEYS.filter(([k]) => typeof s[k] === "number");
+  return html`<div class=${"cflipw" + (b ? " back" : "")}><div class="cfin"><div class="cfa"><${Card} c=${c} have=${have} onClick=${() => setB(true)}/></div>
+    <button class=${"ccard cfb r-" + c.r} onClick=${() => setB(false)} aria-label="Turn card over"><small>Recorded stats</small>${rows.length ? rows.map(([k, t]) => html`<span key=${k} class="cst"><b>${s[k]}</b> ${t}</span>`) : html`<em>No stats recorded yet</em>`}${C.POS[c.p.pos] ? html`<em>${C.POS[c.p.pos].one}</em>` : ""}</button></div></div>
+    <p class="muted small">Tap the card to turn it over.</p>`;
 }
 function Cards({ setJob }) {
   const set = useMemo(cardSet, []), [col, setCol] = useState(() => C.store.get("cfc:cards", { owned: {}, day: "" })), [pack, setPack] = useState(null), [view, setView] = useState(null), [flt, setFlt] = useState("all");
@@ -355,12 +385,12 @@ function Cards({ setJob }) {
     <${Band} first>${!set.length ? html`<${Empty} icon="users" title="No players yet">Cards appear once the squad is listed.<//>` : html`
       <div class="cbar"><div><b>${n} / ${set.length}</b> collected</div><button class="btn mag" disabled=${!canOpen} onClick=${open}>${canOpen ? "Open today's free pack" : "Next free pack tomorrow"}</button>
         <label class="fl"><span>Rarity</span><select value=${flt} onChange=${e => setFlt(e.target.value)}><option value="all">All</option>${Object.entries(RAR).map(([k, v]) => html`<option key=${k} value=${k}>${v[0]} (${set.filter(c => c.r === k).length})</option>`)}</select></label></div>
-      <p class="muted small">Odds per card: ${Object.entries(RAR).filter(([k]) => set.some(c => c.r === k)).map(([k, v]) => { const tot = set.reduce((a, c) => a + RAR[c.r][1], 0), w = set.filter(c => c.r === k).length * v[1]; return `${v[0]} ${Math.round(w / tot * 100)}%`; }).join(" · ")}. Your collection is saved in this browser only.</p>
+      <p class="muted small">${set.length} cards including captain and award editions. Odds per card: ${Object.entries(RAR).filter(([k]) => set.some(c => c.r === k)).map(([k, v]) => { const tot = set.reduce((a, c) => a + RAR[c.r][1], 0), w = set.filter(c => c.r === k).length * v[1]; return `${v[0]} ${Math.round(w / tot * 100)}%`; }).join(" · ")}. Your collection is saved in this browser only.</p>
       <div class="cgrid">${list.map(c => html`<${Card} key=${c.id} c=${c} have=${col.owned[c.id] || 0} onClick=${() => setView(c)}/>`)}</div>`}<//>
     ${pack && html`<${C.Modal} onClose=${() => setPack(null)} label="Pack opening" render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><h2>Today's pack</h2>
       <div class="cpk">${pack.got.map((c, k) => k < pack.shown ? html`<div key=${k} class="cflip"><${Card} c=${c} have=${1} onClick=${() => {}}/></div>` : html`<button key=${k} class="ccard back" aria-label="Reveal card" onClick=${() => { C.sfx("reveal"); setPack({ ...pack, shown: Math.max(pack.shown, k + 1) }); }}><span>CFC</span></button>`)}</div>
       ${pack.shown >= pack.got.length ? html`<button class="btn sm o" onClick=${cl}>Add to album</button>` : html`<p class="muted small">Tap each card to reveal it.</p>`}</div>`}/>`}
-    ${view && html`<${C.Modal} onClose=${() => setView(null)} label=${view.p.name + " card"} render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><${Card} c=${view} have=${col.owned[view.id]} onClick=${() => {}}/>
+    ${view && html`<${C.Modal} onClose=${() => setView(null)} label=${view.p.name + " card"} render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><${Flip} c=${view} have=${col.owned[view.id]}/>
       <div class="btns"><a class="btn sm o" href=${"#" + C.slug(view.p.name)}>Player profile</a><button class="btn sm mag" onClick=${() => setJob({ title: "Collectible card", file: `chelsea-card-${C.slug(view.p.name)}.png`, make: () => cardPng(view) })}>Download card</button></div></div>`}/>`}</main>`;
 }
 PAGES.cards = Cards;

@@ -1575,3 +1575,7 @@ html[data-tilt=off] .tilting{transform:none!important}
 .gopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.btn.bad{background:#7a1f1f;border-color:#e64646;color:#fff}.qq{font-weight:700;font-size:17px}
 body:has(.cr-dockslot) .totop{bottom:336px}
 .fxw:has(.fxbtn[aria-expanded=true]){z-index:260}
+.tscroll{overflow-x:auto}.ysh{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ysh img{width:100%}.ysh figcaption{font-size:11px;color:#555}
+.ccard .caf{font-size:10px;opacity:.85}.cflipw{perspective:900px;width:220px;margin:6px auto}.cfin{position:relative;transition:transform .6s;transform-style:preserve-3d;aspect-ratio:5/7}.cflipw.back .cfin{transform:rotateY(180deg)}
+.cfa,.cfb{position:absolute;inset:0;backface-visibility:hidden}.cfa .ccard{width:100%;height:100%}.cfb{transform:rotateY(180deg);justify-content:center;gap:6px}.cst{font-size:13px}.cst b{font:800 22px "Saira Condensed",Impact,sans-serif;color:var(--gold2)}
+@media (prefers-reduced-motion:reduce){.cfin{transition:none}}
