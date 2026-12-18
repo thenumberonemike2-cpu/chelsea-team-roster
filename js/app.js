@@ -571,7 +571,7 @@ function officialL() {
 }
 function HomeXI({ open }) { // official lineup preview on the homepage (only when one is published)
   const L = useMemo(officialL, []); if (!L) return null; const slots = layout(L.f);
-  return html`<${Band}><${H2} t="Official Starting 7"><a href="#lineup">Full lineup →</a><//><div class="hxi"><div class="pitch mini2" role="group" aria-label=${"Official starting 7, " + L.f}><${PitchLines}/>
+  return html`<${Band}><${H2} t="Official Starting 7"><a href="#lineup">Full lineup →</a><//><div class="hxi"><div class="pitch mini2 pro" role="group" aria-label=${"Official starting 7, " + L.f}><${PitchLines}/>
       ${slots.map((sl, i) => { const p = byName[L.xi[i]], c = POS[ROLE(sl.r)].c; return html`<button key=${i} class="slot" style=${{ left: sl.x + "%", top: sl.y + "%", "--c": c, animationDelay: i * 90 + "ms" }} onClick=${() => p && open(p)} aria-label=${sl.r + ": " + (p ? p.name : "to be confirmed")}>
         ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">?</span>`}<b>${p ? p.name : "TBC"}</b><small>${sl.r}</small></button>`; })}</div>
     <div class="hxis"><span class="hxf">${L.f}</span><p class="muted">The official formation, published by management${L.published ? " on " + fmtDate(L.published) : ""}.</p>
@@ -614,16 +614,19 @@ function StartingXI({ open, setJob }) {
   const slots = layout(L.f), subs = L.subs.filter(Boolean);
   return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING 7"><p>Announced by club management${L.published ? " · " + fmtDate(L.published) : ""}. Click a player for their profile.</p><//>
     <${Band} first><div class="xi">
-      <div class="pitch" role="group" aria-label=${"Official starting 7, " + L.f}><${PitchLines}/>
+      <div class="pitch pro" role="group" aria-label=${"Official starting 7, " + L.f}><${PitchLines}/><i class="psheen" aria-hidden="true"></i>
         ${slots.map((s, i) => { const p = byName[L.xi[i]], c = POS[ROLE(s.r)].c;
-          return html`<button key=${p ? p.name : "e" + i} class="slot" style=${{ left: s.x + "%", top: s.y + "%", "--c": c }} onClick=${() => p && open(p)} aria-label=${s.r + ": " + (p ? p.name : "to be confirmed")}>
+          return html`<button key=${p ? p.name : "e" + i} class="slot" style=${{ left: s.x + "%", top: s.y + "%", "--c": c, "--d": (slots.length - 1 - i) * 120 + "ms" }} onClick=${() => p && open(p)} aria-label=${s.r + ": " + (p ? p.name : "to be confirmed")}>
             ${p && (L.cap === p.name || L.vc === p.name) && html`<span class=${"arm" + (L.vc === p.name ? " v" : "")}>${L.cap === p.name ? "C" : "VC"}</span>`}
             ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">?</span>`}<b>${p ? p.name : "TBC"}</b><small>${s.r}</small></button>`; })}
       </div>
       <div class="side">
-        <div class="panel pad"><h3>Matchday squad</h3><p class="muted" style=${{ margin: "0 0 14px" }}>Formation ${L.f} · Captain: ${L.cap || "—"} · Vice: ${L.vc || "—"}</p>
+        <div class="panel pad xihead"><small class="kk">Matchday squad</small><div class="xif">${L.f}</div><p class="muted">Official formation${L.published ? " · published " + fmtDate(L.published) : ""}</p>
+          ${(L.cap || L.vc) && html`<div class="xicv">${L.cap && html`<span><i class="arm">C</i>${L.cap}</span>`}${L.vc && html`<span><i class="arm v">VC</i>${L.vc}</span>`}</div>`}
           <div class="btns"><button class="btn sm g mag" onClick=${() => setReveal(true)}>▶ Reveal lineup</button>
             <button class="btn sm mag" onClick=${() => setJob({ title: "Starting 7 announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })}>Export image</button></div></div>
+        <div class="panel pad"><h3>The Starting 7</h3><div class="xil">${["ATT", "MID", "DEF", "GK"].map(g => { const rows = slots.map((s, i) => [s, byName[L.xi[i]]]).filter(([s]) => ROLE(s.r) === g); if (!rows.length) return null;
+          return html`<div key=${g} class="xig" style=${{ "--c": POS[g].c }}><small>${POS[g].label}</small>${rows.map(([s, p], j) => html`<button key=${j} class="xir" onClick=${() => p && open(p)} disabled=${!p}>${p ? html`<${Av} p=${p}/>` : html`<span class="av">?</span>`}<b>${p ? p.name : "To be confirmed"}</b><span class="xrr">${s.r}</span></button>`)}</div>`; })}</div></div>
         <div class="panel pad"><h3>Substitutes</h3>${subs.length ? html`<div class="bench">${subs.map(n => { const p = byName[n];
           return html`<button key=${n} class="bslot filled" style=${{ "--c": POS[p.pos].c }} onClick=${() => open(p)}><${Av} p=${p}/><b>${p.name}</b><small>${p.pos}</small></button>`; })}</div>` : html`<p class="muted" style=${{ margin: 0 }}>No substitutes named.</p>`}</div>
       </div></div><//>
@@ -1493,13 +1496,18 @@ function Intro({ done }) {
   useEffect(() => sfx("intro"), []);
   const [out, setOut] = useState(false), fin = useRef(false);
   const finish = () => { if (fin.current) return; fin.current = true; try { sessionStorage.setItem("cfc:intro", "1"); } catch (e) {} setOut(true); document.documentElement.classList.remove("intro-on"); setTimeout(done, 700); };
-  useEffect(() => { const t = setTimeout(finish, 3000); const k = e => ["Escape", "Enter", " "].includes(e.key) && finish(); addEventListener("keydown", k); return () => { clearTimeout(t); removeEventListener("keydown", k); }; }, []);
-  return html`<div class=${"intro" + (out ? " out" : "")} onClick=${finish} role="dialog" aria-label=${TEAM.name + " intro"}>
+  useEffect(() => { const t = setTimeout(finish, 4200); const k = e => ["Escape", "Enter", " "].includes(e.key) && finish(); addEventListener("keydown", k); return () => { clearTimeout(t); removeEventListener("keydown", k); }; }, []);
+  const squad = PLAYERS.filter(p => p.photo).slice(0, 9);
+  return html`<div class=${"intro v2" + (out ? " out" : "")} onClick=${finish} role="dialog" aria-label=${TEAM.name + " intro"}>
+    <div class="ibg" aria-hidden="true"></div><div class="irays" aria-hidden="true"></div><div class="idust" aria-hidden="true"></div>
+    <div class="idoor l" aria-hidden="true"></div><div class="idoor r" aria-hidden="true"></div>
     <div class="fl l"></div><div class="fl r"></div>
     <div class="ilamps l">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ "--i": i }}></i>`)}</div><div class="ilamps r">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ "--i": i }}></i>`)}</div>
-    <div class="ic"><span class="halo"></span><img src=${TEAM.logo} alt=""/></div>
+    <div class="ic"><span class="halo"></span><span class="shock"></span><span class="shock s2"></span><img src=${TEAM.logo} alt=""/></div>
     <div class="it" aria-label=${TEAM.name}>${[...TEAM.name.toUpperCase()].map((c, i) => html`<span key=${i} style=${{ "--i": i }}>${c}</span>`)}</div>
     <div class="is">${(TEAM.season ? TEAM.season + " · " : "") + TEAM.tagline.toUpperCase()}</div>
+    <div class="isq" aria-hidden="true">${squad.map((p, i) => html`<img key=${p.name} src=${p.photo} alt="" style=${{ "--i": i, "--n": squad.length }}/>`)}</div>
+    <div class="ibar" aria-hidden="true"><i></i></div>
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
 /* Ctrl+K quick search + back to top */
@@ -1539,7 +1547,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181702";
+const HUB_V = "202612181719";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
