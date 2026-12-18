@@ -1542,3 +1542,12 @@ html[data-tilt=off] .tilting{transform:none!important}
 .wsl{text-align:center;padding:24px;animation:wsl .6s cubic-bezier(.2,.9,.3,1.2)}.wsl small{color:#5b8fff;font:800 14px Barlow,sans-serif;letter-spacing:.3em}.wsl b{display:block;font:900 clamp(40px,12vw,82px)/1 "Saira Condensed",Impact,sans-serif;color:var(--gold2);margin:12px 0;word-break:break-word}.wsl p{color:var(--ink);margin:0}
 @keyframes wsl{from{opacity:0;transform:translateY(24px) scale(.92)}}.wnav{position:absolute;top:0;bottom:0;width:35%;background:none;border:0;cursor:pointer}.wnav.l{left:0}.wnav.r{right:0}.wbtn{justify-content:center}
 @media (prefers-reduced-motion:reduce){.wsl,.wbars span.on::after{animation:none}}
+.ybk{max-width:860px;margin:14px auto;background:#f7f3e8;color:#1a1a1a;padding:34px 40px;box-shadow:0 20px 60px rgba(0,0,0,.5)}.ybk h3{font:900 30px "Saira Condensed",Impact,sans-serif;color:#0a2a8a;border-bottom:3px solid #c9a14a;margin:26px 0 12px}
+.ybk p{color:#1a1a1a}.ybk .nrc{color:#555}.ycov{text-align:center;padding:40px 0 50px;border-bottom:6px double #c9a14a}.ycov img{width:120px}.ycov h2{font:900 72px/1 "Saira Condensed",Impact,sans-serif;color:#0a2a8a;margin:14px 0 0;letter-spacing:.06em}
+.yk{font:800 22px Barlow,sans-serif;letter-spacing:.6em;color:#9a7426;margin:6px 0}.ys{font:700 20px Barlow,sans-serif}
+.ysq{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.ypl{display:flex;gap:10px;align-items:flex-start;border:1px solid #d8cfb8;padding:8px;break-inside:avoid;background:#fff}
+.yph{flex:none;width:64px;height:64px;background:#0a2a8a;color:#fff;display:grid;place-items:center;font:800 28px "Saira Condensed",Impact,sans-serif;overflow:hidden}.yph img{width:100%;height:100%;object-fit:cover}
+.ypl b{font:800 19px "Saira Condensed",Impact,sans-serif;display:block}.ypl small{color:#555}.ypl p{margin:3px 0 0;font-size:13px}.yaw{color:#7a5d12!important}
+.ybk .ant td{color:#1a1a1a;border-color:#d8cfb8}.ysig div{display:grid;grid-template-columns:repeat(2,1fr);gap:26px 30px}.ysig span{border-bottom:1px solid #777;height:34px}
+@media print{#printroot .ybk{box-shadow:none;max-width:none;margin:0;padding:0;background:#fff}#printroot .ycov{break-after:page;padding-top:30vh}#printroot .ybk section{break-inside:auto}#printroot .ysig{break-before:page}}
+@media(max-width:600px){.ybk{padding:20px 12px}.ysq{grid-template-columns:1fr}.ycov h2{font-size:52px}.ybk .ant{font-size:12px;table-layout:fixed;width:100%}.ybk .ant td{word-break:break-word;padding:4px}}

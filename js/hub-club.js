@@ -294,5 +294,31 @@ function Wrapped({ setJob }) {
 }
 PAGES.wrapped = Wrapped;
 
+/* ================= 25. Yearbook (printable / Save as PDF) ================= */
+function printOnly(el) { if (!el) return; const r = document.createElement("div"); r.id = "printroot"; r.appendChild(el.cloneNode(true)); document.body.appendChild(r); document.body.classList.add("printing");
+  const done = () => { document.body.classList.remove("printing"); r.remove(); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); setTimeout(() => { print(); setTimeout(() => document.getElementById("printroot") && done(), 1500); }, 50); }
+function Yearbook() {
+  const cur = useMemo(liveSeason, []), all = [cur, ...(D.SEASONS || []).filter(x => x && x.id && sid(x.id) !== cur.id)], [si, setSi] = useState(0), S = all[si] || cur, ref = useRef(null);
+  const H = D.HISTORY || {}, rs = S.results || [], w = rs.filter(r => r.for > r.against).length, d = rs.filter(r => r.for === r.against).length;
+  const squad = (S.squad || []).map(n => C.byName[n] || C.FORMER.find(p => p.name === n) || { name: n, pos: "" }), hof = (D.HALL_OF_FAME || []).filter(h => h && h.name);
+  const st = n => (S.stats || {})[n] || {}, awd = n => (S.awards || []).filter(a => a.winner === n || (a.team || []).includes(n));
+  const posName = p => C.POS[p.pos] ? C.POS[p.pos].one : "";
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="YEARBOOK"><p>A printable yearbook for each season: the club, every squad member with their recorded stats and awards, results, honours and a signatures page. Print it or save it as a PDF.</p><//>
+    <${Band} first><div class="anctl"><label class="fl"><span>Season</span><select value=${si} onChange=${e => setSi(+e.target.value)}>${all.map((x, k) => html`<option key=${x.id} value=${k}>${x.name || x.id}</option>`)}</select></label>
+      <button class="btn sm mag" onClick=${() => printOnly(ref.current)}>Print / save as PDF</button></div>
+    <article class="ybk" ref=${ref}>
+      <section class="ycov"><img src=${C.TEAM.logo || "assets/crest.png"} alt="Chelsea crest"/><h2>CHELSEA</h2><p class="yk">YEARBOOK</p><p class="ys">${S.name || S.id}</p></section>
+      ${(H.identity || H.philosophy || (H.values || []).length || H.founded) ? html`<section><h3>The club</h3>${H.founded ? html`<p><b>Founded:</b> ${C.fmtDate(H.founded)}${H.founder ? " by " + H.founder : ""}</p>` : ""}${H.identity ? html`<p>${H.identity}</p>` : ""}${H.philosophy ? html`<p>${H.philosophy}</p>` : ""}${(H.values || []).length ? html`<p><b>Values:</b> ${H.values.join(" · ")}</p>` : ""}</section>` : ""}
+      <section><h3>The squad</h3>${squad.length ? html`<div class="ysq">${squad.map(p => { const s = st(p.name), a = awd(p.name), line = [["apps", "apps"], ["goals", "goals"], ["assists", "assists"], ["cleanSheets", "clean sheets"], ["potm", "POTM"]].filter(([k]) => typeof s[k] === "number").map(([k, t]) => s[k] + " " + t).join(" · ");
+        return html`<div key=${p.name} class="ypl"><span class="yph">${p.photo ? html`<img src=${p.photo} alt=""/>` : p.name[0]}</span><div><b>${p.name}</b><small>${[p.number != null && "#" + p.number, posName(p)].filter(Boolean).join(" · ")}</small>${line ? html`<p>${line}</p>` : ""}${a.length ? html`<p class="yaw">🏅 ${a.map(x => AW[x.type] || x.type).join(", ")}</p>` : ""}</div></div>`; })}</div>` : html`<p class="nrc">No squad recorded.</p>`}</section>
+      <section><h3>Season in numbers</h3>${rs.length ? html`<p>${rs.length} played · ${w} won · ${d} drawn · ${rs.length - w - d} lost · ${rs.reduce((x, r) => x + (+r.for || 0), 0)} scored · ${rs.reduce((x, r) => x + (+r.against || 0), 0)} conceded</p>
+        <table class="ant"><tbody>${rs.map((r, k) => html`<tr key=${k}><td>${r.date || ""}</td><td>v ${C.clubName(r.opponent)}</td><td>${r.comp || ""}</td><td><b>${r.for}–${r.against}</b></td></tr>`)}</tbody></table>` : html`<p class="nrc">No results recorded for this season.</p>`}</section>
+      ${(S.trophies || []).length || (S.awards || []).length ? html`<section><h3>Honours</h3>${(S.trophies || []).map((t, k) => html`<p key=${"t" + k}>🏆 <b>${t.title}</b>${t.date ? " · " + C.fmtDate(t.date) : ""}</p>`)}${(S.awards || []).map((a, k) => html`<p key=${"a" + k}>🏅 ${AW[a.type] || a.type}${a.period ? " (" + a.period + ")" : ""}: <b>${a.winner || (a.team || []).join(", ")}</b></p>`)}</section>` : ""}
+      ${hof.length ? html`<section><h3>Hall of Fame</h3><p>${hof.map(h => h.name).join(" · ")}</p></section>` : ""}
+      <section class="ysig"><h3>Signatures</h3><div>${Array.from({ length: Math.max(8, squad.length) }, (_, k) => html`<span key=${k}></span>`)}</div></section>
+    </article><//></main>`;
+}
+PAGES.yearbook = Yearbook;
+
 window.CFC_CLUB = { links };
 })();
