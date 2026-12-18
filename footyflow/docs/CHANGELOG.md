@@ -17,7 +17,9 @@ All notable changes to FootyFlow are documented here. Versions follow semantic v
 - Supabase schema with Row Level Security: public read-only website tables and private bot tables.
 - `/health` endpoint, heartbeat status row, structured JSON logs and graceful shutdown.
 - Docker, Render, Railway, PM2 and systemd deployment files.
-- 30 automated tests.
+- Local file store (`data/footyflow-data.json`) so FootyFlow runs on a PC without Supabase; website sync turns on when Supabase is added.
+- Windows launchers: `Start FootyFlow.bat` (auto-restarts) and `Register commands.bat`.
+- 31 automated tests.
 
 **Known limitations**
 - Not yet tested against a real league server with real traffic: treat it as beta and start in `smart` or `manual` mode.

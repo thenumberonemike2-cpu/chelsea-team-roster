@@ -3,7 +3,7 @@
 (() => {
 const { html, useState, useEffect, useRef, useMemo, toast, copyLink, store, fxOn, TEAM, ffSync } = window.CFC;
 const BASE = new URL("footyflow/", location.href).href;
-const REL = { version: "0.1.0", date: "2026-12-18", channel: "Beta pre-release", file: "footyflow-v0.1.0.zip", size: "1.8 MB", sha: "86f51205aa62256a995ff8a98450dbfe332adfee52bc6f30e4aac65218572586", node: "20+" };
+const REL = { version: "0.1.0", date: "2026-12-18", channel: "Beta pre-release", file: "footyflow-v0.1.0.zip", size: "1.8 MB", sha: "1ed1b2c4954c942e6acceda7823b67f57fe5bc91ea1d667288966110de4c7d3b", node: "20+" };
 const DEV = "Rayisfake12/xmisex";
 const INVITE = "https://discord.com/oauth2/authorize?client_id=1583341763656155178&scope=bot%20applications.commands&permissions=84992";
 const AddBot = ({ big }) => html`<a class=${"ffbtn ffadd" + (big ? " ffbig" : "")} href=${INVITE} target="_blank" rel="noopener">${ICONS.discord}Add bot</a>`;
@@ -147,7 +147,7 @@ function Downloads() {
       <p class="muted small">Check it: <code>Get-FileHash .\\${REL.file}</code> (Windows) or <code>shasum -a 256 ${REL.file}</code> (macOS/Linux).</p></div>
     <div class="ff2col">
       <div class="ffcard ffr"><b>Requirements</b><ul class="ffl"><li>Node.js ${REL.node}</li><li>A Discord application with Message Content Intent</li><li>Supabase project (free tier works)</li><li>A host for 24/7 running (or your PC for testing)</li></ul></div>
-      <div class="ffcard ffr"><b>What's inside</b><ul class="ffl"><li>Bot source (src/), 30 automated tests</li><li>Supabase schema + security policies</li><li>Slash-command registration script</li><li>Docker, Railway, Render, PM2, systemd configs</li><li>Example config (fictional data) + .env.example (no real credentials)</li><li>Full tutorial & developer docs, branding pack</li></ul></div></div>
+      <div class="ffcard ffr"><b>What's inside</b><ul class="ffl"><li>Bot source (src/), 31 automated tests</li><li>Supabase schema + security policies</li><li>Slash-command registration script</li><li>Docker, Railway, Render, PM2, systemd configs</li><li>Example config (fictional data) + .env.example (no real credentials)</li><li>Full tutorial & developer docs, branding pack</li></ul></div></div>
     <div class="ff2col">
       <div class="ffcard ffr"><b>Beta releases</b><p class="muted">v${REL.version} is the current beta. No separate beta channel yet.</p></div>
       <div class="ffcard ffr"><b>Previous versions</b><p class="muted">None — this is the first release.</p></div>

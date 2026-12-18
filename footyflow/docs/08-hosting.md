@@ -8,7 +8,7 @@ FootyFlow has to run somewhere that stays on. **It does not need Claude, your br
 | **Render** (Background Worker) | easy | use `deploy/render.yaml`; workers are paid, free *web* services sleep, so don't use those |
 | **Fly.io / any Docker host** | flexible | uses the `Dockerfile` |
 | **A VPS** (Hetzner, DigitalOcean…) | cheapest long-term | `deploy/ecosystem.config.cjs` (PM2) or `deploy/footyflow.service` (systemd) |
-| **Your own PC** | testing | stops when the PC sleeps |
+| **Your own PC (free)** | testing, small teams | double-click `Start FootyFlow.bat` (Windows); offline while the PC sleeps |
 
 Check each provider's current pricing. A bot this size typically fits the smallest always-on plan.
 
@@ -26,3 +26,12 @@ Check each provider's current pricing. A bot this size typically fits the smalle
 
 ## Updating
 Pull the new version, read `CHANGELOG.md`, run any new SQL in `supabase/migrations/`, then redeploy. Your config and data stay.
+
+## Running free on a Windows PC
+1. Install Node.js LTS, then extract FootyFlow somewhere outside OneDrive, e.g. `C:\Users\you\FootyFlow`.
+2. Double-click **Start FootyFlow.bat**. The first time, it installs FootyFlow and opens `.env` in Notepad. Paste your bot token after `DISCORD_TOKEN=`, save, close Notepad, then run it again.
+3. Double-click **Register commands.bat** once.
+4. Keep the window open. If FootyFlow crashes it restarts itself; closing the window stops it.
+5. Optional: start it automatically when you log in. Press `Win+R`, type `shell:startup`, and put a shortcut to `Start FootyFlow.bat` in that folder.
+
+Without Supabase, everything is saved in `data/footyflow-data.json`: approvals, history and undo all work, but the website doesn't sync. When your PC wakes up, FootyFlow catches up on the last 24 hours of announcements.
