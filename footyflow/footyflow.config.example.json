@@ -1,0 +1,67 @@
+{
+  "$comment": "DEMONSTRATION CONFIG — Northbridge FC and the Demo Premier League are fictional. Replace every ID with your own.",
+  "team": {
+    "name": "Northbridge FC",
+    "abbreviation": "NBF",
+    "aliases": ["Northbridge", "NBFC", "NBF"],
+    "colors": { "primary": "#1E5EFF", "secondary": "#0B0F1A" },
+    "logo": "https://example.com/northbridge-logo.png",
+    "website": "https://example.com",
+    "timezone": "America/New_York"
+  },
+  "leagues": [
+    {
+      "id": "dpl",
+      "name": "Demo Premier League",
+      "abbreviation": "DPL",
+      "role": "primary",
+      "guildId": "111111111111111111",
+      "channels": {
+        "signings": ["222222222222222201"],
+        "releases": ["222222222222222202"],
+        "transfers": ["222222222222222203"],
+        "fixtures": ["222222222222222204"],
+        "results": ["222222222222222205"],
+        "standings": ["222222222222222206"],
+        "broadcasts": ["222222222222222207"],
+        "announcements": ["222222222222222208"]
+      },
+      "trustedRoleIds": ["333333333333333301"],
+      "trustedUserIds": [],
+      "formats": ["default"]
+    },
+    {
+      "id": "dcl",
+      "name": "Demo Champions League",
+      "abbreviation": "DCL",
+      "role": "secondary",
+      "guildId": "111111111111111112",
+      "channels": { "transfers": ["222222222222222301"] },
+      "trustedRoleIds": ["333333333333333302"],
+      "trustedUserIds": [],
+      "formats": ["default"]
+    }
+  ],
+  "clubs": {
+    "Riverside Athletic": ["RSA", "Riverside"],
+    "Harbor City": ["HC", "Harbor"]
+  },
+  "affiliation": {
+    "rosterLeagues": ["dpl"],
+    "trackOtherLeagues": true,
+    "removeOnlyOnOwnLeagueRelease": true
+  },
+  "publishing": {
+    "mode": "smart",
+    "autoTypes": ["fixture", "result", "standings", "broadcast"],
+    "alwaysApprove": ["signing", "release", "transfer", "suspension"],
+    "minConfidence": 0.75
+  },
+  "management": {
+    "guildId": "444444444444444444",
+    "approvalChannelId": "555555555555555555",
+    "logChannelId": "555555555555555556",
+    "adminRoleIds": ["666666666666666666"]
+  },
+  "catchUp": { "enabled": true, "maxMessagesPerChannel": 25, "maxAgeHours": 24 }
+}

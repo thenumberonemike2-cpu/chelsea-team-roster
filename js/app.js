@@ -284,13 +284,13 @@ function ImgPreview({ job, close }) {
 const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "studio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
-  const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) ? h : "home"; };
+  const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) || /^ff(-[a-z0-9-]+)?$/.test(h) ? h : "home"; };
   const [r, setR] = useState(get);
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]]];
-const topOf = r => /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
+const topOf = r => /^ff(-|$)/.test(r) ? "ff" : /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
   const box = useRef(), [ind, setInd] = useState(null);
@@ -643,7 +643,7 @@ const statusPill = f => { const t = toDate(f.kickoff || f.date), now = Date.now(
   return st === "tbc" ? html`<span class="pill warn">TO BE CONFIRMED</span>` : html`<span class="pill ok">CONFIRMED</span>`; };
 function Fixtures({ route, setJob }) {
   const list = sorted(FIXTURES.map(f => ({ ...f, t: toDate(f.kickoff || f.date) })), (a, b) => (a.t || 0) - (b.t || 0));
-  return html`<main class="page"><${Hero} sm kick=${TEAM.season || "SCHEDULE"} title="FIXTURES"><p>Upcoming matches, kick-off times in your local time, and a live countdown to the next confirmed game.</p><//>
+  return html`<main class="page"><${Hero} sm kick=${TEAM.season || "SCHEDULE"} title="FIXTURES"><p>Upcoming matches, kick-off times in your local time, and a live countdown to the next confirmed game.</p><${FFCredit}/><//>
     <${Band} first><${MatchNav} route=${route}/>${list.length > 0 && html`<${Countdown} setJob=${setJob}/><div style=${{ height: "22px" }}></div>`}
       ${list.length ? html`<div class="fx">${list.map((f, i) => { const home = f.home !== false;
         return html`<div key=${i} class="fxr rv"><div class="d1"><b style=${{ font: "700 18px var(--hd)" }}>${fmtDate(f.kickoff || f.date)}</b><br/><small>${fmtTime(f.kickoff) || "Kick-off TBA"}</small></div>
@@ -654,7 +654,7 @@ function Fixtures({ route, setJob }) {
 function Results({ route }) {
   const list = sortedResults(), [openI, setOpen] = useState(null);
   const form = list.slice(0, 5).map(resultOf).reverse().join("");
-  return html`<main class="page"><${Hero} sm kick="FULL TIME" title="RESULTS"><p>Final scores, goalscorers, assists and player of the match.</p><//>
+  return html`<main class="page"><${Hero} sm kick="FULL TIME" title="RESULTS"><p>Final scores, goalscorers, assists and player of the match.</p><${FFCredit}/><//>
     <${Band} first><${MatchNav} route=${route}/>
       ${list.length ? html`<${Record}/><p class="muted" style=${{ margin: "0 0 18px" }}>Recent form (oldest → newest): <${Form} s=${form}/></p>
         <div class="fx">${list.map((r, i) => { const home = r.home !== false, res = resultOf(r), o = openI === i, tog = () => setOpen(o ? null : i);
@@ -722,7 +722,7 @@ function Transfers({ setJob }) {
   const all = sorted(TRANSFERS, (a, b) => (toDate(b.date) || 0) - (toDate(a.date) || 0)), list = all.filter(t => f === "all" || t.type === f);
   const ins = TRANSFERS.filter(t => t.type === "in").length;
   const card = t => ({ title: t.type !== "out" ? "Welcome to " + TEAM.name : "Departure announcement", file: t.player + (t.type !== "out" ? "-welcome" : "-farewell") + ".png", make: () => transferCard(t) });
-  return html`<main class="page"><${Hero} sm kick="TRANSFER CENTRE" title="TRANSFERS"><p>Every signing and departure, with club badges, dates, cinematic reveals and official announcement graphics.</p><//>
+  return html`<main class="page"><${Hero} sm kick="TRANSFER CENTRE" title="TRANSFERS"><p>Every signing and departure, with club badges, dates, cinematic reveals and official announcement graphics.</p><${FFCredit}/><//>
     <${Band} first>
       ${TRANSFERS.length > 0 && html`<div class="stats" style=${{ gridTemplateColumns: "repeat(3,minmax(0,1fr))", marginBottom: "22px" }}><div class="stat"><${Count} to=${TRANSFERS.length} max=${TRANSFERS.length}/><span>Total moves</span></div><div class="stat" style=${{ "--c": "#22c98a" }}><${Count} to=${ins} c="#22c98a" max=${TRANSFERS.length}/><span>Signings</span></div><div class="stat" style=${{ "--c": "#ff4d61" }}><${Count} to=${TRANSFERS.length - ins} c="#ff4d61" max=${TRANSFERS.length}/><span>Departures</span></div></div>`}
       <div class="subnav">${[["all", "Transfer history"], ["in", "New signings"], ["out", "Departures"]].map(([k, t]) => html`<button key=${k} class="tab" aria-pressed=${f === k} onClick=${() => setF(k)}>${t}</button>`)}</div>
@@ -1139,7 +1139,7 @@ function BCard({ b, big }) {
 }
 function Watch() {
   const s = useLive(), on = s.b.filter(b => b.enabled), live = on.filter(b => ["live", "halftime"].includes(b.status)), up = on.filter(b => b.status === "upcoming"), past = on.filter(b => ["ended", "offline"].includes(b.status));
-  return html`<main class="page"><${Hero} sm kick="BROADCAST CENTRE" title="WATCH LIVE"><p>Where to watch our matches — Discord voice-channel streams, YouTube and other approved links. Streams are hosted by the competition or the other team, so the server can change every match.</p><//>
+  return html`<main class="page"><${Hero} sm kick="BROADCAST CENTRE" title="WATCH LIVE"><p>Where to watch our matches — Discord voice-channel streams, YouTube and other approved links. Streams are hosted by the competition or the other team, so the server can change every match.</p><${FFCredit}/><//>
     <${Band} first><${MatchNav} route="watch"/>
       ${!on.length ? html`<${Empty} icon="cal" title="No broadcasts scheduled">When a match is streamed, the server, voice channel and watch links appear here — and on the homepage when it's live.<//>` : html`
         ${live.length > 0 && html`<${H2} t="Live now"/><div class="bcg">${live.map(b => html`<${BCard} key=${b.id} b=${b} big/>`)}</div>`}
@@ -1315,6 +1315,48 @@ function ToTop() {
   useEffect(() => { let r = 0; const f = () => { if (r) return; r = requestAnimationFrame(() => { r = 0; setOn(scrollY > 900); }); }; addEventListener("scroll", f, { passive: true }); f(); return () => removeEventListener("scroll", f); }, []);
   return html`<button class=${"totop" + (on ? " on" : "")} aria-label="Back to top" tabIndex=${on ? 0 : -1} onClick=${() => scrollTo({ top: 0, behavior: fxOn() ? "smooth" : "auto" })}>↑</button>`;
 }
+/* ================= FootyFlow (lazy-loaded product section, js/footyflow.js) ================= */
+function FFLoader(props) {
+  const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
+  useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
+    if (!s) { s = document.createElement("script"); s.id = "ff-js"; s.src = "js/footyflow.js?v=1"; document.body.appendChild(s); }
+    const done = () => window.FootyFlow ? setOk(true) : setErr(true); s.addEventListener("load", done); s.addEventListener("error", () => setErr(true));
+    return () => s.removeEventListener("load", done); }, []);
+  if (err) return html`<main class="page"><${Band} first><p class="muted">FootyFlow couldn't load. Check your connection and refresh.</p><//></main>`;
+  return ok ? html`<${window.FootyFlow} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
+}
+/* FootyFlow website sync: reads PUBLIC tables with the anon key (read-only by Supabase RLS) and merges them in. */
+const ffSync = { on: false, n: 0, subs: new Set(), err: null };
+(async () => {
+  const cfg = TEAM.footyflow || {};
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(cfg.url || "") || !cfg.anonKey) return;
+  const q = async (t, s) => { const r = await fetch(`${cfg.url}/rest/v1/${t}?${s}`, { headers: { apikey: cfg.anonKey, Authorization: "Bearer " + cfg.anonKey } }); if (!r.ok) throw new Error(t + " " + r.status); return r.json(); };
+  try {
+    const [fx, rs, tr, bc] = await Promise.all([q("ff_fixtures", "select=*&order=kickoff.asc&limit=50"), q("ff_results", "select=*&order=played_at.desc&limit=50"), q("ff_transfers", "select=*&order=announced_at.desc&limit=50"), q("ff_broadcasts", "select=*&order=kickoff.desc&limit=10")]);
+    const us = TEAM.name.toLowerCase(), keyOf = n => (Object.entries(CLUBS).find(([, c]) => c.name.toLowerCase() === String(n).toLowerCase()) || [n])[0];
+    const side = r => r.home && r.home.toLowerCase() === us ? true : r.away && r.away.toLowerCase() === us ? false : null;
+    let n = 0;
+    for (const f of fx) { const h = side(f); if (h === null || !f.kickoff) continue; const opp = keyOf(h ? f.away : f.home);
+      if (FIXTURES.some(x => x.opponent === opp && String(x.kickoff).slice(0, 10) === f.kickoff.slice(0, 10))) continue;
+      FIXTURES.push({ kickoff: f.kickoff, opponent: opp, comp: f.league_name || "", home: h, status: f.status === "postponed" ? "postponed" : "confirmed", ff: true }); n++; }
+    const names = new Set(PLAYERS.map(p => p.name.toLowerCase()));
+    for (const r of rs) { const h = side(r); if (h === null) continue; const opp = keyOf(h ? r.away : r.home), date = String(r.played_at || "").slice(0, 10);
+      if (RESULTS.some(x => x.opponent === opp && x.date === date)) continue;
+      RESULTS.push({ date, opponent: opp, comp: r.league_name || "", home: h, for: h ? r.home_score : r.away_score, against: h ? r.away_score : r.home_score, goals: (r.goals || []).filter(g => names.has(String(g).toLowerCase())).map(g => ({ scorer: g })), ff: true }); n++; }
+    for (const t of tr) { const inn = String(t.to_club || "").toLowerCase() === us, out = String(t.from_club || "").toLowerCase() === us; if (!inn && !out) continue;
+      const date = String(t.announced_at || "").slice(0, 10); if (TRANSFERS.some(x => x.player === t.player && x.date === date)) continue;
+      TRANSFERS.push({ date, player: t.player, type: inn ? "in" : "out", from: t.from_club ? keyOf(t.from_club) : "", to: t.to_club ? keyOf(t.to_club) : "", note: t.league_name || "", ff: true }); n++; }
+    const b = bc.map(x => cleanB({ id: "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), status: { live: "live", ended: "ended" }[x.status] || "upcoming", enabled: x.enabled !== false })).filter(Boolean);
+    if (b.length) { liveStore.data = { ...liveStore.data, b: [...liveStore.data.b, ...b] }; liveStore.subs.forEach(f => f(liveStore.data)); n += b.length; }
+    FIXTURES.sort((a, b) => toDate(a.kickoff) - toDate(b.kickoff)); RESULTS.sort((a, b) => String(b.date).localeCompare(a.date));
+    ffSync.on = true; ffSync.n = n; ffSync.subs.forEach(f => f(n));
+  } catch (e) { ffSync.err = e.message; console.warn("FootyFlow sync failed:", e.message); }
+})();
+function FFCredit() {
+  const [, set] = useState(0); useEffect(() => { ffSync.subs.add(set); return () => ffSync.subs.delete(set); }, []);
+  return ffSync.on ? html`<a class="ffcredit" href="#ff" title="Some entries are synced automatically from official league announcements"><img src="assets/footyflow/favicon-64.png" alt=""/>Powered by FootyFlow</a>` : null;
+}
+window.CFC = { html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
 /* effects settings panel */
 function FxPanel({ fx, setFx }) {
   const [open, setOpen] = useState(false), box = useRef();
@@ -1326,7 +1368,8 @@ function FxPanel({ fx, setFx }) {
       <small class="muted">Saved on this device</small></div>`}</div>`;
 }
 function App() {
-  const route = useRoute(), [shown, setShown] = useState(route), [leaving, setLeaving] = useState(false);
+  const route = useRoute(), [shown, setShown] = useState(route), [leaving, setLeaving] = useState(false), [ffv, setFfv] = useState(0);
+  useEffect(() => { const f = n => setFfv(v => v + 1); ffSync.subs.add(f); return () => ffSync.subs.delete(f); }, []);
   const [sel, setSel] = useState(null), [job, setJob] = useState(null), [fx, setFxS] = useState(getFx);
   const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn(); if (on) document.documentElement.classList.add("intro-on"); return on; });
   const setFx = v => { try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
@@ -1337,10 +1380,10 @@ function App() {
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
   useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
-    const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, studio: Studio, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^player-/.test(shown) ? PlayerPage : Home);
+    const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, studio: Studio, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
-    <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
+    <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
     <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>

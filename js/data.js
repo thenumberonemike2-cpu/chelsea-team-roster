@@ -16,7 +16,10 @@ window.CLUB_DATA = {
     discord: "https://discord.gg/YGpp89T4Ym",
     logo: "assets/crest.png",
     captain: "",        // username of the captain, e.g. "Ihkira"
-    viceCaptain: ""     // username of the vice-captain
+    viceCaptain: "",    // username of the vice-captain
+    /* FootyFlow website sync (optional). Paste your Supabase Project URL + the PUBLIC "anon" key.
+       NEVER put the service_role key here — this file is public.  e.g. { url: "https://abcd.supabase.co", anonKey: "eyJ..." } */
+    footyflow: { url: "", anonKey: "" }
   },
 
   /* About Us page. Leave "" / [] for anything not decided yet. */

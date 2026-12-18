@@ -149,6 +149,17 @@ Scores and dates are typed in by you; the studio never invents results.
   - Images and libraries come from the cache.
   - If you ever need to force everyone to refresh the cache, change `const V = "cfc-v1"` to `"cfc-v2"` in `sw.js`.
 
+## FootyFlow (`#ff`, nav "FootyFlow ▾")
+FootyFlow is the Discord automation bot by Rayisfake12/xmisex. Its product section lives in `js/footyflow.js` and `footyflow/` and only loads when someone opens a FootyFlow page. It has:
+- overview, features, getting started, docs and tutorial, downloads with a real ZIP and SHA-256, and an interactive demo using the real parser with fictional data
+- a config generator, developer resources, Studio (read-only), status, changelog, roadmap, FAQ and support
+
+The **Add bot** button uses the bot's invite link (`INVITE` at the top of `js/footyflow.js`).
+
+**Website sync:** put your Supabase Project URL and **anon** key in `TEAM.footyflow` in `js/data.js`. Synced fixtures, results, transfers and broadcasts then merge in automatically, with a "Powered by FootyFlow" credit. Never put the service_role key in this site.
+
+The bot's own source is in the downloadable ZIP and is kept separately from this website.
+
 ## Player profile pages
 
 Every player has their own page with a shareable link, e.g. `#player-ihkira` or `#player-4-zemn`. Clicking a card opens a quick view, and **Full profile** opens the page.
