@@ -584,17 +584,25 @@ function Kits({ setJob }) {
 PAGES.kits = Kits;
 
 /* ================= 36. Stadium flyover + interactive camera (24-view orbit rendered in Blender) ================= */
-function Stadium() {
-  const N = 24, [f, setF] = useState(0), [fly, setFly] = useState(C.fxOn()), drag = useRef(null), [loaded, setLoaded] = useState(false);
-  useEffect(() => { const im = new Image(); im.onload = () => setLoaded(true); im.src = "assets/blender/stadium-orbit.webp"; }, []);
-  useEffect(() => { if (!fly || !loaded) return; const t = setInterval(() => setF(x => (x + 1) % N), 260); return () => clearInterval(t); }, [fly, loaded]);
-  const step = d => setF(x => (x + d + N) % N), move = e => { if (drag.current == null) return; const dx = e.clientX - drag.current; if (Math.abs(dx) > 14) { step(dx > 0 ? -1 : 1); drag.current = e.clientX; } };
+function Stadium() { // 72 views rendered in Blender (5° apart); neighbouring views are cross-faded so the orbit turns smoothly
+  const N = 72, COLS = 9, SRC = "assets/blender/stadium-orbit72.webp", a = useRef(0), vel = useRef(0), drag = useRef(null), back = useRef(null), front = useRef(null);
+  const [fly, setFly] = useState(C.fxOn()), [loaded, setLoaded] = useState(false), flyR = useRef(fly); flyR.current = fly;
+  const pos = f => `${(f % COLS) * 100 / (COLS - 1)}% ${Math.floor(f / COLS) * 100 / (N / COLS - 1)}%`;
+  const paint = () => { const x = ((a.current % N) + N) % N, f0 = Math.floor(x), f1 = (f0 + 1) % N; if (!back.current) return;
+    back.current.style.backgroundPosition = pos(f0); front.current.style.backgroundPosition = pos(f1); front.current.style.opacity = (x - f0).toFixed(3); };
+  useEffect(() => { const im = new Image(); im.onload = () => setLoaded(true); im.src = SRC; }, []);
+  useEffect(() => { if (!loaded) return; let raf, t0 = performance.now(); const tick = t => { const dt = Math.min(.05, (t - t0) / 1000); t0 = t;
+      if (drag.current == null) { if (flyR.current) a.current += dt * 4; else if (Math.abs(vel.current) > .01) { a.current += vel.current * dt; vel.current *= Math.pow(.04, dt); } }
+      paint(); raf = requestAnimationFrame(tick); }; paint(); raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, [loaded]);
+  const down = e => { setFly(false); vel.current = 0; drag.current = { x: e.clientX, t: performance.now() }; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = e => { const d = drag.current; if (!d) return; const dx = e.clientX - d.x, now = performance.now(); a.current -= dx * .12; vel.current = -dx * .12 / Math.max(.008, (now - d.t) / 1000); drag.current = { x: e.clientX, t: now }; };
+  const up = () => { drag.current = null; };
+  const nudge = d => { setFly(false); vel.current = d * 18; };
   return html`<main class="page"><${Hero} sm kick="CLUB" title="STADIUM TOUR"><p>Fly around the Chelsea stadium, modelled and rendered in Blender. Drag (or use the arrow keys) to move the camera yourself.</p><//>
     <${Band} first><div class=${"stad" + (loaded ? "" : " ld")} role="img" tabindex="0" aria-label="Stadium view: drag or use arrow keys to orbit the camera"
-      style=${{ backgroundPosition: `${(f % 6) * 20}% ${Math.floor(f / 6) * (100 / 3)}%` }}
-      onPointerDown=${e => { setFly(false); drag.current = e.clientX; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove=${move} onPointerUp=${() => drag.current = null} onPointerCancel=${() => drag.current = null}
-      onKeyDown=${e => { if (e.key === "ArrowRight") { setFly(false); step(1); } if (e.key === "ArrowLeft") { setFly(false); step(-1); } }}>${loaded ? "" : html`<span class="ffspin"></span>`}</div>
-    <div class="btns stbtn"><button class="btn sm mag" onClick=${() => setFly(!fly)}>${fly ? "Pause flyover" : "▶ Flyover"}</button><button class="btn sm o" onClick=${() => { setFly(false); step(-1); }} aria-label="Rotate left">◀</button><button class="btn sm o" onClick=${() => { setFly(false); step(1); }} aria-label="Rotate right">▶</button><a class="btn sm o" href="#hq">Club HQ</a></div><//></main>`;
+      onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+      onKeyDown=${e => { if (e.key === "ArrowRight") nudge(1); if (e.key === "ArrowLeft") nudge(-1); }}>${loaded ? html`<div ref=${back} class="stl"></div><div ref=${front} class="stl"></div>` : html`<span class="ffspin"></span>`}</div>
+    <div class="btns stbtn"><button class="btn sm mag" onClick=${() => { vel.current = 0; setFly(!fly); }}>${fly ? "Pause flyover" : "▶ Flyover"}</button><button class="btn sm o" onClick=${() => nudge(-1)} aria-label="Rotate left">◀</button><button class="btn sm o" onClick=${() => nudge(1)} aria-label="Rotate right">▶</button><a class="btn sm o" href="#hq">Club HQ</a></div><//></main>`;
 }
 PAGES.stadium = Stadium;
 

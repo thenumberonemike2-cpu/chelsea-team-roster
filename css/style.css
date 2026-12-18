@@ -1700,3 +1700,5 @@ html[data-flags=on] .hflag.r{fill:#fff}
 .jsoned{width:100%;font:13px/1.45 ui-monospace,Consolas,monospace;background:#05070f;color:#dfe6ff;border:1px solid var(--line);padding:10px;resize:vertical}.fl.inl{flex-direction:row;align-items:center;gap:6px}.vh2{font-size:13px;max-height:280px;overflow:auto}
 .padm .fg{margin-bottom:8px}.rin{display:inline-flex;gap:4px;align-items:center}.rin input{width:42px;text-align:center}.lbd li:nth-child(-n+3) span{color:var(--gold2);font-weight:700}
 @media (prefers-reduced-motion:reduce){.popt i{animation:none;transition:none}}
+.studio .ffkv{margin:8px 0}.stq li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.stq .btns{margin-left:auto}.cfged h4{margin:14px 0 6px}.cfged .fg{margin-bottom:6px}
+.stad{background:#071028}.stl{position:absolute;inset:0;background:url(../assets/blender/stadium-orbit72.webp) 0 0/900% 800% no-repeat;will-change:opacity}

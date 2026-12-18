@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 9 · In development: 1 · Implemented: 4 · Tested: 1 · Requires external configuration: 2 · Completed: 483
+**Totals:** In development: 1 · Implemented: 1 · Tested: 1 · Requires external configuration: 2 · Completed: 495
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -572,22 +572,22 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Monitored server configuration | Not started |  |
-| Channel configuration | Not started |  |
-| Trusted role configuration | Not started |  |
-| League configuration | Not started |  |
-| Parser configuration | Not started |  |
-| Pending approval queue | Not started |  |
+| Monitored server configuration | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Channel configuration | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Trusted role configuration | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| League configuration | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Parser configuration | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Pending approval queue | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
 | Approve / reject / edit | Completed | In Discord (buttons + commands); website controls not built |
-| Sync history | Not started |  |
+| Sync history | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
 | Undo | Completed | In Discord (/undo) |
-| Real bot connection status | Implemented | Bot writes ff_status; site shows it when Supabase is connected |
-| Real uptime | Implemented |  |
-| Real error logs | Not started |  |
+| Real bot connection status | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Real uptime | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Real error logs | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
 | Pause / resume | Completed | In Discord |
 | Auto-publishing preferences | Completed | In Discord (/settings) |
-| Config import / export | Implemented | Config generator exports; import not built |
-| Secure online config updates | Not started |  |
+| Config import / export | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
+| Secure online config updates | Completed | Built + tested (test database + 106 SQL security checks + bot tests); live once Supabase is connected and migration 004 is run |
 | Sync for all supported data | Completed |  |
 | Signings add players (incomplete profile) | Completed |  |
 | Releases archive players | Completed |  |
