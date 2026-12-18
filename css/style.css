@@ -1430,3 +1430,8 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .cale:hover,.cale:focus-visible{background:rgba(255,255,255,.1)}.cale time{color:var(--c);font-weight:800}.cal.week .cale{white-space:normal}
 @media(max-width:700px){.cal.month .cald{min-height:64px}.cal.month .cale{font-size:0;padding:0;height:6px}.cal.week{grid-template-columns:1fr}.cal.week .calh{display:none}.cal.week .cald{min-height:0;border-right:0}}
 .calup{margin:18px 0 6px}.calm{max-width:520px;position:relative}.calm h3{margin:0 0 8px}.ckick{font:800 12px Barlow,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;margin:0}
+.cfx{margin-bottom:14px;border-left:3px solid #ff4d61}.cfx.past{opacity:.55}.cfx h3{margin:0}
+.cfrow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:12px}.cfrow>div{display:flex;flex-direction:column}
+.cfrow b{font:800 20px "Saira Condensed",Impact,sans-serif}.cfrow time{color:var(--gold);font-weight:700}
+.cfgap{font:800 14px Barlow,sans-serif;color:#ff8a97;border:1px solid #a3303f;padding:6px 10px;text-align:center}
+.warn2{color:#ffb3bc}@media(max-width:700px){.cfrow{grid-template-columns:1fr}.cfx .ant{display:block;overflow-x:auto}}

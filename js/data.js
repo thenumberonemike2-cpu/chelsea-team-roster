@@ -57,6 +57,7 @@ window.CLUB_DATA = {
                attributes { pace: 80, shooting: 70, passing: 75, dribbling: 72, defending: 50, physical: 65 }
                  (only real management evaluations, 0–100 — leave out to show "not evaluated")
                available false + availabilityNote "Exams until Friday" (management-confirmed only; default = available)
+               primary "murcia" | "chelsea" — the team the player has said takes priority when matches clash (leave out if not confirmed)
      Badges: a CLUBS entry with type: "league" (RFL, IFA) counts as a league, everything else as a club,
      so "clubs" can hold active leagues and "former" former leagues / previous clubs.            */
   PLAYERS: [

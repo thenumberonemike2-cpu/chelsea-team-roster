@@ -128,5 +128,44 @@ function Calendar() {
 }
 PAGES.calendar = Calendar;
 
+/* ================= 4. Scheduling conflict tracker ================= */
+const ZONES = [TZ, "UTC", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Madrid", "Europe/Berlin", "Asia/Manila", "Asia/Singapore", "Australia/Sydney"].filter((z, i, a) => a.indexOf(z) === i);
+const inZone = (d, z) => { try { return d.toLocaleString([], { timeZone: z, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" }); } catch (e) { return d.toLocaleString(); } };
+function Conflicts() {
+  const X = useMemo(conflicts, []), [zone, setZone] = useState(() => ls.get("cfc:tz", TZ)), now = Date.now();
+  const sq = window.CFC_SQUAD, sec = p => (p.secondary || []).filter(k => C.POS[k] && k !== p.pos);
+  const affected = new Set(X.flatMap(x => x.who.map(p => p.name)));
+  const alts = p => PLAYERS.filter(q => q !== p && q.available !== false && !affected.has(q.name) && (q.pos === p.pos || sec(q).includes(p.pos)));
+  const prio = p => !p.primary ? html`<span class="nrc">Priority not confirmed</span>` : p.primary === "chelsea" ? html`<span class="okc">Chelsea is their priority</span>` : html`<span class="warn2">${cn(p.primary)} is their priority</span>`;
+  const others = (D.OTHER_FIXTURES || []).map(o => ({ ...o, t: new Date(o.kickoff) })).filter(o => !isNaN(o.t)).sort((a, b) => a.t - b.t);
+  const ours = FIXTURES.map(f => ({ ...f, t: C.toDate(f.kickoff) })).filter(f => f.t).sort((a, b) => a.t - b.t);
+  const mine = p => others.filter(o => p.clubs.some(k => [keyOf(o.home) || o.home, keyOf(o.away) || o.away].includes(k)));
+  const notice = x => `⚠ **Possible schedule clash** — ${vs(x.f)} (${x.f.comp || "Chelsea"}) at <t:${Math.floor(x.t / 1000)}:F>\n${cn(x.o.home)} vs ${cn(x.o.away)} (${x.o.comp || "other league"}) kicks off <t:${Math.floor(x.u / 1000)}:F>.\nPlayers involved: ${x.who.map(p => p.name).join(", ")}. Please confirm your availability with management.`;
+  const upcomingX = X.filter(x => +x.t + 2 * 3600e3 > now);
+  return html`<main class="page"><${Hero} sm kick="MATCHES" title="SCHEDULE CONFLICTS"><p>Some Chelsea players also play for teams in higher-tier leagues like the RFL. This tracker flags matches that start close together so management can check availability early.</p><//>
+    <${Band} first>
+      <p class="nwnote"><b>A clash is a heads-up, not a verdict.</b> Nobody is marked unavailable automatically. Only management-confirmed availability (in the squad data) counts.</p>
+      <div class="anctl"><label class="fl"><span>Show times in</span><select value=${zone} onChange=${e => { setZone(e.target.value); ls.set("cfc:tz", e.target.value); }}>${ZONES.map(z => html`<option key=${z} value=${z}>${z === TZ ? z + " (yours)" : z}</option>`)}</select></label><a class="btn sm o" href="#calendar">Open the calendar →</a></div>
+      <h3>Clashes (${upcomingX.length} upcoming)</h3>
+      ${!X.length ? html`<${Empty} icon="cal" title="No clashes found">${!(D.OTHER_FIXTURES || []).length ? "No other-league fixtures have been added yet. Add RFL and other fixtures that involve our players' clubs to OTHER_FIXTURES in js/data.js." : "No other-league match starts within " + WINDOW_H + " hours of a Chelsea fixture."}<//>` :
+        X.map((x, i) => html`<section key=${i} class=${"panel pad cfx" + (+x.t + 2 * 3600e3 < now ? " past" : "")}>
+          <div class="cfrow"><div><small class="muted">Chelsea</small><b>${vs(x.f)}</b><span>${x.f.comp || ""}</span><time>${inZone(x.t, zone)}</time></div>
+            <div class="cfgap">${x.gap < .01 ? "same time" : (Math.round(x.gap * 10) / 10) + "h apart"}</div>
+            <div><small class="muted">${x.o.comp || "Other league"}</small><b>${cn(x.o.home)} vs ${cn(x.o.away)}</b><span>&nbsp;</span><time>${inZone(x.u, zone)}</time></div></div>
+          <table class="ant"><thead><tr><th>Player</th><th>Plays for</th><th>Availability</th><th>Match priority</th><th>Alternatives (same position, no clash)</th></tr></thead><tbody>
+            ${x.who.map(p => html`<tr key=${p.name}><td><a href=${"#" + C.slug(p.name)}>${p.name}</a></td><td>${p.clubs.filter(k => x.teams.includes(k)).map(cn).join(", ")}</td>
+              <td>${p.available === false ? html`<span class="warn2">Unavailable${p.availabilityNote ? " — " + p.availabilityNote : ""}</span>` : html`<span class="muted">Not confirmed — check with player</span>`}</td><td>${prio(p)}</td>
+              <td>${alts(p).slice(0, 4).map(q => q.name).join(", ") || html`<span class="warn2">None available</span>`}</td></tr>`)}</tbody></table>
+          <div class="btns"><button class="btn sm o" onClick=${() => C.copyLink(notice(x), "Discord notice")}>Copy management notice</button><a class="btn sm o" href="#emergency">Plan an emergency lineup</a></div></section>`)}
+      <div class="angrid">
+        <section class="panel pad an"><h3>Chelsea fixtures</h3>${ours.length ? html`<ul class="anl">${ours.map((f, i) => html`<li key=${i}><span>${vs(f)}${f.status === "postponed" ? " (postponed)" : ""}</span><b>${inZone(f.t, zone)}</b></li>`)}</ul>` : html`<p class="nrc">No fixtures announced.</p>`}</section>
+        <section class="panel pad an"><h3>RFL & other-league fixtures</h3>${others.length ? html`<ul class="anl">${others.map((o, i) => html`<li key=${i}><span>${cn(o.home)} vs ${cn(o.away)}<br/><small class="muted">${o.comp || ""}</small></span><b>${inZone(o.t, zone)}</b></li>`)}</ul>` : html`<p class="nrc">None added (OTHER_FIXTURES).</p>`}</section>
+        <section class="panel pad an"><h3>Players' other-team schedules</h3><p class="muted small">Primary team = the team a player has confirmed takes priority. Secondary = the other.</p>
+          ${PLAYERS.filter(p => mine(p).length).length ? html`<ul class="anl">${PLAYERS.filter(p => mine(p).length).map(p => html`<li key=${p.name}><span><b>${p.name}</b><br/><small class="muted">${p.primary ? (p.primary === "chelsea" ? "Chelsea primary · other team secondary" : cn(p.primary) + " primary · Chelsea secondary") : "Primary team not confirmed"}</small></span><b>${mine(p).map(o => `${cn(o.home)} v ${cn(o.away)} ${o.t.toLocaleDateString([], { timeZone: zone, day: "numeric", month: "short" })}`).join(" · ")}</b></li>`)}</ul>` : html`<p class="nrc">No other-team fixtures recorded for our players.</p>`}</section>
+      </div>
+    <//></main>`;
+}
+PAGES.conflicts = Conflicts;
+
 window.CFC_MATCH = { events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();
