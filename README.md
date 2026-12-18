@@ -110,6 +110,19 @@ Downloads work on the live GitHub Pages site. Viewers that block downloads still
 
 
 
+
+## Tactical lab (`#tactics`, under Starting XI)
+
+An interactive tactics board.
+
+- **Pieces:** drag players and the ball, add opponents, and tap a player to assign a squad member.
+- **Drawing tools:** pass arrows (dashed gold), run arrows (white), pressing, defensive and attacking zones, and text labels. **Erase** removes any drawing.
+- **Undo and redo:** buttons, or Ctrl+Z and Ctrl+Y.
+- **Steps:** add steps, move players in each one, then press **▶ Play** to animate the move.
+- **Plans:** keep several named plans (set pieces, counters and so on), apply a formation, and **Download PNG**.
+
+Plans are saved in the browser on the device you use. Private management-only tactics need the Supabase login (coming).
+
 ## Player profile pages
 
 Every player has their own page with a shareable link, e.g. `#player-ihkira` or `#player-4-zemn`. Clicking a card opens a quick view, and **Full profile** opens the page.

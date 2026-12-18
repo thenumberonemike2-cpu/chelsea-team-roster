@@ -281,7 +281,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "lineup-editor", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) ? h : "home"; };
@@ -289,7 +289,7 @@ function useRoute() {
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
 const topOf = r => /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -899,6 +899,87 @@ function RecentStrip({ open }) {
   return html`<div class="recent"><span class="muted">Recently viewed</span>${r.map(p => html`<a key=${p.name} class="rchip" href=${"#" + slug(p.name)}><${Av} p=${p}/>${p.name}</a>`)}</div>`;
 }
 
+/* ================= tactical lab (#tactics) — plans saved on this device ================= */
+const TW = 68, TH = 105;
+const ZC = { press: ["Pressing zone", "rgba(255,77,97,.22)", "#ff4d61"], def: ["Defensive zone", "rgba(61,139,255,.2)", "#3d8bff"], att: ["Attacking zone", "rgba(214,178,94,.22)", "#d6b25e"] };
+function newPlan(name, f) {
+  const F = f || Object.keys(FORMATIONS)[0], sl = layout(F), t = {}, tokens = [];
+  sl.forEach((s, i) => { const id = "u" + i; tokens.push({ id, team: "us", lab: String(i + 1), role: s.r }); t[id] = [s.x / 100 * TW, s.y / 100 * TH]; });
+  tokens.push({ id: "ball", team: "ball", lab: "" }); t.ball = [TW / 2, TH / 2];
+  return { id: "t" + Date.now().toString(36), name: name || "New plan", formation: F, tokens, steps: [t], items: [] };
+}
+function TacticsLab({ setJob }) {
+  const load = () => { try { const s = JSON.parse(localStorage.getItem("cfc:tactics")); if (s && s.plans && s.plans.length) return s; } catch (e) {} const p = newPlan("Plan 1"); return { plans: [p], cur: p.id }; };
+  const [S, setS] = useState(load), [tool, setTool] = useState("move"), [zone, setZone] = useState("press"), [lbl, setLbl] = useState("Press high");
+  const [step, setStep] = useState(0), [sel, setSel] = useState(null), [draft, setDraft] = useState(null), [playing, setPlaying] = useState(false);
+  const hist = useRef({ u: [], r: [] }), svg = useRef(), drag = useRef(null);
+  const P = S.plans.find(p => p.id === S.cur) || S.plans[0], st = Math.min(step, P.steps.length - 1), pos = P.steps[st];
+  const commit = (fn, keepHist) => setS(s => { const n = JSON.parse(JSON.stringify(s)), p = n.plans.find(x => x.id === n.cur) || n.plans[0]; fn(p, n);
+    if (!keepHist) { hist.current.u.push(JSON.stringify(s)); if (hist.current.u.length > 60) hist.current.u.shift(); hist.current.r = []; }
+    try { localStorage.setItem("cfc:tactics", JSON.stringify(n)); } catch (e) {} return n; });
+  const undo = () => { const h = hist.current; if (!h.u.length) return; h.r.push(JSON.stringify(S)); const n = JSON.parse(h.u.pop()); setS(n); try { localStorage.setItem("cfc:tactics", JSON.stringify(n)); } catch (e) {} };
+  const redo = () => { const h = hist.current; if (!h.r.length) return; h.u.push(JSON.stringify(S)); const n = JSON.parse(h.r.pop()); setS(n); try { localStorage.setItem("cfc:tactics", JSON.stringify(n)); } catch (e) {} };
+  useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); });
+  useEffect(() => { if (!playing) return; if (st >= P.steps.length - 1) { setPlaying(false); return; } const t = setTimeout(() => setStep(st + 1), 1200); return () => clearTimeout(t); }, [playing, st]);
+  const pt = e => { const r = svg.current.getBoundingClientRect(); return [Math.max(0, Math.min(TW, (e.clientX - r.left) / r.width * TW)), Math.max(0, Math.min(TH, (e.clientY - r.top) / r.height * TH))]; };
+  const r1 = v => Math.round(v * 10) / 10;
+  const down = (e, tok) => { if (playing) return; const p = pt(e); svg.current.setPointerCapture && svg.current.setPointerCapture(e.pointerId);
+    if (tool === "move" && tok) { drag.current = { tok, moved: false }; setSel(tok); return; }
+    if (tool === "label") { commit(pl => pl.items.push({ k: "label", x: r1(p[0]), y: r1(p[1]), txt: (lbl || "Label").slice(0, 40) })); return; }
+    if (tool === "pass" || tool === "run" || tool === "zone") { drag.current = { start: p }; setDraft({ a: p, b: p }); } };
+  const move = e => { const d = drag.current; if (!d) return; const p = pt(e);
+    if (d.tok) { if (!d.moved) { d.moved = true; commit(() => {}); } commit(pl => { pl.steps[st][d.tok] = [r1(p[0]), r1(p[1])]; }, true); }
+    else setDraft({ a: d.start, b: p }); };
+  const up = () => { const d = drag.current; drag.current = null; if (d && d.start && draft) { const [a, b] = [draft.a, draft.b];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 2) commit(pl => pl.items.push(tool === "zone" ? { k: "zone", x: r1(Math.min(a[0], b[0])), y: r1(Math.min(a[1], b[1])), w: r1(Math.abs(b[0] - a[0])), h: r1(Math.abs(b[1] - a[1])), c: zone } : { k: "arrow", a: a.map(r1), b: b.map(r1), s: tool })); }
+    setDraft(null); };
+  const erase = i => { if (tool === "erase") commit(pl => pl.items.splice(i, 1)); };
+  const setTok = (k, v) => commit(pl => { const t = pl.tokens.find(x => x.id === sel); if (t) t[k] = v; });
+  const addOpp = () => commit(pl => { const n = pl.tokens.filter(t => t.team === "them").length; if (n >= 11) return; const id = "o" + Date.now().toString(36); pl.tokens.push({ id, team: "them", lab: String(n + 1) }); pl.steps.forEach(s => { s[id] = [TW / 2 + (n % 5 - 2) * 8, 30 + Math.floor(n / 5) * 8]; }); });
+  const exportPng = () => setJob({ title: P.name + " — tactics", file: P.name.replace(/[^\w-]+/g, "-") + ".png", make: () => new Promise((res, rej) => {
+    const s = svg.current.cloneNode(true); s.setAttribute("width", 1020); s.setAttribute("height", 1575); s.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const img = new Image(); img.onload = () => { const cv = document.createElement("canvas"); cv.width = 1020; cv.height = 1575; const c = cv.getContext("2d"); c.drawImage(img, 0, 0); res(cv); }; img.onerror = rej;
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(s)); }) });
+  const tokSel = P.tokens.find(t => t.id === sel);
+  const TOOLS = [["move", "✥ Move"], ["pass", "⇢ Pass"], ["run", "➝ Run"], ["zone", "▭ Zone"], ["label", "T Label"], ["erase", "⌫ Erase"]];
+  return html`<main class="page"><${Hero} sm kick="MANAGEMENT" title="TACTICAL LAB"><p>Plan shapes, passing patterns, pressing traps and set pieces. Drag players, draw arrows and zones, add steps and play them back. Plans are saved on this device.</p><//>
+    <${Band} first><div class="xi">
+      <div class="tb-wrap"><svg ref=${svg} class=${"tb" + (playing ? " play" : "")} viewBox=${`0 0 ${TW} ${TH}`} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+          onPointerDown=${e => { if (e.target === svg.current || e.target.dataset.bg) down(e, null); }} role="img" aria-label=${"Tactics board: " + P.name}>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f2d68b"/></marker>
+          <marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>
+        <rect data-bg="1" x="0" y="0" width=${TW} height=${TH} fill="#0c3a22"/>${Array.from({ length: 7 }, (_, i) => html`<rect key=${i} data-bg="1" x="0" y=${i * 15} width=${TW} height="7.5" fill="#0b331e"/>`)}
+        <g fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".35" pointer-events="none"><rect x=".5" y=".5" width=${TW - 1} height=${TH - 1}/><line x1="0" y1=${TH / 2} x2=${TW} y2=${TH / 2}/><circle cx=${TW / 2} cy=${TH / 2} r="9.15"/>
+          <rect x="13.85" y=".5" width="40.3" height="16.5"/><rect x="13.85" y=${TH - 17} width="40.3" height="16.5"/><rect x="24.85" y=".5" width="18.3" height="5.5"/><rect x="24.85" y=${TH - 6} width="18.3" height="5.5"/></g>
+        ${P.items.map((it, i) => it.k === "zone" ? html`<rect key=${i} class="ti" x=${it.x} y=${it.y} width=${it.w} height=${it.h} rx="1" fill=${ZC[it.c][1]} stroke=${ZC[it.c][2]} stroke-width=".3" stroke-dasharray="1 .8" onClick=${() => erase(i)}/>`
+          : it.k === "arrow" ? html`<line key=${i} class="ti" x1=${it.a[0]} y1=${it.a[1]} x2=${it.b[0]} y2=${it.b[1]} stroke=${it.s === "pass" ? "#f2d68b" : "#fff"} stroke-width=".6" stroke-dasharray=${it.s === "pass" ? "1.4 1" : ""} marker-end=${it.s === "pass" ? "url(#ah)" : "url(#ah2)"} onClick=${() => erase(i)}/>`
+          : html`<text key=${i} class="ti tl2" x=${it.x} y=${it.y} onClick=${() => erase(i)}>${it.txt}</text>`)}
+        ${draft && (tool === "zone" ? html`<rect x=${Math.min(draft.a[0], draft.b[0])} y=${Math.min(draft.a[1], draft.b[1])} width=${Math.abs(draft.b[0] - draft.a[0])} height=${Math.abs(draft.b[1] - draft.a[1])} fill=${ZC[zone][1]} stroke=${ZC[zone][2]} stroke-width=".3"/>` : html`<line x1=${draft.a[0]} y1=${draft.a[1]} x2=${draft.b[0]} y2=${draft.b[1]} stroke="#fff" stroke-width=".6" stroke-dasharray="1 1"/>`)}
+        ${P.tokens.map(t => { const [x, y] = pos[t.id] || [TW / 2, TH / 2], p = byName[t.lab];
+          return html`<g key=${t.id} class=${"tk " + t.team + (sel === t.id ? " sel" : "")} style=${{ transform: `translate(${x}px, ${y}px)` }} onPointerDown=${e => { e.stopPropagation(); down(e, t.id); }}>
+            ${t.team === "ball" ? html`<circle r="1.3" fill="#fff" stroke="#111" stroke-width=".3"/>` : html`<circle r="2.6"/><text y=".9" text-anchor="middle">${p ? (p.number != null ? p.number : initials(p.name)) : t.lab}</text>${p && html`<text class="nmT" y="5" text-anchor="middle">${p.name.slice(0, 12)}</text>`}`}</g>`; })}
+      </svg></div>
+      <div class="side">
+        <div class="panel pad"><h3>Tools</h3><div class="tabs">${TOOLS.map(([k, t]) => html`<button key=${k} class="tab" aria-pressed=${tool === k} onClick=${() => setTool(k)}>${t}</button>`)}</div>
+          ${tool === "zone" && html`<div class="tabs" style=${{ marginTop: "10px" }}>${Object.entries(ZC).map(([k, v]) => html`<button key=${k} class="tab" style=${{ "--c": v[2] }} aria-pressed=${zone === k} onClick=${() => setZone(k)}><i></i>${v[0]}</button>`)}</div>`}
+          ${tool === "label" && html`<label class="fl" style=${{ marginTop: "10px" }}><span>Label text — then tap the pitch</span><input value=${lbl} maxlength="40" onInput=${e => setLbl(e.target.value)}/></label>`}
+          <p class="hint">${{ move: "Drag players and the ball. Tap a player to assign someone from the squad.", pass: "Drag on the pitch to draw a pass.", run: "Drag to draw a player run.", zone: "Drag to draw a zone.", label: "Tap the pitch to place the label.", erase: "Tap an arrow, zone or label to delete it." }[tool]}</p>
+          <div class="btns"><button class="btn sm o" onClick=${undo} disabled=${!hist.current.u.length}>↶ Undo</button><button class="btn sm o" onClick=${redo} disabled=${!hist.current.r.length}>↷ Redo</button><button class="btn sm o" onClick=${addOpp}>+ Opponent</button></div></div>
+        ${tokSel && tokSel.team === "us" && html`<div class="panel pad"><h3>Player ${tokSel.lab && !byName[tokSel.lab] ? tokSel.lab : ""}</h3><select class="select" style=${{ width: "100%" }} value=${byName[tokSel.lab] ? tokSel.lab : ""} onChange=${e => setTok("lab", e.target.value || String(P.tokens.indexOf(tokSel) + 1))} aria-label="Assign player">
+          <option value="">Number only</option>${PLAYERS.map(p => html`<option key=${p.name} value=${p.name}>${p.name} (${p.pos})</option>`)}</select></div>`}
+        <div class="panel pad"><h3>Steps & playback</h3><div class="tabs">${P.steps.map((_, i) => html`<button key=${i} class="tab" aria-pressed=${st === i} onClick=${() => { setPlaying(false); setStep(i); }}>${i + 1}</button>`)}
+            <button class="tab" onClick=${() => { commit(pl => pl.steps.splice(st + 1, 0, JSON.parse(JSON.stringify(pl.steps[st])))); setStep(st + 1); }}>+ Step</button></div>
+          <div class="btns" style=${{ marginTop: "10px" }}><button class="btn sm mag" disabled=${P.steps.length < 2} onClick=${() => { setStep(0); setTimeout(() => setPlaying(true), 50); }}>${playing ? "Playing…" : "▶ Play"}</button>
+            <button class="btn sm o" disabled=${P.steps.length < 2} onClick=${() => { commit(pl => pl.steps.splice(st, 1)); setStep(Math.max(0, st - 1)); }}>Delete step</button></div></div>
+        <div class="panel pad"><h3>Plans</h3><select class="select" style=${{ width: "100%" }} value=${P.id} onChange=${e => { setS(s => ({ ...s, cur: e.target.value })); setStep(0); setSel(null); }} aria-label="Choose plan">${S.plans.map(p => html`<option key=${p.id} value=${p.id}>${p.name}</option>`)}</select>
+          <label class="fl" style=${{ marginTop: "10px" }}><span>Plan name</span><input value=${P.name} maxlength="40" onInput=${e => commit(pl => { pl.name = e.target.value; }, true)}/></label>
+          <div class="tabs" style=${{ margin: "10px 0" }}>${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" onClick=${() => commit(pl => { const sl = layout(f); pl.formation = f; pl.tokens.filter(t => t.team === "us").forEach((t, i) => { if (sl[i]) pl.steps[st][t.id] = [sl[i].x / 100 * TW, sl[i].y / 100 * TH]; }); })}>${f}</button>`)}</div>
+          <div class="btns"><button class="btn sm" onClick=${() => { const p = newPlan("Plan " + (S.plans.length + 1)); commit((_, n) => { n.plans.push(p); n.cur = p.id; }); setStep(0); }}>+ New plan</button>
+            <button class="btn sm o" onClick=${exportPng}>Download PNG</button>
+            <button class="btn sm o" onClick=${() => { if (S.plans.length > 1 && confirm("Delete the plan \"" + P.name + "\"?")) { commit((_, n) => { n.plans = n.plans.filter(x => x.id !== P.id); n.cur = n.plans[0].id; }); setStep(0); } }} disabled=${S.plans.length < 2}>Delete plan</button></div></div>
+      </div></div><//></main>`;
+}
+
 /* ================= broadcasts + live match centre ================= */
 const RX = {
   channel: /^https:\/\/(?:www\.|ptb\.|canary\.)?discord\.com\/channels\/\d{5,25}\/\d{5,25}\/?$/,
@@ -1137,9 +1218,9 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^player-/.test(shown) ? PlayerPage : Home);
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
