@@ -138,7 +138,7 @@ function Features() {
 
 /* ---------- Downloads ---------- */
 function Downloads() {
-  const url = BASE + "downloads/" + REL.file;
+  const url = (/github\.io$|^localhost/.test(location.hostname) ? BASE : "https://thenumberonemike2-cpu.github.io/chelsea-team-roster/footyflow/") + "downloads/" + REL.file;
   return html`<${Shell} route="ff-downloads"><${Sec} kick="DOWNLOAD CENTRE" title="Get FootyFlow">
     <div class="ffdl ffcard ffr"><div class="ffdl-l"><span class="ffic ffbigic">${ICONS.discord}</span><div><b>Add FootyFlow to your server</b><p class="muted">Quickest way — no install. Uses the bot run by ${DEV}; ask them to set up your league channels.</p></div></div><${AddBot} big/></div>
     <div class="ffdl ffcard ffr"><div class="ffdl-l"><${Logo} size=${64} spin/><div><b>FootyFlow v${REL.version}</b> <${Badge} k="beta"/><p class="muted">${REL.channel} · released ${REL.date} · ${REL.size} · ZIP</p></div></div>
