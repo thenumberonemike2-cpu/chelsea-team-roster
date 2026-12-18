@@ -1308,3 +1308,9 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 @media(min-width:900px){body:has(.cr-card) footer .wrap{padding-right:250px}}
 /* compact player card on phones so it covers less of the page */
 @media(max-width:520px){.cr-card{width:220px;padding:10px}.cr-card header{margin-bottom:6px}.cr-card .cr-info{margin:6px 2px 4px}.cr-card .cr-info b{font-size:15px}.cr-card .cr-info small{display:none}.cr-card .cr-thin{margin-bottom:4px}.cr-card .cr-pp{width:40px;height:40px}.cr-card .cr-ib{width:32px;height:32px}}
+/* minimised YouTube tile: video stays visible (YouTube rule) but can be dragged out of the way */
+.cr-tile{position:fixed;z-index:122;width:200px;touch-action:none}
+.cr-grip{display:flex;align-items:center;gap:2px;height:30px;padding:0 4px 0 8px;margin-bottom:2px;border-radius:10px 10px 4px 4px;background:rgba(10,11,15,.92);border:1px solid rgba(214,178,94,.35);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+.cr-grip:active{cursor:grabbing}
+.cr-grip span{flex:1;min-width:0;font:700 11px Barlow,sans-serif;color:#d6b25e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-tile .cr-dockslot{width:200px;height:200px;border-radius:4px 4px 12px 12px}

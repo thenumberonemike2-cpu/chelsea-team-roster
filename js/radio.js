@@ -418,21 +418,32 @@ function Settings() {
     <div class="cr-test"><span>Preview:</span>${[["click", "Interface"], ["lineup", "Cinematic"], ["kickoff", "Whistle"], ["goal", "Goal"]].map(([n, l]) => html`<button key=${n} onClick=${() => { ensureCtx(); setTimeout(() => play(n), 30); }}>${l}</button>`)}</div>
     <div class="cr-foot"><button class="cr-txt" onClick=${() => { S = { ...DEF }; persist(); applyLevels(); emit(); play("settings"); }}>Reset audio settings</button><small>Sound never starts until you interact with the page. All effects are original and generated in your browser. Settings are saved on this device.</small></div></div>`;
 }
+function Tile({ expand }) { // draggable mini video; position remembered on this device
+  const [pos, setPos] = useState(() => load().tile || null), d = useRef(null);
+  const clamp = (x, y) => [Math.min(Math.max(6, x), innerWidth - 206), Math.min(Math.max(6, y), innerHeight - 236)];
+  const p = pos ? clamp(pos[0], pos[1]) : clamp(innerWidth - 218, innerHeight - 330);
+  const down = e => { d.current = { sx: e.clientX, sy: e.clientY, x: p[0], y: p[1] }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = e => { if (!d.current) return; setPos(clamp(d.current.x + e.clientX - d.current.sx, d.current.y + e.clientY - d.current.sy)); };
+  const up = () => { if (d.current && pos) save({ ...load(), tile: pos }); d.current = null; };
+  return html`<div class="cr-tile" style=${{ left: p[0] + "px", top: p[1] + "px" }}>
+    <div class="cr-grip" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} title="Drag to move"><span>⠿ ${(cur() || {}).title || ""}</span>
+      <button class="cr-ib sm" aria-label=${st.playing ? "Pause" : "Play"} onPointerDown=${e => e.stopPropagation()} onClick=${toggle}>${st.playing ? I.pause : I.play}</button>
+      <button class="cr-ib sm" aria-label="Expand player" onPointerDown=${e => e.stopPropagation()} onClick=${expand}>${I.expand}</button></div>
+    <div class="cr-dockslot"></div></div>`;
+}
 function Radio() {
   useP();
   const t = cur(), root = useRef(), ytOn = st.kind === "yt" && st.started;
   // keep the single YouTube iframe glued to whichever slot is showing (it is never re-parented, so playback never restarts)
   useEffect(() => {
     let r; const place = () => { const stg = root.current && root.current.querySelector(".cr-stage"); if (!stg) return;
-      const slot = root.current.querySelector(st.mode === "full" ? ".cr-full .cr-slot" : st.mode === "card" ? ".cr-card .cr-slot" : ".cr-dockslot");
+      const slot = root.current.querySelector(st.mode === "full" ? ".cr-full .cr-slot" : st.mode === "card" ? ".cr-card .cr-slot" : ".cr-tile .cr-dockslot");
       const show = ytOn && slot; stg.classList.toggle("on", !!show);
       if (show) { const b = slot.getBoundingClientRect(); Object.assign(stg.style, { left: b.left + "px", top: b.top + "px", width: Math.max(200, b.width) + "px", height: Math.max(200, b.height) + "px" }); }
       r = requestAnimationFrame(place); };
     place(); return () => cancelAnimationFrame(r); });
   useEffect(() => { document.body.classList.add("has-radio"); document.body.classList.toggle("cr-open", st.mode === "full"); }, [st.mode]);
   const mode = m => {
-    // YouTube must stay visible while it plays, so minimising to the record button pauses a YouTube song (Originals keep playing)
-    if (m === "dock" && st.kind === "yt" && st.playing) { pauseMusic(); notice("YouTube songs pause when minimised — Chelsea Originals keep playing"); }
     set({ mode: m }); persistP(); play(m === "full" ? "profile-open" : "profile-close"); };
   const view = st.view || (ST.playlists[0] || {}).id, tabs = [...ST.playlists.map(p => [p.id, p.name]), ["queue", `Queue${st.queue.length ? " (" + st.queue.length + ")" : ""}`], ["favs", "Favourites"], ["settings", "Audio settings"]];
   const tab = st.tab === "settings" ? "settings" : st.tab === "list" ? view : st.tab;
@@ -441,6 +452,7 @@ function Radio() {
     <${Stage}/>
     ${st.np && html`<div class="cr-np" key=${st.np.k} role="status"><${Art} t=${st.np.t} size="54px"/><div><small>NOW PLAYING</small><b>${st.np.t.title}</b><span>${st.np.t.artist}</span></div></div>`}
     ${st.notice && html`<div class="cr-notice" key=${st.notice.k} role="status">${st.notice.text}</div>`}
+    ${st.mode === "dock" && ytOn && html`<${Tile} expand=${() => mode("card")}/>`}
     ${st.mode === "dock" && html`<div class="cr-dockwrap">
       <button class=${"cr-dock" + (st.playing ? " spin" : "")} aria-label="Open Chelsea Radio" onClick=${() => mode("card")}><span class="vinyl"><img src="assets/crest.png" alt=""/></span>${st.playing && html`<${EQ} on/>`}</button></div>`}
     ${st.mode === "card" && html`<section class="cr-card" aria-label="Chelsea Radio">
