@@ -41,7 +41,8 @@ window.CLUB_DATA = {
     valla:    { name: "Valladolid",    img: "assets/badges/valla.webp" },
     ifa:      { name: "IFA",           img: "assets/badges/ifa.webp", type: "league" },
     mex:      { name: "Mexico",        img: "assets/badges/mex.webp" },
-    marbella: { name: "Marbella",      img: "assets/badges/marbella.webp" }
+    marbella: { name: "Marbella",      img: "assets/badges/marbella.webp" },
+    murcia:   { name: "Murcia",        img: "assets/badges/murcia.webp" }
   },
 
   /* Players
@@ -57,7 +58,7 @@ window.CLUB_DATA = {
      so "clubs" can hold active leagues and "former" former leagues / previous clubs.            */
   PLAYERS: [
     { name: "form",        pos: "GK",  clubs: ["metz"],       former: ["rfl"], photo: "assets/players/form.webp" },
-    { name: "vivid",       pos: "GK",  clubs: [],             former: ["rfl"], photo: "assets/players/vivid.webp" },
+    { name: "vivid",       pos: "GK",  clubs: ["murcia", "rfl"], former: [], photo: "assets/players/vivid.webp" },
     { name: "ansf",        pos: "GK",  clubs: ["sudwald"],    former: [], photo: "assets/players/ansf.webp" },
     { name: "seizecesar",  pos: "GK",  clubs: [],             former: [], photo: "assets/players/seizecesar.webp" },
     { name: "liamish",     pos: "DEF", clubs: ["rfl"],        former: [], photo: "assets/players/liamish.webp" },
