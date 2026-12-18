@@ -88,7 +88,7 @@ If there's no image yet, use `img: ""` with `mono: "OF"` to show a styled monogr
 | List | Example |
 |---|---|
 | `STANDINGS` | `{ team: "Chelsea", p: 3, w: 2, d: 1, l: 0, gf: 6, ga: 2, form: "WDW" }`. Points are calculated. Add `badge: "clubkey"` for other teams. |
-| `NEWS` | `{ date: "2027-01-05", category: "Signing", title: "…", body: "…" }`. `category` is one of Signing, Match, Result, Announcement, Achievement or Recruitment. |
+| `NEWS` | `{ date: "2027-01-05", category: "Signing", title: "…", body: "…", image: "assets/news/pic.webp" }`. `image` is optional; the newest story is featured on the homepage. `category` is one of Signing, Match, Result, Announcement, Achievement or Recruitment. |
 | `TRANSFERS` | `{ date: "2027-01-02", player: "username", type: "in", from: "rfl", to: "chelsea" }` |
 | `STAFF` | `{ name: "username", role: "Manager" }`. `role` is one of Owner, Co-Owner, Manager, Assistant Manager, Captain, Vice-Captain or Coach. |
 | `TROPHIES` | `{ title: "RFL S6 Champions", season: "S6" }` |

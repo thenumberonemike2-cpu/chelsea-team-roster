@@ -83,11 +83,12 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
 /* cursor effects (mouse only, Full effects): 3D tilt + light on .tilt, magnetic pull on .mag */
 (() => { let el = null, raf = 0, ev = null;
   const reset = t => { t.classList.remove("tilting"); ["--rx", "--ry"].forEach(k => t.style.removeProperty(k)); if (t.classList.contains("mag")) t.style.transform = ""; };
-  const run = () => { raf = 0; const t = ev.target && ev.target.closest ? ev.target.closest(".tilt,.mag") : null;
+  const run = () => { raf = 0; const t = ev.target && ev.target.closest ? ev.target.closest(".tilt,.mag,.glow") : null;
     if (el && el !== t) reset(el); el = t; if (!t || !fxFull()) return;
     const r = t.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    if (t.classList.contains("glow")) { t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); return; }
     if (t.classList.contains("tilt")) { t.classList.add("tilting"); t.style.setProperty("--rx", ((.5 - y) * 9).toFixed(2) + "deg"); t.style.setProperty("--ry", ((x - .5) * 11).toFixed(2) + "deg"); t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); }
-    else t.style.transform = `translate(${((x - .5) * 8).toFixed(1)}px,${((y - .5) * 6).toFixed(1)}px)`; };
+    else if (t.classList.contains("mag")) t.style.transform = `translate(${((x - .5) * 8).toFixed(1)}px,${((y - .5) * 6).toFixed(1)}px)`; };
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
 
@@ -340,20 +341,48 @@ function Countdown({ setJob }) {
         ${setJob && html`<button class="btn sm o" style=${{ marginLeft: "8px" }} onClick=${() => setJob({ title: "Matchday announcement", file: "chelsea-matchday.png", make: () => matchCard(f) })}>Matchday graphic</button>`}</div></div>
     <div class="clock">${[[Math.floor(s / 86400), "Days"], [Math.floor(s / 3600) % 24, "Hours"], [Math.floor(s / 60) % 60, "Mins"], [s % 60, "Secs"]].map(([v, l]) => html`<div key=${l}><b><${Digits} v=${l === "Days" ? String(v) : pad(v)}/></b><span>${l}</span></div>`)}</div></div>`;
 }
+/* ---------- homepage dashboard pieces ---------- */
+const PICON = {
+  ALL: null,
+  GK: html`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 52V14h52v38"/><path d="M6 22h52M6 30h52M6 38h52M6 46h52M16 14v38M26 14v38M38 14v38M48 14v38" stroke-width="1.5"/></svg>`,
+  DEF: html`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><path d="M32 4 56 13v18c0 15-10 24-24 29C18 55 8 46 8 31V13z"/><path d="M32 14v36M18 24h28" stroke-width="2"/></svg>`,
+  MID: html`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="3" fill="currentColor"/><path d="M4 32h56"/><path d="M32 10v-6M32 60v-6" stroke-width="2"/></svg>`,
+  ATT: html`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><circle cx="32" cy="32" r="24"/><path d="m32 20 11 8-4 13H25l-4-13z" fill="currentColor" fill-opacity=".5"/><path d="M32 20V8M43 28l11-4M39 41l7 10M25 41l-7 10M21 28l-11-4" stroke-width="2"/></svg>`
+};
+function SquadGlance({ go }) {
+  const n = k => PLAYERS.filter(p => p.pos === k).length;
+  return html`<div class="sqg stg">
+    <button class="sq tot glow" style=${{ "--c": "var(--gold)", "--dl": "0s" }} onClick=${() => go("ALL")} aria-label=${"Total players: " + PLAYERS.length + ". Open full roster"}>
+      <span class="ico"><img src=${TEAM.logo} alt=""/></span>
+      <${Count} to=${PLAYERS.length} max=${PLAYERS.length} c="var(--gold)"/><span class="lb">Total players<i>View all →</i></span></button>
+    ${ORDER.map((k, i) => html`<button key=${k} class="sq glow" style=${{ "--c": POS[k].c, "--dl": (i + 1) * 1.1 + "s" }} onClick=${() => go(k)} aria-label=${POS[k].label + ": " + n(k) + ". Open in roster"}>
+      <span class="ico">${PICON[k]}</span><span class="tg">${k}</span>
+      <${Count} to=${n(k)} c=${POS[k].c} max=${PLAYERS.length}/><span class="lb">${POS[k].label.replace("Central ", "")}<i>Filter →</i></span></button>`)}</div>`;
+}
+const ZONE = { GK: [8, 70, 44, 12], DEF: [4, 56, 52, 26], MID: [4, 30, 52, 26], ATT: [4, 4, 52, 26] };
+function PositionCards({ go }) {
+  return html`<div class="pug stg">${ORDER.map(k => { const g = PLAYERS.filter(p => p.pos === k), z = ZONE[k];
+    return html`<button key=${k} class="pu glow" data-p=${k} style=${{ "--c": POS[k].c }} onClick=${() => go(k)} aria-label=${"Open " + POS[k].label + " in roster"}>
+      <svg class="zone" viewBox="0 0 60 84" aria-hidden="true"><rect x="1" y="1" width="58" height="82" rx="2" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M1 42h58" stroke="currentColor" stroke-opacity=".35"/><circle cx="30" cy="42" r="8" fill="none" stroke="currentColor" stroke-opacity=".35"/><rect x="16" y="1" width="28" height="12" fill="none" stroke="currentColor" stroke-opacity=".35"/><rect x="16" y="71" width="28" height="12" fill="none" stroke="currentColor" stroke-opacity=".35"/>
+        <rect class="zf" x=${z[0]} y=${z[1]} width=${z[2]} height=${z[3]} rx="2"/></svg>
+      <div><span class="pk">${k}</span><h3>${POS[k].label}</h3><span class="n">${g.length} player${g.length === 1 ? "" : "s"}</span></div>
+      <div class="avs">${g.slice(0, 6).map((p, j) => html`<span key=${p.name} class="a" style=${{ "--k": j, zIndex: 10 - j }} title=${p.name}>${p.photo ? html`<img src=${p.photo} alt="" loading="lazy"/>` : (CLUBS[keyBadge(p)] || {}).img ? html`<img class="b" src=${CLUBS[keyBadge(p)].img} alt="" loading="lazy"/>` : html`<em>${initials(p.name)}</em>`}</span>`)}
+        ${g.length > 6 && html`<span class="a more">+${g.length - 6}</span>`}</div>
+      <div class="names">${g.map(p => p.name).join(" · ")}</div>
+      <span class="go">View ${POS[k].label.replace("Central ", "").toLowerCase()} <i>→</i></span></button>`; })}</div>`;
+}
+
 function Home({ go, setJob }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
-  return html`<main class="page">
+  return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div>
     <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true">${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
       <p>${PLAYERS.length} players. Four lines. One shirt. Browse the roster, build the starting XI and follow every match.</p>
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting XI</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
-    <${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadStats}/><//>
-    <${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//>
-      <div class="units" style=${{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "14px" }}>${ORDER.map(k => html`<button key=${k} class="panel pad" style=${{ "--c": POS[k].c, textAlign: "left", borderColor: "var(--line)" }} onClick=${() => go(k)}
-        onMouseEnter=${e => e.currentTarget.style.borderColor = POS[k].hex} onMouseLeave=${e => e.currentTarget.style.borderColor = ""}>
-        <h3 style=${{ fontSize: "30px", color: POS[k].c }}>${POS[k].label}</h3><div class="meta">${PLAYERS.filter(p => p.pos === k).map(p => html`<span key=${p.name}>${p.name}</span>`)}</div></button>`)}</div><//>
+    <${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadGlance} go=${go}/><//>
+    <${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//><${PositionCards} go=${go}/><//>
     <${Band}><${H2} t="Latest news"><a href="#news">All news →</a><//><${NewsList} n=${3}/><//>
   </main>`;
 }
@@ -713,10 +742,19 @@ function SigningReveal({ t, close, download }) {
 
 /* ================= news ================= */
 const CAT = { Signing: "#22c98a", Match: "#5b8fff", Result: "#d6b25e", Announcement: "#f2d68b", Achievement: "#ff9f2e", Recruitment: "#c58bff" };
+const CATI = { Signing: "swap", Match: "cal", Result: "ball", Announcement: "news", Achievement: "cup", Recruitment: "user" };
 function NewsList({ n, cat }) {
   const list = sorted(NEWS.filter(a => !cat || cat === "All" || a.category === cat), (a, b) => (toDate(b.date) || 0) - (toDate(a.date) || 0)).slice(0, n || 999);
-  return list.length ? html`<div class="news stg">${list.map((a, i) => html`<article key=${i} class="panel post" style=${{ "--c": CAT[a.category] || "var(--gold)" }}><div class="t"><span>${a.category || "News"}</span>${fmtDate(a.date)}</div><h3>${a.title}</h3>${a.body && html`<p>${a.body}</p>`}</article>`)}</div>`
-    : html`<${Empty} icon="news" title=${NEWS.length ? "No stories in this category" : "No announcements yet"}>Signings, match previews, results, achievements and recruitment news will be posted here.<//>`;
+  if (!list.length) return html`<div class="nempty rv">
+    <div class="ghosts" aria-hidden="true">${["Signings", "Match previews", "Results"].map((t, i) => html`<div key=${t} class="gh" style=${{ "--i": i }}><span class="gi"></span><span class="gc">${t}</span><span class="gl"></span><span class="gl s"></span></div>`)}</div>
+    <div class="msg"><${Ico} d=${I.news}/><b>${NEWS.length ? "No stories in this category" : "No announcements yet"}</b>
+      <p>Signings, match previews, results, achievements and recruitment news will be published here by the club.</p>
+      <a class="btn sm o mag" href=${TEAM.discord} target="_blank" rel="noopener">Follow updates on Discord</a></div></div>`;
+  return html`<div class=${"news stg" + (list.length > 1 ? " feat" : "")}>${list.map((a, i) => { const c = CAT[a.category] || "var(--gold)";
+    return html`<article key=${i} class="nc glow" style=${{ "--c": c }}>
+      <div class="ni">${a.image ? html`<${Img} cls="fade" src=${a.image} alt=""/>` : html`<div class="nfb"><${Ico} d=${I[CATI[a.category] || "news"]}/><img src=${TEAM.logo} alt=""/></div>`}
+        <span class="ncat">${a.category || "News"}</span></div>
+      <div class="nb"><time datetime=${a.date || ""}>${fmtDate(a.date)}</time><h3>${a.title}</h3>${a.body && html`<p>${a.body}</p>`}</div></article>`; })}</div>`;
 }
 function News() {
   const [cat, setCat] = useState("All");

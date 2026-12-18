@@ -83,7 +83,8 @@ window.CLUB_DATA = {
   STANDINGS: [],
 
   /* News. category: "Signing" | "Match" | "Result" | "Announcement" | "Achievement" | "Recruitment"
-     e.g. { date: "2027-01-05", category: "Announcement", title: "Headline", body: "Text" } */
+     image (optional) = featured picture, e.g. "assets/news/signing.webp" — without one a styled category banner is shown
+     e.g. { date: "2027-01-05", category: "Announcement", title: "Headline", body: "Text", image: "" } */
   NEWS: [],
 
   /* Transfers. type: "in" | "out". from / to = CLUBS key or plain name.
