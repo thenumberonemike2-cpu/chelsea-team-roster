@@ -283,7 +283,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "studio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) || /^ff(-[a-z0-9-]+)?$/.test(h) ? h : "home"; };
@@ -291,7 +291,7 @@ function useRoute() {
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
 const topOf = r => /^ff(-|$)/.test(r) ? "ff" : /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -1077,6 +1077,11 @@ function Studio({ setJob }) {
       </div></div><//></main>`;
 }
 
+/* Chelsea Radio page: js/radio.js renders the player (and the RF24 videos) into #cr-pageslot */
+function RadioPage() {
+  return html`<main class="page"><${Hero} sm kick="MUSIC" title="CHELSEA RADIO"><p>The RF24 soundtrack plays here with its video. Leave this page and the music carries on with Chelsea Originals, then picks the song back up when you return.</p><//>
+    <${Band} first><div id="cr-pageslot" class="cr-pageslot"></div><//></main>`;
+}
 /* ================= broadcasts + live match centre ================= */
 const RX = {
   channel: /^https:\/\/(?:www\.|ptb\.|canary\.)?discord\.com\/channels\/\d{5,25}\/\d{5,25}\/?$/,
@@ -1299,7 +1304,7 @@ function Intro({ done }) {
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
 /* Ctrl+K quick search + back to top */
-const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
+const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
 function CmdK() {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0), inp = useRef(), ret = useRef(null);
   useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(o => { if (!o) ret.current = document.activeElement; return !o; }); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ret.current = document.activeElement; setOpen(true); } };
@@ -1389,9 +1394,9 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, studio: Studio, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}

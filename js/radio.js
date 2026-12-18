@@ -11,7 +11,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 
 /* ---------------- settings & presets ---------------- */
-const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, autoSource: "radio", preset: "cinematic" };
+const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, autoSource: "radio", away: "originals", preset: "cinematic" };
 const PRESETS = {
   cinematic: { label: "Cinematic", d: "Everything on — the full game-menu feel", s: { music: .7, ui: .45, cine: .8, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true } },
   matchday: { label: "Matchday", d: "Crowd and whistles up, music lower", s: { music: .45, ui: .35, cine: .6, amb: .85, match: .9, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: false } },
@@ -326,8 +326,10 @@ const unlock = e => {
   ensureCtx(); updateAmbience();
   if (autoTried || st.started || !S.autoplay || S.muted || !S.on.music) return;
   if (e && e.target && e.target.closest && e.target.closest(".cr")) { autoTried = true; return; } // they're using the player themselves
-  autoTried = true; const pl = S.autoSource === "originals" || S.adFree ? "originals" : "radio", L = tracks(pl); if (!L.length) return;
-  if (pl === "radio") set({ mode: "card" }); // YouTube's video must be visible while it plays, so it shows inside the player card
+  autoTried = true; const wantRF = S.autoSource !== "originals" && !S.adFree;
+  if (wantRF && !onRadio() && S.away !== "tile") { st.ytResume = { idx: st.shuffle ? Math.floor(Math.random() * tracks("radio").length) : 0, t: 0 }; } // RF24 waits for the Radio page
+  const pl = wantRF && (onRadio() || S.away === "tile") ? "radio" : "originals", L = tracks(pl); if (!L.length) return;
+  if (pl === "radio" && !onRadio()) set({ mode: "card" }); // YouTube's video must be visible while it plays
   start(pl, st.shuffle ? Math.floor(Math.random() * L.length) : 0, 0, true);
   if (pl === "radio") setTimeout(() => { if (!st.playing && st.kind === "yt") notice("Tap ▶ on the video to start the music — iPhones need one tap on it"); }, 3500);
 };
@@ -336,7 +338,15 @@ addEventListener("cfc:sfx", e => {
   const n = e.detail; if (n === "kickoff" || n === "restart") liveOn = true; if (n === "fulltime") liveOn = false; if (n === "halftime") liveOn = true;
   play(n); updateAmbience();
 });
-addEventListener("hashchange", () => { play("nav"); updateAmbience(); });
+const onRadio = () => location.hash.slice(1) === "radio";
+function awayFromVideo() { // RF24 (YouTube) can only play where its video is visible
+  if (st.kind !== "yt" || !st.playing || S.away === "tile" || onRadio() || st.mode === "card" || st.mode === "full") return;
+  st.ytResume = { idx: st.pl === "radio" ? st.idx : 0, t: st.t }; pauseMusic();
+  if (S.away === "originals") { const L = tracks("originals"); start("originals", Math.floor(Math.random() * L.length), 0, false); notice("Now playing Chelsea Originals — RF24 continues on the Chelsea Radio page"); }
+  else notice("RF24 paused — it continues on the Chelsea Radio page");
+}
+function backToVideo() { if (!onRadio() || !st.ytResume || S.adFree) return; const r = st.ytResume; st.ytResume = null; if (st.started || autoTried) start("radio", r.idx, r.t, true); }
+addEventListener("hashchange", () => { play("nav"); updateAmbience(); setTimeout(() => { awayFromVideo(); backToVideo(); }, 50); });
 addEventListener("click", e => {
   const el = e.target.closest && e.target.closest("a,button,[role=tab],summary,select,input[type=checkbox]"); if (!el || el.closest(".cr")) return;
   if (S.pauseOnVideo && el.closest('a[href*="discord.com/channels"],a[href*="youtube.com"],a[href*="youtu.be"],a[href*="twitch.tv"],[data-video],.bcard .play')) { if (st.playing) { pauseMusic(); notice("Music paused while you watch"); } return; }
@@ -413,7 +423,7 @@ function Settings() {
     <div class="cr-presets">${[...Object.entries(PRESETS).map(([k, p]) => [k, p.label, p.d]), ["custom", "Custom", "Your own mix"]].map(([k, l, d]) => html`<button key=${k} class=${S.preset === k ? "on" : ""} aria-pressed=${S.preset === k} onClick=${() => { applyPreset(k); play("settings"); }}><b>${l}</b><small>${d}</small></button>`)}</div>
     <div class="cr-sl"><label><span>Master volume</span><input type="range" min="0" max="1" step="0.01" value=${S.master} onInput=${e => setS({ master: +e.target.value })} style=${{ "--p": S.master * 100 + "%" }}/></label></div>
     ${ch.map(([k, l]) => html`<div key=${k} class=${"cr-sl" + (S.on[k] ? "" : " off")}><label class="sw"><input type="checkbox" checked=${S.on[k]} onChange=${e => { setS({ on: { [k]: e.target.checked } }); updateAmbience(); }} aria-label=${l + " on/off"}/><i></i></label><label><span>${l}</span><input type="range" min="0" max="1" step="0.01" value=${S[k]} disabled=${!S.on[k]} onInput=${e => setS({ [k]: +e.target.value })} onChange=${() => play(k === "cine" ? "shimmer" : k === "match" ? "score" : k === "ui" ? "success" : "settings")} style=${{ "--p": S[k] * 100 + "%" }}/></label></div>`)}
-    <div class="cr-tgs">${tg("muted", "Mute all")}${tg("hover", "Hover sounds", "Soft tick when pointing at buttons")}${tg("crossfade", "Crossfade between songs")}${tg("duck", "Lower music for announcements")}${tg("pauseOnVideo", "Pause music when opening a video or broadcast")}${tg("adFree", "Ad-free sources only", "Skips YouTube tracks")}${tg("autoplay", "Start music automatically", "Starts on your first tap")}<label class="cr-tg"><span><b>Auto-start plays</b><select value=${S.autoSource} onChange=${e => setS({ autoSource: e.target.value })} style=${{ marginTop: "6px", background: "#111", color: "#fff", border: "1px solid rgba(255,255,255,.15)", borderRadius: "6px", minHeight: "32px" }}><option value="radio">RF24 soundtrack</option><option value="originals">Chelsea Originals (no video, no ads)</option></select></span></label>${tg("remember", "Remember playback position")}
+    <div class="cr-tgs">${tg("muted", "Mute all")}${tg("hover", "Hover sounds", "Soft tick when pointing at buttons")}${tg("crossfade", "Crossfade between songs")}${tg("duck", "Lower music for announcements")}${tg("pauseOnVideo", "Pause music when opening a video or broadcast")}${tg("adFree", "Ad-free sources only", "Skips YouTube tracks")}${tg("autoplay", "Start music automatically", "Starts on your first tap")}<label class="cr-tg"><span><b>Away from the Chelsea Radio page</b><small>RF24 songs need their video on screen</small><select value=${S.away} onChange=${e => setS({ away: e.target.value })} style=${{ marginTop: "6px", background: "#111", color: "#fff", border: "1px solid rgba(255,255,255,.15)", borderRadius: "6px", minHeight: "32px" }}><option value="originals">Switch to Chelsea Originals</option><option value="pause">Pause the music</option><option value="tile">Keep playing in a small video</option></select></span></label><label class="cr-tg"><span><b>Auto-start plays</b><select value=${S.autoSource} onChange=${e => setS({ autoSource: e.target.value })} style=${{ marginTop: "6px", background: "#111", color: "#fff", border: "1px solid rgba(255,255,255,.15)", borderRadius: "6px", minHeight: "32px" }}><option value="radio">RF24 soundtrack</option><option value="originals">Chelsea Originals (no video, no ads)</option></select></span></label>${tg("remember", "Remember playback position")}
       <label class="cr-tg"><input type="checkbox" checked=${st.shuffle} onChange=${e => { set({ shuffle: e.target.checked }); persistP(); }}/><span><b>Shuffle by default</b></span></label></div>
     <div class="cr-test"><span>Preview:</span>${[["click", "Interface"], ["lineup", "Cinematic"], ["kickoff", "Whistle"], ["goal", "Goal"]].map(([n, l]) => html`<button key=${n} onClick=${() => { ensureCtx(); setTimeout(() => play(n), 30); }}>${l}</button>`)}</div>
     <div class="cr-foot"><button class="cr-txt" onClick=${() => { S = { ...DEF }; persist(); applyLevels(); emit(); play("settings"); }}>Reset audio settings</button><small>Sound never starts until you interact with the page. All effects are original and generated in your browser. Settings are saved on this device.</small></div></div>`;
@@ -434,36 +444,23 @@ function Tile({ expand }) { // draggable mini video; position remembered on this
 function Radio() {
   useP();
   const t = cur(), root = useRef(), ytOn = st.kind === "yt" && st.started;
+  const [pageEl, setPageEl] = useState(null);
+  useEffect(() => { const id = setInterval(() => { const e = document.getElementById("cr-pageslot"); setPageEl(p => p === e ? p : e); }, 250); return () => clearInterval(id); }, []);
   // keep the single YouTube iframe glued to whichever slot is showing (it is never re-parented, so playback never restarts)
   useEffect(() => {
     let r; const place = () => { const stg = root.current && root.current.querySelector(".cr-stage"); if (!stg) return;
-      const slot = root.current.querySelector(st.mode === "full" ? ".cr-full .cr-slot" : st.mode === "card" ? ".cr-card .cr-slot" : ".cr-tile .cr-dockslot");
+      const slot = (st.mode !== "full" && document.querySelector("#cr-pageslot .cr-slot")) || root.current.querySelector(st.mode === "full" ? ".cr-full .cr-slot" : st.mode === "card" ? ".cr-card .cr-slot" : ".cr-tile .cr-dockslot");
       const show = ytOn && slot; stg.classList.toggle("on", !!show);
       if (show) { const b = slot.getBoundingClientRect(); Object.assign(stg.style, { left: b.left + "px", top: b.top + "px", width: Math.max(200, b.width) + "px", height: Math.max(200, b.height) + "px" }); }
       r = requestAnimationFrame(place); };
     place(); return () => cancelAnimationFrame(r); });
   useEffect(() => { document.body.classList.add("has-radio"); document.body.classList.toggle("cr-open", st.mode === "full"); }, [st.mode]);
   const mode = m => {
-    set({ mode: m }); persistP(); play(m === "full" ? "profile-open" : "profile-close"); };
+    set({ mode: m }); persistP(); play(m === "full" ? "profile-open" : "profile-close"); if (m === "dock") setTimeout(awayFromVideo, 30); };
   const view = st.view || (ST.playlists[0] || {}).id, tabs = [...ST.playlists.map(p => [p.id, p.name]), ["queue", `Queue${st.queue.length ? " (" + st.queue.length + ")" : ""}`], ["favs", "Favourites"], ["settings", "Audio settings"]];
   const tab = st.tab === "settings" ? "settings" : st.tab === "list" ? view : st.tab;
   const favRows = ST.playlists.flatMap(p => tracks(p.id).map((t, i) => ({ pl: p.id, i, t }))).filter(x => st.favs.includes(tkey(x.pl, x.t)));
-  return html`<div class="cr" ref=${root} style=${{ "--glow": st.glow || "#d6b25e" }}>
-    <${Stage}/>
-    ${st.np && html`<div class="cr-np" key=${st.np.k} role="status"><${Art} t=${st.np.t} size="54px"/><div><small>NOW PLAYING</small><b>${st.np.t.title}</b><span>${st.np.t.artist}</span></div></div>`}
-    ${st.notice && html`<div class="cr-notice" key=${st.notice.k} role="status">${st.notice.text}</div>`}
-    ${st.mode === "dock" && ytOn && html`<${Tile} expand=${() => mode("card")}/>`}
-    ${st.mode === "dock" && html`<div class="cr-dockwrap">
-      <button class=${"cr-dock" + (st.playing ? " spin" : "")} aria-label="Open Chelsea Radio" onClick=${() => mode("card")}><span class="vinyl"><img src="assets/crest.png" alt=""/></span>${st.playing && html`<${EQ} on/>`}</button></div>`}
-    ${st.mode === "card" && html`<section class="cr-card" aria-label="Chelsea Radio">
-      <header><span class="lab"><${EQ} on=${st.playing}/> CHELSEA RADIO</span><button class="cr-ib sm" aria-label="Expand player" onClick=${() => mode("full")}>${I.expand}</button><button class="cr-ib sm" aria-label="Minimise player" onClick=${() => mode("dock")}>${I.min}</button></header>
-      <div class="cr-slot">${!ytOn && html`<span class=${"cr-vinyl" + (st.playing ? " spin" : "")}></span><${Art} t=${t} size="100%"/>`}</div>
-      <div class="cr-info"><div class="mq"><b key=${tkey(st.pl, t || {})}>${t ? t.title : "Nothing playing"}</b></div><small>${t ? t.artist : "Press play"}</small></div>
-      <div class="cr-thin"><i style=${{ width: st.dur ? (st.t / st.dur * 100) + "%" : "0%" }}></i></div>
-      <${Controls}/></section>`}
-    ${st.mode === "full" && html`<div class="cr-full" role="dialog" aria-modal="true" aria-label="Chelsea Radio" onPointerDown=${e => e.target === e.currentTarget && mode("card")}>
-      <div class="cr-panel">
-        <header><span class="lab"><${EQ} on=${st.playing}/> CHELSEA RADIO</span><span class="grow"></span><button class="cr-ib" aria-label="Audio settings" onClick=${() => set({ tab: "settings" })}>${I.gear}</button><button class="cr-ib" aria-label="Minimise" onClick=${() => mode("card")}>${I.min}</button></header>
+  const panelBody = () => html`
         <div class="cr-cols">
           <div class="cr-now">
             <div class="cr-disc"><span class=${"cr-vinyl big" + (st.playing ? " spin" : "")}></span><div class="cr-slot">${!ytOn && html`<${Art} t=${t} size="100%"/>`}</div></div>
@@ -480,7 +477,26 @@ function Radio() {
                   ${j > 0 && html`<button class="cr-ib sm" aria-label="Move up" onClick=${() => { const q2 = st.queue; [q2[j - 1], q2[j]] = [q2[j], q2[j - 1]]; persistP(); pemit(); }}>↑</button>`}<button class="cr-ib sm" aria-label="Remove from queue" onClick=${() => { st.queue.splice(j, 1); persistP(); pemit(); }}>✕</button></li>`; })}</ol><button class="cr-txt" onClick=${() => { st.queue = []; persistP(); pemit(); }}>Clear queue</button>` : html`<p class="cr-note">Queue is empty. Use <b>+</b> on any song to play it next.</p>`)}
               ${tab === "favs" && (favRows.length ? html`<ol class="cr-list">${favRows.map(x => html`<${Row} key=${tkey(x.pl, x.t)} pl=${x.pl} i=${x.i} t=${x.t}/>`)}</ol>` : html`<p class="cr-note">Tap ♡ on a song to save it here.</p>`)}
               ${tab === "settings" && html`<${Settings}/>`}
-            </div></div></div></div></div>`}
+            </div></div></div>`;
+  const pagePortal = pageEl && ReactDOM.createPortal(html`<div class="cr cr-page" style=${{ "--glow": st.glow || "#d6b25e" }}>${panelBody()}</div>`, pageEl);
+  return html`${pagePortal}<div class="cr" ref=${root} style=${{ "--glow": st.glow || "#d6b25e" }}>
+    <${Stage}/>
+    ${st.np && html`<div class="cr-np" key=${st.np.k} role="status"><${Art} t=${st.np.t} size="54px"/><div><small>NOW PLAYING</small><b>${st.np.t.title}</b><span>${st.np.t.artist}</span></div></div>`}
+    ${st.notice && html`<div class="cr-notice" key=${st.notice.k} role="status">${st.notice.text}</div>`}
+    ${st.mode === "dock" && ytOn && !pageEl && html`<${Tile} expand=${() => mode("card")}/>`}
+    ${st.mode === "dock" && html`<div class="cr-dockwrap">
+      <button class=${"cr-dock" + (st.playing ? " spin" : "")} aria-label="Open Chelsea Radio" onClick=${() => mode("card")}><span class="vinyl"><img src="assets/crest.png" alt=""/></span>${st.playing && html`<${EQ} on/>`}</button></div>`}
+    ${st.mode === "card" && html`<section class="cr-card" aria-label="Chelsea Radio">
+      <header><span class="lab"><${EQ} on=${st.playing}/> CHELSEA RADIO</span><button class="cr-ib sm" aria-label="Expand player" onClick=${() => mode("full")}>${I.expand}</button><button class="cr-ib sm" aria-label="Minimise player" onClick=${() => mode("dock")}>${I.min}</button></header>
+      <div class="cr-slot">${!ytOn && html`<span class=${"cr-vinyl" + (st.playing ? " spin" : "")}></span><${Art} t=${t} size="100%"/>`}</div>
+      <div class="cr-info"><div class="mq"><b key=${tkey(st.pl, t || {})}>${t ? t.title : "Nothing playing"}</b></div><small>${t ? t.artist : "Press play"}</small></div>
+      <div class="cr-thin"><i style=${{ width: st.dur ? (st.t / st.dur * 100) + "%" : "0%" }}></i></div>
+      <${Controls}/></section>`}
+    ${st.mode === "full" && html`<div class="cr-full" role="dialog" aria-modal="true" aria-label="Chelsea Radio" onPointerDown=${e => e.target === e.currentTarget && mode("card")}>
+      <div class="cr-panel">
+        <header><span class="lab"><${EQ} on=${st.playing}/> CHELSEA RADIO</span><span class="grow"></span><button class="cr-ib" aria-label="Audio settings" onClick=${() => set({ tab: "settings" })}>${I.gear}</button><button class="cr-ib" aria-label="Minimise" onClick=${() => mode("card")}>${I.min}</button></header>
+        ${panelBody()}
+      </div></div>`}
   </div>`;
 }
 const el = document.createElement("div"); el.id = "cr-root"; document.body.appendChild(el);

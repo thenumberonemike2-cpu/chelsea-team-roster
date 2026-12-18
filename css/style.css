@@ -1314,3 +1314,8 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .cr-grip:active{cursor:grabbing}
 .cr-grip span{flex:1;min-width:0;font:700 11px Barlow,sans-serif;color:#d6b25e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr-tile .cr-dockslot{width:200px;height:200px;border-radius:4px 4px 12px 12px}
+/* Chelsea Radio page */
+.cr-pageslot{min-height:420px}
+.cr-page{background:rgba(10,11,15,.7);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:22px;box-shadow:0 0 120px -50px var(--glow)}
+.cr-page .cr-disc .cr-slot{z-index:1}
+@media(max-width:860px){.cr-page{padding:14px}}
