@@ -404,50 +404,107 @@ function Cards({ setJob }) {
 }
 PAGES.cards = Cards;
 
-/* ================= 32. Minigames (free, local high scores only) ================= */
+/* ================= 32. Minigames (free; high scores stay in this browser) ================= */
 const best = (k, v) => { const b = C.store.get("cfc:games", {}); if (v != null && v > (b[k] || 0)) { b[k] = v; C.store.set("cfc:games", b); } return b[k] || 0; };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function Penalties() { // 5 kicks; the keeper dives to a random third, so every shot is a fair 2-in-3 guess
-  const Z = ["Left", "Centre", "Right"], [k, setK] = useState([]), [last, setLast] = useState(null), done = k.length >= 5, goals = k.filter(Boolean).length;
-  const shoot = z => { if (done) return; const dive = Math.floor(Math.random() * 3), g = dive !== z; setLast({ z, dive, g }); const nk = [...k, g]; setK(nk); C.sfx(g ? "success" : "error"); if (nk.length === 5) best("pens", nk.filter(Boolean).length); };
-  return html`<section class="panel game"><h3>Penalty shootout</h3><p class="muted small">Pick a corner. The keeper guesses too. Best: ${best("pens")}/5</p>
-    <div class="goalv" aria-live="polite">${Z.map((z, i) => html`<button key=${z} class=${"gz" + (last && last.dive === i ? " dive" : "") + (last && last.z === i ? (last.g ? " scored" : " saved") : "")} disabled=${done} onClick=${() => shoot(i)} aria-label=${"Shoot " + z}>${last && last.z === i ? (last.g ? "⚽ GOAL" : "🧤 SAVED") : z}</button>`)}</div>
+const DIFF = { easy: ["Easy", .25], normal: ["Normal", .45], hard: ["Hard", .65] };
+function useMeter(on, speed = 1.6) { // value 0..1 bouncing while `on`
+  const [v, setV] = useState(0); useEffect(() => { if (!on) return; let raf, t0 = performance.now(); const f = n => { const x = ((n - t0) / 1000 * speed) % 2; setV(x > 1 ? 2 - x : x); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, [on]); return v;
+}
+const Diff = ({ d, set, lock }) => html`<label class="fl gd"><span>Difficulty</span><select value=${d} disabled=${lock} onChange=${e => set(e.target.value)}>${Object.entries(DIFF).map(([k, v]) => html`<option key=${k} value=${k}>${v[0]}</option>`)}</select></label>`;
+const ZN = ["Top left", "Top centre", "Top right", "Bottom left", "Bottom centre", "Bottom right"];
+function Penalties() { // aim → power meter → timing meter; keeper reach depends on difficulty
+  const [d, setD] = useState("normal"), [k, setK] = useState([]), [stage, setStage] = useState("aim"), [z, setZ] = useState(null), [pw, setPw] = useState(0), [msg, setMsg] = useState(null);
+  const mP = useMeter(stage === "power", 1.4), mT = useMeter(stage === "timing", 2.2), done = k.length >= 5, goals = k.filter(Boolean).length;
+  const shoot = tm => { const acc = 1 - Math.abs(tm - .5) * 2, dive = Math.floor(Math.random() * 6), reach = DIFF[d][1];
+    let g, why; if (pw > .92) { g = false; why = "Over the bar!"; } else if (pw < .25) { g = false; why = "Too soft: easy save."; } else if (acc < .35) { g = false; why = "Mistimed: wide of the post."; }
+    else { const close = dive === z || (dive % 3 === z % 3 && Math.random() < reach); g = !close || (acc > .9 && pw > .7); why = g ? (dive === z ? "Unstoppable: past the dive!" : "GOAL!") : "Saved by the keeper!"; }
+    const nk = [...k, g]; setK(nk); setMsg({ g, why, dive }); setStage("aim"); setZ(null); C.sfx(g ? "success" : "error"); if (nk.length === 5) best("pens_" + d, nk.filter(Boolean).length); };
+  const act = () => { if (stage === "power") { setPw(mP); setStage("timing"); } else if (stage === "timing") shoot(mT); };
+  return html`<section class="panel game"><h3>Penalty shootout</h3><${Diff} d=${d} set=${setD} lock=${k.length > 0 && !done}/><p class="muted small">1 pick a corner · 2 stop the power bar · 3 stop the timing bar in the middle. Best (${DIFF[d][0]}): ${best("pens_" + d)}/5</p>
+    <div class="goal6" aria-live="polite">${ZN.map((n, i) => html`<button key=${n} class=${"gz" + (z === i ? " aim" : "") + (msg && msg.dive === i && stage === "aim" ? " dive" : "")} disabled=${done || stage !== "aim"} onClick=${() => { setZ(i); setMsg(null); setStage("power"); }} aria-label=${"Aim " + n}></button>`)}</div>
+    ${stage !== "aim" && html`<div class="meters"><div class="meter"><span>Power</span><i style=${{ width: (stage === "power" ? mP : pw) * 100 + "%" }} class=${(stage === "power" ? mP : pw) > .92 ? "hot" : ""}></i></div>
+      ${stage === "timing" && html`<div class="meter tm"><span>Timing</span><b></b><i class="dot" style=${{ left: mT * 100 + "%" }}></i></div>`}<button class="btn sm mag" onClick=${act}>${stage === "power" ? "Set power" : "Shoot!"}</button></div>`}
+    ${msg && html`<p class=${msg.g ? "gok" : "gno"}>${msg.why}</p>`}
     <div class="pens">${Array.from({ length: 5 }, (_, i) => html`<span key=${i} class=${i < k.length ? (k[i] ? "g" : "m") : ""}></span>`)}</div>
-    ${done && html`<p><b>${goals}/5</b> ${goals >= 4 ? "Ice cold." : goals >= 3 ? "Solid." : "The keeper had your number."} <button class="btn sm o" onClick=${() => { setK([]); setLast(null); }}>Again</button></p>`}</section>`;
+    ${done && html`<p><b>${goals}/5</b> <button class="btn sm o" onClick=${() => { setK([]); setMsg(null); }}>Again</button></p>`}</section>`;
+}
+function FreeKick() { // direction + curve + power; a wall (size by difficulty) and corner targets
+  const [d, setD] = useState("normal"), [dir, setDir] = useState(0), [cur, setCur] = useState(0), [st, setSt] = useState("set"), [pw, setPw] = useState(0), [shots, setShots] = useState([]), [anim, setAnim] = useState(null);
+  const m = useMeter(st === "power", 1.3), wallN = { easy: 2, normal: 3, hard: 4 }[d], wallX = { easy: 0, normal: -0.1, hard: -0.15 }[d], done = shots.length >= 5;
+  const fire = () => { const p = m; setPw(p); setSt("fly"); // ball ends at x (−1..1 across goal), apex height from power
+    const endX = dir + cur * .45, endY = .15 + p * .95, wallHalf = wallN * .09, atWallX = dir + cur * .12, h = endY * .55;
+    const blocked = Math.abs(atWallX - wallX) < wallHalf && h < .42, inGoal = Math.abs(endX) <= 1 && endY <= 1, corner = inGoal && Math.abs(endX) > .8 && endY > .7, saved = inGoal && !corner && Math.abs(endX) < DIFF[d][1] + .15;
+    const pts = blocked || saved || !inGoal ? 0 : corner ? 3 : 1, why = blocked ? "Blocked by the wall" : endY > 1 ? "Over the bar" : Math.abs(endX) > 1 ? "Wide" : saved ? "Saved by the keeper" : corner ? "Top corner! +3" : "Goal! +1";
+    setAnim({ endX, endY, blocked, t: 0 }); setTimeout(() => { const ns = [...shots, pts]; setShots(ns); setAnim(a => a && { ...a, why, pts }); setSt("set"); C.sfx(pts ? "success" : "error"); if (ns.length === 5) best("fk_" + d, ns.reduce((a, b) => a + b, 0)); }, 900); };
+  const bx = a => 150 + (a.blocked ? (dir + cur * .12) : a.endX) * 110, by = a => a.blocked ? 150 : 128 - a.endY * 88;
+  return html`<section class="panel game"><h3>Free-kick challenge</h3><${Diff} d=${d} set=${setD} lock=${shots.length > 0 && !done}/><p class="muted small">Aim, add curve, then stop the power bar. Top corners score 3. Best (${DIFF[d][0]}): ${best("fk_" + d)}</p>
+    <svg viewBox="0 0 300 200" class="fkv" role="img" aria-label="Free kick view"><rect width="300" height="200" fill="#0c2a14"/><rect x="40" y="40" width="220" height="90" fill="none" stroke="#fff" stroke-width="3"/>
+      <rect x="40" y="40" width="40" height="36" class="fkt"/><rect x="220" y="40" width="40" height="36" class="fkt"/>
+      <rect x=${150 - (DIFF[d][1] + .15) * 110} y="118" width=${(DIFF[d][1] + .15) * 220} height="12" class="fkk"/>${Array.from({ length: wallN }, (_, i) => html`<rect key=${i} x=${150 + wallX * 110 - wallN * 10 + i * 20 + 2} y="112" width="16" height="44" rx="6" class="fkw"/>`)}
+      ${!anim || st !== "fly" ? html`<line x1="150" y1="185" x2=${150 + (dir + cur * .45) * 110} y2="85" class="fkaim"/>` : ""}
+      <circle cx=${anim && st === "fly" ? undefined : 150} cy="185" r="6" fill="#fff" class=${anim && st === "fly" ? "fkb fly" : "fkb"} style=${anim && st === "fly" ? { "--tx": bx(anim) - 150 + "px", "--ty": by(anim) - 185 + "px", "--cx": cur * 40 + "px" } : {}}/>
+    </svg>
+    <div class="fkc"><label>Direction<input type="range" min="-1" max="1" step="0.05" value=${dir} disabled=${st !== "set" || done} onInput=${e => setDir(+e.target.value)}/></label><label>Curve<input type="range" min="-1" max="1" step="0.05" value=${cur} disabled=${st !== "set" || done} onInput=${e => setCur(+e.target.value)}/></label></div>
+    ${st === "power" ? html`<div class="meters"><div class="meter"><span>Power</span><i style=${{ width: m * 100 + "%" }}></i></div><button class="btn sm mag" onClick=${fire}>Strike!</button></div>`
+      : !done && st === "set" ? html`<button class="btn sm mag" onClick=${() => { setAnim(null); setSt("power"); }}>Take free kick (${shots.length + 1}/5)</button>` : ""}
+    ${anim && anim.why && html`<p class=${anim.pts ? "gok" : "gno"}>${anim.why}</p>`}
+    ${done && html`<p><b>${shots.reduce((a, b) => a + b, 0)} points</b> <button class="btn sm o" onClick=${() => { setShots([]); setAnim(null); }}>Again</button></p>`}</section>`;
+}
+function Keeper() { // a striker shapes to shoot (the hint is honest only some of the time), then you must react in time
+  const [d, setD] = useState("normal"), [st, setSt] = useState("idle"), [hint, setHint] = useState(null), [shot, setShot] = useState(null), [streak, setStreak] = useState(0), [res, setRes] = useState(null), tm = useRef(null), t0 = useRef(0);
+  const win = { easy: 1300, normal: 900, hard: 650 }[d], honest = { easy: .8, normal: .65, hard: .5 }[d];
+  const start = () => { const z = Math.floor(Math.random() * 6), h = Math.random() < honest ? z : Math.floor(Math.random() * 6); setShot(z); setHint(h); setRes(null); setSt("tell");
+    tm.current = setTimeout(() => { setSt("shot"); t0.current = performance.now(); tm.current = setTimeout(() => end(null), win); }, 900 + Math.random() * 700); };
+  const end = pick => { clearTimeout(tm.current); setSt("idle"); if (pick === null) { setRes({ ok: false, why: "Too slow!" }); setStreak(0); C.sfx("error"); return; }
+    setShot(s => { const ok = pick === s; setRes({ ok, why: ok ? `Saved! (${Math.round(performance.now() - t0.current)} ms)` : "Wrong way!" }); setStreak(x => { const n = ok ? x + 1 : 0; best("gk_" + d, n); return n; }); C.sfx(ok ? "success" : "error"); return s; }); };
+  useEffect(() => () => clearTimeout(tm.current), []);
+  return html`<section class="panel game"><h3>Goalkeeper challenge</h3><${Diff} d=${d} set=${v => { setD(v); setStreak(0); }} lock=${st !== "idle"}/><p class="muted small">Watch the striker's body shape, then dive to the right zone before the ball arrives. The hint can be a dummy. Streak ${streak} · Best (${DIFF[d][0]}): ${best("gk_" + d)}</p>
+    <div class="goal6 gk">${ZN.map((n, i) => html`<button key=${n} class=${"gz" + (st === "tell" && hint === i ? " hint" : "") + (st === "shot" && shot === i ? " ball" : "") + (res && shot === i && st === "idle" ? (res.ok ? " scored" : " saved") : "")} disabled=${st !== "shot" && st !== "tell"} onClick=${() => st === "shot" ? end(i) : (clearTimeout(tm.current), setSt("idle"), setRes({ ok: false, why: "Dived too early!" }), setStreak(0))} aria-label=${"Dive " + n}></button>`)}</div>
+    <p class="muted small" aria-live="assertive">${st === "tell" ? "Striker is shaping up… (glow = where he's looking)" : st === "shot" ? "SHOT! Dive now!" : ""}</p>
+    ${res && html`<p class=${res.ok ? "gok" : "gno"}>${res.why}</p>`}${st === "idle" && html`<button class="btn sm mag" onClick=${start}>${res ? "Next shot" : "Face a shot"}</button>`}</section>`;
 }
 function Guess() {
-  const pool = C.PLAYERS.filter(p => p.photo), [r, setR] = useState(() => round()), [score, setScore] = useState(0), [n, setN] = useState(0), [pick, setPick] = useState(null);
-  function round() { if (pool.length < 4) return null; const o = shuffle(pool).slice(0, 4); return { a: o[0], opts: shuffle(o) }; }
-  if (!r) return html`<section class="panel game"><h3>Guess the player</h3><p class="nrc">Needs at least 4 players with photos.</p></section>`;
+  const pool = C.PLAYERS.filter(p => p.pos !== "TBC"), [d, setD] = useState("normal"), [r, setR] = useState(null), [score, setScore] = useState(0), [n, setN] = useState(0), [pick, setPick] = useState(null);
+  const round = () => { const src = d === "hard" ? pool : pool.filter(p => p.photo); if (src.length < 4) return null; const o = shuffle(src).slice(0, 4); return { a: o[0], opts: shuffle(o) }; };
+  useEffect(() => { setR(round()); setN(0); setScore(0); setPick(null); }, [d]);
+  if (!r) return html`<section class="panel game"><h3>Guess the player</h3><${Diff} d=${d} set=${setD}/><p class="nrc">Needs at least 4 players${d === "hard" ? "" : " with photos"}.</p></section>`;
+  const clues = p => [C.POS[p.pos] && "Position: " + C.POS[p.pos].one, (p.secondary || []).length && "Can also play: " + p.secondary.map(x => C.POS[x] ? C.POS[x].one : x).join(", "), (p.clubs || []).length && "Also at: " + p.clubs.map(k => C.clubName(k)).join(", "), (p.former || []).length && "Previously: " + p.former.map(k => C.clubName(k)).join(", "), p.joined && "Joined Chelsea: " + C.fmtDate(p.joined), p.number != null && "Shirt number: " + p.number].filter(Boolean);
   const answer = p => { if (pick) return; setPick(p.name); const ok = p.name === r.a.name; if (ok) setScore(score + 1); C.sfx(ok ? "success" : "error"); };
-  const next = () => { if (n + 1 >= 10) { best("guess", score); setN(10); return; } setN(n + 1); setPick(null); setR(round()); };
-  if (n >= 10) return html`<section class="panel game"><h3>Guess the player</h3><p><b>${score}/10</b> · Best: ${best("guess")}</p><button class="btn sm o" onClick=${() => { setN(0); setScore(0); setPick(null); setR(round()); }}>Play again</button></section>`;
-  return html`<section class="panel game"><h3>Guess the player</h3><p class="muted small">Round ${n + 1}/10 · Score ${score} · Best ${best("guess")}</p>
-    <div class=${"gimg" + (pick ? " shown" : "")}><img src=${r.a.photo} alt=${pick ? r.a.name : "Mystery player"}/></div>
+  const next = () => { if (n + 1 >= 10) { best("guess_" + d, score); setN(10); return; } setN(n + 1); setPick(null); setR(round()); };
+  if (n >= 10) return html`<section class="panel game"><h3>Guess the player</h3><p><b>${score}/10</b> · Best (${DIFF[d][0]}): ${best("guess_" + d)}</p><button class="btn sm o" onClick=${() => { setN(0); setScore(0); setPick(null); setR(round()); }}>Play again</button></section>`;
+  const cl = clues(r.a).slice(0, d === "easy" ? 0 : d === "normal" ? 1 : 3);
+  return html`<section class="panel game"><h3>Guess the player</h3><${Diff} d=${d} set=${setD} lock=${n > 0}/><p class="muted small">Round ${n + 1}/10 · Score ${score} · Best ${best("guess_" + d)}</p>
+    ${d !== "hard" || pick ? html`<div class=${"gimg " + d + (pick ? " shown" : "")}>${r.a.photo ? html`<img src=${r.a.photo} alt=${pick ? r.a.name : "Mystery player"}/>` : ""}</div>` : ""}
+    ${cl.length ? html`<ul class="gcl">${cl.map(c => html`<li key=${c}>${c}</li>`)}</ul>` : ""}
     <div class="gopts">${r.opts.map(p => html`<button key=${p.name} class=${"btn sm " + (pick ? (p.name === r.a.name ? "mag" : p.name === pick ? "bad" : "o") : "o")} onClick=${() => answer(p)}>${p.name}</button>`)}</div>
     ${pick && html`<button class="btn sm" onClick=${next}>${n === 9 ? "Finish" : "Next →"}</button>`}</section>`;
 }
-function quizQs() { // confirmed TRIVIA plus questions generated straight from recorded data
-  const q = (D.TRIVIA || []).filter(t => t && t.q && (t.options || []).length > 1 && t.options[t.answer] != null).map(t => ({ q: t.q, o: t.options, a: t.answer }));
-  const opts = (right, wrong) => { const o = shuffle([right, ...shuffle(wrong.filter(x => x !== right)).slice(0, 3)]); return { o, a: o.indexOf(right) }; };
+const TCAT = { all: "All", chelsea: "Chelsea", competitive: "Competitive", rf24: "RF24" };
+function quizQs(cat) { // confirmed TRIVIA plus Chelsea questions generated straight from recorded data
+  const q = (D.TRIVIA || []).filter(t => t && t.q && (t.options || []).length > 1 && t.options[t.answer] != null).map(t => ({ q: t.q, o: t.options, a: t.answer, c: TCAT[t.category] ? t.category : "chelsea", src: t.source }));
+  const opts = (right, wrong) => { const o = shuffle([right, ...shuffle([...new Set(wrong.filter(x => x !== right))]).slice(0, 3)]); return { o, a: o.indexOf(right), c: "chelsea" }; };
   const names = C.PLAYERS.map(p => p.name);
-  C.PLAYERS.filter(p => C.POS[p.pos] && p.pos !== "TBC").slice(0, 30).forEach(p => q.push({ q: `What position does ${p.name} play?`, ...opts(C.POS[p.pos].one, Object.values(C.POS).map(x => x.one)) }));
+  C.PLAYERS.filter(p => C.POS[p.pos] && p.pos !== "TBC").forEach(p => q.push({ q: `What position does ${p.name} play?`, ...opts(C.POS[p.pos].one, Object.values(C.POS).map(x => x.one)) }));
   const lu = C.D.LINEUP; if (lu && lu.formation) q.push({ q: "Which formation is the official Starting 7 in?", ...opts(lu.formation, Object.keys(C.FORMATIONS)) });
   const top = Object.entries(C.STATS).filter(([, s]) => s && s.goals > 0).sort((a, b) => b[1].goals - a[1].goals); if (top[0] && (!top[1] || top[1][1].goals < top[0][1].goals)) q.push({ q: "Who is Chelsea's top recorded scorer?", ...opts(top[0][0], names) });
-  return shuffle(q).slice(0, 10);
+  return shuffle(q.filter(x => cat === "all" || x.c === cat)).slice(0, 10);
 }
 function Quiz() {
-  const [qs, setQs] = useState(quizQs), [i, setI] = useState(0), [sc, setSc] = useState(0), [pick, setPick] = useState(null);
-  if (qs.length < 3) return html`<section class="panel game"><h3>Chelsea quiz</h3><p class="nrc">Not enough confirmed facts for a quiz yet.</p></section>`;
-  if (i >= qs.length) return html`<section class="panel game"><h3>Chelsea quiz</h3><p><b>${sc}/${qs.length}</b> · Best: ${best("quiz", sc)}</p><button class="btn sm o" onClick=${() => { setQs(quizQs()); setI(0); setSc(0); setPick(null); }}>New quiz</button></section>`;
+  const [cat, setCat] = useState("all"), [qs, setQs] = useState(() => quizQs("all")), [i, setI] = useState(0), [sc, setSc] = useState(0), [pick, setPick] = useState(null);
+  const reset = c => { setCat(c); setQs(quizQs(c)); setI(0); setSc(0); setPick(null); };
+  const head = html`<h3>Chelsea quiz</h3><label class="fl gd"><span>Category</span><select value=${cat} onChange=${e => reset(e.target.value)}>${Object.entries(TCAT).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></label>`;
+  if (qs.length < 3) return html`<section class="panel game">${head}<p class="nrc">Not enough confirmed facts in this category yet. Management adds them to TRIVIA (with a source).</p></section>`;
+  if (i >= qs.length) return html`<section class="panel game">${head}<p><b>${sc}/${qs.length}</b> · Best: ${best("quiz_" + cat, sc)}</p><button class="btn sm o" onClick=${() => reset(cat)}>New quiz</button></section>`;
   const Q = qs[i], go = k => { if (pick != null) return; setPick(k); if (k === Q.a) setSc(sc + 1); C.sfx(k === Q.a ? "success" : "error"); };
-  return html`<section class="panel game"><h3>Chelsea quiz</h3><p class="muted small">Question ${i + 1}/${qs.length} · Score ${sc}</p><p class="qq">${Q.q}</p>
+  return html`<section class="panel game">${head}<p class="muted small">Question ${i + 1}/${qs.length} · Score ${sc}</p><p class="qq">${Q.q}</p>
     <div class="gopts">${Q.o.map((o, k) => html`<button key=${k} class=${"btn sm " + (pick != null ? (k === Q.a ? "mag" : k === pick ? "bad" : "o") : "o")} onClick=${() => go(k)}>${o}</button>`)}</div>
-    ${pick != null && html`<button class="btn sm" onClick=${() => { setI(i + 1); setPick(null); }}>${i === qs.length - 1 ? "Finish" : "Next →"}</button>`}</section>`;
+    ${pick != null && Q.src ? html`<p class="muted small">Source: ${Q.src}</p>` : ""}${pick != null && html`<button class="btn sm" onClick=${() => { setI(i + 1); setPick(null); }}>${i === qs.length - 1 ? "Finish" : "Next →"}</button>`}</section>`;
 }
 function Games() {
-  return html`<main class="page"><${Hero} sm kick="CLUB" title="MINIGAMES"><p>Penalty shootout, guess the player and the Chelsea quiz. Free to play: high scores stay in your browser, no accounts, no prizes, no money.</p><//>
-    <${Band} first><div class="games"><${Penalties}/><${Guess}/><${Quiz}/></div><//></main>`;
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="MINIGAMES"><p>Penalty shootout, free kicks, goalkeeper challenge, guess the player and the Chelsea quiz. Free to play: no accounts, no prizes, no money.</p><//>
+    <${Band} first><p class="muted small gls"><b>Local high scores</b> are saved in this browser only and are never shown as a shared leaderboard. Shared leaderboards will need fan accounts (Supabase), coming with fan profiles.</p>
+      <div class="games"><${Penalties}/><${FreeKick}/><${Keeper}/><${Guess}/><${Quiz}/></div><//></main>`;
 }
 PAGES.games = Games;
 
