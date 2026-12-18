@@ -32,11 +32,11 @@ window.CLUB_DATA = {
   CLUBS: {
     chelsea:  { name: "Chelsea",       img: "assets/crest.png" },
     metz:     { name: "Stade de Metz", img: "assets/badges/metz.webp" },
-    rfl:      { name: "RFL",           img: "assets/badges/rfl.webp" },
+    rfl:      { name: "RFL",           img: "assets/badges/rfl.webp", type: "league" },
     sudwald:  { name: "Sudwald",       img: "assets/badges/sudwald.webp" },
     elbe:     { name: "Elbestadt",     img: "assets/badges/elbe.webp" },
     valla:    { name: "Valladolid",    img: "assets/badges/valla.webp" },
-    ifa:      { name: "IFA",           img: "assets/badges/ifa.webp" },
+    ifa:      { name: "IFA",           img: "assets/badges/ifa.webp", type: "league" },
     mex:      { name: "Mexico",        img: "assets/badges/mex.webp" },
     marbella: { name: "Marbella",      img: "assets/badges/marbella.webp" }
   },
@@ -44,7 +44,14 @@ window.CLUB_DATA = {
   /* Players
      name, pos (GK | DEF | MID | ATT), clubs [current keys], former [previous keys]
      optional: photo, number, secondary ["DEF"...], achievements ["..."],
-               stats { apps, goals, assists, cleanSheets, saves, potm }          */
+               stats { apps, goals, assists, cleanSheets, saves, potm },
+               joined "2026-11-01" (date they joined Chelsea),
+               timeline [{ date: "2026-11-01", text: "Joined Chelsea" }],
+               style "Box-to-box", strengths ["..."], weaknesses ["..."], scouting "written report",
+               attributes { pace: 80, shooting: 70, passing: 75, dribbling: 72, defending: 50, physical: 65 }
+                 (only real management evaluations, 0–100 — leave out to show "not evaluated")
+     Badges: a CLUBS entry with type: "league" (RFL, IFA) counts as a league, everything else as a club,
+     so "clubs" can hold active leagues and "former" former leagues / previous clubs.            */
   PLAYERS: [
     { name: "form",        pos: "GK",  clubs: ["metz"],       former: ["rfl"], photo: "assets/players/form.webp" },
     { name: "vivid",       pos: "GK",  clubs: [],             former: ["rfl"], photo: "assets/players/vivid.webp" },

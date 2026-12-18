@@ -109,6 +109,16 @@ Downloads work on the live GitHub Pages site. Viewers that block downloads still
 
 
 
+
+## Player profile pages
+
+Every player has their own page with a shareable link, e.g. `#player-ihkira` or `#player-4-zemn`. Clicking a card opens a quick view, and **Full profile** opens the page.
+
+- **Sections:** overview, competitive experience (active leagues, clubs, former leagues, previous clubs), season stats, recent form and records from `RESULTS`, scouting report, attribute radar, achievements and career timeline.
+- **Downloads:** **Player card** and **Player passport** PNGs, plus **Copy link** and **☆ Favourite**. Favourites and recently viewed players show on the roster for that visitor.
+- **Missing data:** anything not in `data.js` shows "Not recorded" or "Not evaluated", never made-up numbers. See the `PLAYERS` comment in `data.js` for the optional fields: `joined`, `timeline`, `style`, `strengths`, `weaknesses`, `scouting` and `attributes`.
+- **Leagues vs clubs:** a `CLUBS` entry with `type: "league"` (RFL, IFA) is shown as a league affiliation, not a club or a transfer.
+
 ## Broadcasts and live match centre
 
 - **Match centre (`#live`):** live scoreboard, match events, stats counted from those events, player of the match, match report and the stream card.

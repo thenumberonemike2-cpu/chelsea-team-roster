@@ -284,13 +284,13 @@ function ImgPreview({ job, close }) {
 const ROUTES = ["home", "roster", "lineup", "lineup-editor", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
-  const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) ? h : "home"; };
+  const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) ? h : "home"; };
   const [r, setR] = useState(get);
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
 const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
-const topOf = r => (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
+const topOf = r => /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
   const box = useRef(), [ind, setInd] = useState(null);
@@ -426,7 +426,7 @@ function Roster({ open }) {
   const [st, setSt] = useState(() => store.get("cfc:roster", { q: "", pos: "ALL", view: "grid" }));
   const set = o => setSt(s => { const n = Object.assign({}, s, o); store.set("cfc:roster", n); return n; });
   const { q, pos, view } = st;
-  const list = useMemo(() => PLAYERS.filter(p => (pos === "ALL" || p.pos === pos) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [q, pos]);
+  const list = useMemo(() => PLAYERS.filter(p => (pos === "ALL" || p.pos === pos || (pos === "FAV" && favs.get().includes(p.name))) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [q, pos]);
   const items = sorted(useExit(list, p => p.name), (a, b) => PLAYERS.indexOf(a.x) - PLAYERS.indexOf(b.x));
   const box = useRef(); useFlip(box, view + "|" + items.map(o => o.x.name + o.out).join());
   useEffect(() => { const f = e => e.detail.setRows("#roster-out", PLAYERS.map(p => ({ Username: p.name, Position: POS[p.pos].one, "Club / league": p.clubs.map(k => CLUBS[k].name).join(", "), "Previous experience": p.former.map(k => "Ex-" + CLUBS[k].name).join(", ") }))); addEventListener("claude:export", f); return () => removeEventListener("claude:export", f); }, []);
@@ -434,12 +434,13 @@ function Roster({ open }) {
     <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><//>
     <div class="ctl"><div class="wrap">
       <div class="tabs" role="group" aria-label="Filter by position">
-        ${[["ALL", "All"], ...ORDER.map(k => [k, k])].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": k === "ALL" ? "var(--gold)" : POS[k].c }} aria-pressed=${pos === k} onClick=${() => set({ pos: k })}><i></i>${t}</button>`)}
+        ${[["ALL", "All"], ...ORDER.map(k => [k, k]), ["FAV", "★ Favourites"]].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": POS[k] ? POS[k].c : "var(--gold)" }} aria-pressed=${pos === k} onClick=${() => set({ pos: k })}><i></i>${t}</button>`)}
       </div>
       <label class="search"><span aria-hidden="true" class="si">⌕</span><input id="q" type="search" placeholder="Search username…" value=${q} onInput=${e => set({ q: e.target.value })} aria-label="Search players by username"/></label>
       <div class="seg" role="group" aria-label="View">${[["grid", "▦ Grid"], ["list", "☰ List"], ["pitch", "◫ Pitch"]].map(([k, t]) => html`<button key=${k} aria-pressed=${view === k} onClick=${() => set({ view: k })}>${t}</button>`)}</div>
-      <div class="count" aria-live="polite">Showing ${list.length} of ${PLAYERS.length}</div>
+      <div class="count" aria-live="polite">Showing ${list.length} of ${PLAYERS.length}${pos === "FAV" && !list.length ? " — tap ☆ Favourite on a player's profile to add them here" : ""}</div>
     </div></div>
+    <div class="wrap"><${RecentStrip}/></div>
     <div class="wrap" id="roster-out" ref=${box} style=${{ paddingBottom: "40px" }}>
       ${view === "pitch" ? html`<${PitchView} list=${list} open=${open}/>` :
         !items.length ? html`<div style=${{ marginTop: "32px" }}><${Empty} icon="user" title="No players match">Nothing matches “${q}”.<//><div style=${{ textAlign: "center", marginTop: "12px" }}><button class="btn sm o" onClick=${() => set({ q: "", pos: "ALL" })}>Clear filters</button></div></div>` :
@@ -471,7 +472,7 @@ function Profile({ p, close, step, setJob }) {
         <div class="nm" style=${{ marginTop: "10px" }}>${cap && html`<${Arm} n=${p.name}/>`}<${Badges} p=${p}/></div></div></div>
       <dl>${rows.map(([t, v], i) => html`<${React.Fragment} key=${t}><dt style=${{ "--i": i }}>${t}</dt><dd style=${{ "--i": i }}>${v}</dd><//>`)}</dl>
       <div class="ft"><button class="btn o sm" onClick=${() => step(-1)}>← Prev</button>
-        <button class="btn sm mag" onClick=${() => setJob({ title: p.name + " — player card", file: p.name + "-card.png", make: () => playerCard(p) })}>Download player card</button>
+        <a class="btn sm mag" href=${"#" + slug(p.name)} onClick=${() => cl()}>Full profile</a><button class="btn sm o" onClick=${() => setJob({ title: p.name + " — player card", file: p.name + "-card.png", make: () => playerCard(p) })}>Player card</button>
         <button class="btn o sm" onClick=${() => step(1)}>Next →</button></div></div>`}/>`;
 }
 
@@ -817,6 +818,87 @@ function Recruitment() {
       <a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a></div><//></main>`;
 }
 
+/* ================= individual player pages (#player-<name>) ================= */
+const slug = n => "player-" + String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const bySlug = () => Object.fromEntries(PLAYERS.map(p => [slug(p.name), p]));
+const isLeague = k => CLUBS[k] && CLUBS[k].type === "league";
+const aff = p => ({ leagues: p.clubs.filter(isLeague), clubs: p.clubs.filter(k => !isLeague(k)), exLeagues: p.former.filter(isLeague), exClubs: p.former.filter(k => !isLeague(k)) });
+const favs = { get: () => { try { return JSON.parse(localStorage.getItem("cfc:favs")) || []; } catch (e) { return []; } }, set: a => { try { localStorage.setItem("cfc:favs", JSON.stringify(a)); } catch (e) {} } };
+const recent = { get: () => { try { return JSON.parse(localStorage.getItem("cfc:recent")) || []; } catch (e) { return []; } }, add: n => { try { localStorage.setItem("cfc:recent", JSON.stringify([n, ...recent.get().filter(x => x !== n)].slice(0, 6))); } catch (e) {} } };
+/* per-match involvement worked out from RESULTS (only what was recorded) */
+function matchLog(n) {
+  return sortedResults().map(r => { const g = (r.goals || []).filter(x => x.scorer === n).length, a = (r.goals || []).filter(x => x.assist === n).length, played = (r.lineup || []).includes(n) || g || a || r.potm === n;
+    return played ? { r, g, a, potm: r.potm === n } : null; }).filter(Boolean);
+}
+function Radar({ a }) {
+  const keys = Object.keys(a).filter(k => typeof a[k] === "number").slice(0, 8), n = keys.length; if (n < 3) return null;
+  const pt = (i, v) => { const an = -Math.PI / 2 + i * 2 * Math.PI / n, r = 80 * v / 100; return [100 + r * Math.cos(an), 100 + r * Math.sin(an)]; };
+  const poly = keys.map((k, i) => pt(i, Math.max(0, Math.min(100, a[k]))).join(",")).join(" ");
+  return html`<svg class="radar" viewBox="-24 -16 248 232" role="img" aria-label=${"Attributes: " + keys.map(k => k + " " + a[k]).join(", ")}>
+    ${[25, 50, 75, 100].map(v => html`<polygon key=${v} points=${keys.map((k, i) => pt(i, v).join(",")).join(" ")} class="rg"/>`)}
+    ${keys.map((k, i) => { const [x, y] = pt(i, 100), [lx, ly] = pt(i, 122); return html`<g key=${k}><line x1="100" y1="100" x2=${x} y2=${y} class="rg"/><text x=${lx} y=${ly} text-anchor="middle" dominant-baseline="middle">${k.slice(0, 3).toUpperCase()} ${a[k]}</text></g>`; })}
+    <polygon points=${poly} class="rv2"/></svg>`;
+}
+async function passportCard(p) {
+  await fonts(); const W = 1200, H = 760, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+  backdrop(ctx, W, H); ctx.strokeStyle = "rgba(214,178,94,.7)"; ctx.lineWidth = 3; ctx.strokeRect(24, 24, W - 48, H - 48);
+  txt(ctx, "PLAYER PASSPORT", 60, 100, 34, "#5b8fff", "left", 800, 8); goldText(ctx, p.name.toUpperCase(), 60, 190, fit(ctx, p.name.toUpperCase(), 640, 96));
+  const ph = await loadImg(p.photo); if (ph) { ctx.save(); ctx.beginPath(); ctx.rect(W - 400, 70, 330, 412); ctx.clip(); cover(ctx, ph, W - 400, 70, 330, 412, .55, .25); ctx.restore(); ctx.strokeStyle = "#d6b25e"; ctx.strokeRect(W - 400, 70, 330, 412); }
+  const A = aff(p), row = (y, l, v) => { txt(ctx, l, 60, y, 22, "#9a9890", "left", 700, 3); txt(ctx, v || "—", 330, y, 28, "#f3f1ea", "left", 700); };
+  row(260, "POSITION", POS[p.pos].one.toUpperCase() + (p.secondary && p.secondary.length ? " · " + p.secondary.join("/") : ""));
+  row(310, "SHIRT", p.number != null ? "#" + p.number : "Not assigned"); row(360, "JOINED", p.joined ? fmtDate(p.joined) : "Not recorded");
+  row(410, "ACTIVE LEAGUES", A.leagues.map(k => CLUBS[k].name).join(", ")); row(460, "CLUBS", A.clubs.map(k => CLUBS[k].name).join(", "));
+  row(510, "FORMER", [...A.exLeagues, ...A.exClubs].map(k => CLUBS[k].name).join(", "));
+  let x = 60; for (const k of [...p.clubs, ...p.former]) { const im = await loadImg(CLUBS[k].img); if (im) { ctx.globalAlpha = p.clubs.includes(k) ? 1 : .55; contain(ctx, im, x, 560, 64, 64); ctx.globalAlpha = 1; x += 84; } }
+  await brandRow(ctx, W, H); return cv;
+}
+function PlayerPage({ route, open, setJob }) {
+  const p = bySlug()[route]; const [fav, setFav] = useState(() => p && favs.get().includes(p.name));
+  useEffect(() => { if (p) recent.add(p.name); }, [route]);
+  if (!p) return html`<main class="page"><${Hero} sm kick="FIRST TEAM" title="PLAYER NOT FOUND"><p>That player isn't on the roster.</p><//><${Band} first><a class="btn" href="#roster">Back to the roster</a><//></main>`;
+  const s = STATS[p.name], A = aff(p), log = matchLog(p.name), i = PLAYERS.indexOf(p), prev = PLAYERS[(i - 1 + PLAYERS.length) % PLAYERS.length], next = PLAYERS[(i + 1) % PLAYERS.length];
+  const cap = captainOf(p.name), url = location.href.split("#")[0] + "#" + slug(p.name), nr = html`<span class="muted">Not recorded</span>`;
+  const chips = (ks, ex) => ks.length ? ks.map(k => html`<span key=${k} class="chip"><${Badge} k=${k} ex=${ex}/>${ex ? "Ex-" : ""}${CLUBS[k].name}</span>`) : html`<span class="muted">None</span>`;
+  const best = log.reduce((m, x) => x.g > (m ? m.g : 0) ? x : m, null);
+  const ms = []; if (s.apps) ms.push(s.apps + " appearance" + (s.apps > 1 ? "s" : "")); if (s.goals) ms.push(s.goals + " goal" + (s.goals > 1 ? "s" : "")); if (s.potm) ms.push(s.potm + "× player of the match");
+  const toggleFav = () => { const f = favs.get(), on = !f.includes(p.name); favs.set(on ? [...f, p.name] : f.filter(x => x !== p.name)); setFav(on); toast(on ? p.name + " added to favourites" : "Removed from favourites"); };
+  return html`<main class="page pp2" style=${{ "--c": POS[p.pos].c }}>
+    <section class="phero"><div class="wrap">
+      <div class="phi">${p.photo ? html`<${Img} cls="fade" src=${p.photo} alt=${p.name}/>` : html`<${BigBadge} p=${p}/>`}</div>
+      <div class="pht"><span class="kick">${POS[p.pos].one.toUpperCase()}${p.number != null ? " · #" + p.number : ""}</span>
+        <h1 class="split" aria-label=${p.name}>${splitTitle(p.name.toUpperCase())}</h1>
+        <div class="nm">${cap && html`<${Arm} n=${p.name}/>`}<${Badges} p=${p}/></div>
+        <div class="tags2">${A.leagues.map(k => html`<span key=${k} class="tag bl">Active ${CLUBS[k].name} player</span>`)}${A.exLeagues.map(k => html`<span key=${k} class="tag ex">Former ${CLUBS[k].name} player</span>`)}</div>
+        <div class="btns"><button class="btn mag" onClick=${() => setJob({ title: p.name + " — player card", file: p.name + "-card.png", make: () => playerCard(p) })}>Player card</button>
+          <button class="btn o" onClick=${() => setJob({ title: p.name + " — player passport", file: p.name + "-passport.png", make: () => passportCard(p) })}>Player passport</button>
+          <button class="btn o" onClick=${() => copyLink(url, "Profile link")}>Copy link</button>
+          <button class="btn o" aria-pressed=${fav} onClick=${toggleFav}>${fav ? "★ Favourite" : "☆ Favourite"}</button></div></div></div></section>
+    <${Band} first><div class="pgrid">
+      <div class="panel pad"><h3>Overview</h3><dl class="kv">
+        <dt>Primary position</dt><dd>${POS[p.pos].one}</dd><dt>Secondary</dt><dd>${p.secondary && p.secondary.length ? p.secondary.map(k => POS[k] ? POS[k].one : k).join(", ") : nr}</dd>
+        <dt>Shirt number</dt><dd>${p.number != null ? "#" + p.number : html`<span class="muted">Not assigned</span>`}</dd><dt>Armband</dt><dd>${cap ? (cap === "C" ? "Captain" : "Vice-captain") : "—"}</dd>
+        <dt>Joined Chelsea</dt><dd>${p.joined ? fmtDate(p.joined) : nr}</dd><dt>Playing style</dt><dd>${p.style || nr}</dd></dl></div>
+      <div class="panel pad"><h3>Competitive experience</h3><dl class="kv">
+        <dt>Active leagues</dt><dd>${chips(A.leagues)}</dd><dt>Clubs</dt><dd>${chips(A.clubs)}</dd>
+        <dt>Former leagues</dt><dd>${chips(A.exLeagues, true)}</dd><dt>Previous clubs</dt><dd>${chips(A.exClubs, true)}</dd></dl>
+        <p class="hint">League badges show competitions the player is involved in — they aren't transfers.</p></div>
+      <div class="panel pad wide"><h3>Season stats</h3>${KEYS.some(([k]) => s[k] != null) ? html`<div class="mini">${KEYS.map(([k, l], j) => html`<div key=${k} style=${{ "--i": j }}><b><${Digits} v=${s[k] != null ? s[k] : "—"}/></b><span>${l}</span></div>`)}</div>` : nr}</div>
+      <div class="panel pad"><h3>Recent form</h3>${log.length ? html`<ol class="rf">${log.slice(0, 5).map((x, j) => html`<li key=${j}><span class=${"res " + resultOf(x.r)}>${resultOf(x.r)}</span><span>vs ${clubName(x.r.opponent)}</span><small class="muted">${fmtDate(x.r.date)}</small><b>${x.g ? "⚽×" + x.g : ""} ${x.a ? "🅰×" + x.a : ""} ${x.potm ? "★" : ""}</b></li>`)}</ol>` : nr}</div>
+      <div class="panel pad"><h3>Records & milestones</h3>${best || ms.length ? html`<ul class="req">${best && html`<li>Most goals in a match: <b>${best.g}</b> vs ${clubName(best.r.opponent)}</li>`}${ms.map(m => html`<li key=${m}>${m}</li>`)}</ul>` : nr}</div>
+      <div class="panel pad"><h3>Scouting report</h3>${p.scouting || (p.strengths && p.strengths.length) || (p.weaknesses && p.weaknesses.length) ? html`
+        ${p.scouting && html`<p style=${{ marginTop: 0 }}>${p.scouting}</p>`}${p.strengths && p.strengths.length > 0 && html`<p><b>Strengths:</b> ${p.strengths.join(", ")}</p>`}${p.weaknesses && p.weaknesses.length > 0 && html`<p><b>Areas to improve:</b> ${p.weaknesses.join(", ")}</p>`}` : nr}</div>
+      <div class="panel pad"><h3>Attributes</h3>${p.attributes && Object.keys(p.attributes).length >= 3 ? html`<${Radar} a=${p.attributes}/><p class="hint">From club management evaluations.</p>` : html`<span class="muted">Not evaluated by management yet</span>`}</div>
+      <div class="panel pad"><h3>Achievements</h3>${p.achievements && p.achievements.length ? html`<ul class="req">${p.achievements.map((a, j) => html`<li key=${j}>🏆 ${a}</li>`)}</ul>` : nr}</div>
+      <div class="panel pad wide"><h3>Career timeline</h3>${p.timeline && p.timeline.length ? html`<ol class="ctline">${sorted(p.timeline, (a, b) => (toDate(a.date) || 0) - (toDate(b.date) || 0)).map((t, j) => html`<li key=${j}><time>${fmtDate(t.date)}</time><span>${t.text}</span></li>`)}</ol>` : nr}</div>
+    </div>
+    <div class="pnav"><a class="btn o" href=${"#" + slug(prev.name)}>← ${prev.name}</a><a class="btn o" href="#roster">All players</a><a class="btn o" href=${"#" + slug(next.name)}>${next.name} →</a></div><//></main>`;
+}
+function RecentStrip({ open }) {
+  const r = recent.get().map(n => byName[n]).filter(Boolean);
+  if (!r.length) return null;
+  return html`<div class="recent"><span class="muted">Recently viewed</span>${r.map(p => html`<a key=${p.name} class="rchip" href=${"#" + slug(p.name)}><${Av} p=${p}/>${p.name}</a>`)}</div>`;
+}
+
 /* ================= broadcasts + live match centre ================= */
 const RX = {
   channel: /^https:\/\/(?:www\.|ptb\.|canary\.)?discord\.com\/channels\/\d{5,25}\/\d{5,25}\/?$/,
@@ -1056,8 +1138,8 @@ function App() {
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
   useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
-    document.title = (n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown];
+    const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
