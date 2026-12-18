@@ -1319,3 +1319,11 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .cr-page{background:rgba(10,11,15,.7);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:22px;box-shadow:0 0 120px -50px var(--glow)}
 .cr-page .cr-disc .cr-slot{z-index:1}
 @media(max-width:860px){.cr-page{padding:14px}}
+/* admin sign-in */
+.adm{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.signin{display:flex;flex-direction:column;gap:12px}
+.signin .pw{display:flex;gap:8px}.signin .pw input{flex:1}
+.formerr{color:#ff8a96;margin:0;font-weight:600}
+.admout pre{white-space:pre-wrap;word-break:break-all;font-size:12px}
+.adminlink{color:var(--muted,#9a9890);font-size:13px;margin-left:16px}
+@media(max-width:860px){.adm{grid-template-columns:1fr}}

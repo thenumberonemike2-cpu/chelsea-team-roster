@@ -142,12 +142,12 @@ window.CLUB_DATA = {
     info: ""
   },
 
-  /* OFFICIAL STARTING XI — only people who can edit this GitHub repo can change it.
+  /* OFFICIAL STARTING 7 — only people who can edit this GitHub repo can change it.
      Build it on the hidden admin page  #lineup-editor , press "Copy for data.js",
      and paste the result over this whole LINEUP block.
      xi = 11 usernames in position order (goalkeeper first, then each line left → right). */
   LINEUP: {
-    formation: "4-3-3",
+    formation: "2-3-1",
     xi: [],
     subs: [],
     captain: "",
@@ -156,10 +156,34 @@ window.CLUB_DATA = {
   },
 
   /* Lineup formations, lines from the goalkeeper upwards. */
+  /* ADMIN SIGN-IN — each admin is { user, salt, hash }. Create entries on the site at #admin ("Add an admin").
+     The password is never stored: only a salted, slow-hashed fingerprint. Remove a line to remove that admin. */
+  ADMINS: [
+  ],
+  /* 7-a-side formations (keeper + 6). Lines go from the keeper up. The first one is the default. */
   FORMATIONS: {
-    "4-3-3":   [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["LW", "ST", "RW"]],
-    "4-4-2":   [["GK"], ["LB", "CB", "CB", "RB"], ["LM", "CM", "CM", "RM"], ["ST", "ST"]],
-    "4-2-3-1": [["GK"], ["LB", "CB", "CB", "RB"], ["CDM", "CDM"], ["LW", "CAM", "RW"], ["ST"]],
-    "3-5-2":   [["GK"], ["CB", "CB", "CB"], ["LWB", "CM", "CDM", "CM", "RWB"], ["ST", "ST"]]
+    "2-3-1":    [["GK"], ["CB", "CB"], ["LM", "CM", "RM"], ["ST"]],
+    "3-2-1":    [["GK"], ["LB", "CB", "RB"], ["CM", "CM"], ["ST"]],
+    "2-2-2":    [["GK"], ["CB", "CB"], ["CM", "CM"], ["ST", "ST"]],
+    "3-1-2":    [["GK"], ["LB", "CB", "RB"], ["CM"], ["ST", "ST"]],
+    "1-3-2":    [["GK"], ["CB"], ["LM", "CM", "RM"], ["ST", "ST"]],
+    "2-1-2-1":  [["GK"], ["CB", "CB"], ["CDM"], ["CAM", "CAM"], ["ST"]],
+    "3-3":      [["GK"], ["LB", "CB", "RB"], ["LW", "ST", "RW"]],
+    "2-4":      [["GK"], ["CB", "CB"], ["LW", "ST", "ST", "RW"]],
+    "4-2":      [["GK"], ["LB", "CB", "CB", "RB"], ["ST", "ST"]],
+    "1-1-4":    [["GK"], ["CB"], ["CM"], ["LW", "ST", "ST", "RW"]],
+    "1-2-3":    [["GK"], ["CB"], ["CM", "CM"], ["LW", "ST", "RW"]],
+    "1-4-1":    [["GK"], ["CB"], ["LM", "CM", "CM", "RM"], ["ST"]],
+    "2-1-3":    [["GK"], ["CB", "CB"], ["CM"], ["LW", "ST", "RW"]],
+    "4-1-1":    [["GK"], ["LB", "CB", "CB", "RB"], ["CM"], ["ST"]],
+    "1-1-1-3":  [["GK"], ["CB"], ["CDM"], ["CAM"], ["LW", "ST", "RW"]],
+    "1-1-2-2":  [["GK"], ["CB"], ["CDM"], ["CAM", "CAM"], ["ST", "ST"]],
+    "1-1-3-1":  [["GK"], ["CB"], ["CDM"], ["LW", "CAM", "RW"], ["ST"]],
+    "1-2-1-2":  [["GK"], ["CB"], ["CDM", "CDM"], ["CAM"], ["ST", "ST"]],
+    "1-2-2-1":  [["GK"], ["CB"], ["CDM", "CDM"], ["CAM", "CAM"], ["ST"]],
+    "1-3-1-1":  [["GK"], ["CB"], ["LDM", "CDM", "RDM"], ["CAM"], ["ST"]],
+    "2-1-1-2":  [["GK"], ["CB", "CB"], ["CDM"], ["CAM"], ["ST", "ST"]],
+    "2-2-1-1":  [["GK"], ["CB", "CB"], ["CDM", "CDM"], ["CAM"], ["ST"]],
+    "3-1-1-1":  [["GK"], ["LB", "CB", "RB"], ["CDM"], ["CAM"], ["ST"]]
   }
 };

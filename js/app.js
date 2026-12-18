@@ -234,7 +234,7 @@ async function transferCard(t) {
 async function lineupCard(L) {
   await fonts(); const W = 1600, H = 1000, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
   backdrop(ctx, W, H); const slots = layout(L.f);
-  txt(ctx, "MATCHDAY", 70, 150, 34, "#5b8fff", "left", 800, 8); goldText(ctx, "STARTING XI", 70, 270, 120); txt(ctx, "FORMATION " + L.f, 70, 330, 36, "#d6b25e", "left", 800, 4);
+  txt(ctx, "MATCHDAY", 70, 150, 34, "#5b8fff", "left", 800, 8); goldText(ctx, "STARTING 7", 70, 270, 120); txt(ctx, "FORMATION " + L.f, 70, 330, 36, "#d6b25e", "left", 800, 4);
   let y = 400; slots.forEach((s, i) => { const n = L.xi[i]; if (!n) return; txt(ctx, s.r, 70, y, 26, POS[ROLE(s.r)].hex, "left", 800, 2); txt(ctx, n + (L.cap === n ? "  (C)" : L.vc === n ? "  (VC)" : ""), 160, y, 30, "#f3f1ea", "left", 700); y += 40; });
   const subs = L.subs.filter(Boolean); if (subs.length) { y += 14; txt(ctx, "SUBS", 70, y, 26, "#9a9890", "left", 800, 3); y += 36; ctx.font = '600 22px Barlow'; ctx.fillStyle = "#cfccc2"; ctx.textAlign = "left";
     const line = subs.join("  ·  "); ctx.fillText(line.length > 70 ? line.slice(0, 68) + "…" : line, 70, y); }
@@ -283,7 +283,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const ROUTES = ["home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) || /^ff(-[a-z0-9-]+)?$/.test(h) ? h : "home"; };
@@ -291,7 +291,7 @@ function useRoute() {
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7", [["lineup", "Official lineup"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
 const topOf = r => /^ff(-|$)/.test(r) ? "ff" : /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -388,7 +388,7 @@ function Home({ go, setJob }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
   return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><${LiveBanner}/>
     <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true">${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
-      <p>${PLAYERS.length} players. Four lines. One shirt. Browse the roster, build the starting XI and follow every match.</p>
+      <p>${PLAYERS.length} players. Seven a side. One shirt. Browse the roster, build the starting 7 and follow every match.</p>
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting XI</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
@@ -495,12 +495,12 @@ function officialL() {
 }
 function StartingXI({ open, setJob }) {
   const L = useMemo(officialL, []), [reveal, setReveal] = useState(false);
-  if (!L) return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING XI"><p>The starting XI is announced by club management before each match.</p><//>
-    <${Band} first><${Empty} icon="user" title="Starting XI not announced yet">The official lineup appears here once club management publishes it.<//><//></main>`;
+  if (!L) return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING 7"><p>The starting 7 is announced by club management before each match.</p><//>
+    <${Band} first><${Empty} icon="user" title="Starting 7 not announced yet">The official lineup appears here once club management publishes it.<//><//></main>`;
   const slots = layout(L.f), subs = L.subs.filter(Boolean);
-  return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING XI"><p>Announced by club management${L.published ? " · " + fmtDate(L.published) : ""}. Click a player for their profile.</p><//>
+  return html`<main class="page"><${Hero} sm kick="OFFICIAL LINEUP" title="STARTING 7"><p>Announced by club management${L.published ? " · " + fmtDate(L.published) : ""}. Click a player for their profile.</p><//>
     <${Band} first><div class="xi">
-      <div class="pitch" role="group" aria-label=${"Official starting XI, " + L.f}><${PitchLines}/>
+      <div class="pitch" role="group" aria-label=${"Official starting 7, " + L.f}><${PitchLines}/>
         ${slots.map((s, i) => { const p = byName[L.xi[i]], c = POS[ROLE(s.r)].c;
           return html`<button key=${p ? p.name : "e" + i} class="slot" style=${{ left: s.x + "%", top: s.y + "%", "--c": c }} onClick=${() => p && open(p)} aria-label=${s.r + ": " + (p ? p.name : "to be confirmed")}>
             ${p && (L.cap === p.name || L.vc === p.name) && html`<span class=${"arm" + (L.vc === p.name ? " v" : "")}>${L.cap === p.name ? "C" : "VC"}</span>`}
@@ -509,7 +509,7 @@ function StartingXI({ open, setJob }) {
       <div class="side">
         <div class="panel pad"><h3>Matchday squad</h3><p class="muted" style=${{ margin: "0 0 14px" }}>Formation ${L.f} · Captain: ${L.cap || "—"} · Vice: ${L.vc || "—"}</p>
           <div class="btns"><button class="btn sm g mag" onClick=${() => setReveal(true)}>▶ Reveal lineup</button>
-            <button class="btn sm mag" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })}>Export image</button></div></div>
+            <button class="btn sm mag" onClick=${() => setJob({ title: "Starting 7 announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })}>Export image</button></div></div>
         <div class="panel pad"><h3>Substitutes</h3>${subs.length ? html`<div class="bench">${subs.map(n => { const p = byName[n];
           return html`<button key=${n} class="bslot filled" style=${{ "--c": POS[p.pos].c }} onClick=${() => open(p)}><${Av} p=${p}/><b>${p.name}</b><small>${p.pos}</small></button>`; })}</div>` : html`<p class="muted" style=${{ margin: 0 }}>No substitutes named.</p>`}</div>
       </div></div><//>
@@ -556,7 +556,7 @@ function LineupEditor({ setJob }) {
     return () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
   }, [L]);
   const click = fn => () => { if (Date.now() - suppress.current < 300) return; fn(); };
-  const text = () => `${TEAM.name} — Starting XI (${L.f})\n\n` + slots.map((s, i) => `${s.r.padEnd(4)} ${L.xi[i] ? L.xi[i] + (L.cap === L.xi[i] ? " (C)" : L.vc === L.xi[i] ? " (VC)" : "") : "—"}`).join("\n") + `\n\nSubs: ${L.subs.filter(Boolean).join(", ") || "—"}`;
+  const text = () => `${TEAM.name} — Starting 7 (${L.f})\n\n` + slots.map((s, i) => `${s.r.padEnd(4)} ${L.xi[i] ? L.xi[i] + (L.cap === L.xi[i] ? " (C)" : L.vc === L.xi[i] ? " (VC)" : "") : "—"}`).join("\n") + `\n\nSubs: ${L.subs.filter(Boolean).join(", ") || "—"}`;
   const copy = async () => { try { await navigator.clipboard.writeText(text()); toast("Lineup copied"); } catch (e) { toast("Copy blocked by the browser", true); } };
   const filled = L.xi.filter(Boolean).length, [showCode, setShowCode] = useState(false);
   const snippet = () => { const d = new Date(), today = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -564,7 +564,7 @@ function LineupEditor({ setJob }) {
   return html`<main class="page" onDragStart=${e => e.preventDefault()}>
     <${Hero} sm kick="ADMIN" title="LINEUP EDITOR"><p>Build the lineup by dragging players onto the pitch, then copy it into <b>js/data.js</b> on GitHub to publish. Only admins with access to the GitHub repo can publish — drafts here are saved on this device only.</p><//>
     <${Band} first><div class="xi">
-      <div class=${"pitch" + (ghost ? " dragging" : "")} role="group" aria-label=${"Starting XI, " + L.f}><${PitchLines}/>
+      <div class=${"pitch" + (ghost ? " dragging" : "")} role="group" aria-label=${"Starting 7, " + L.f}><${PitchLines}/>
         ${slots.map((s, i) => { const p = byName[L.xi[i]], c = POS[ROLE(s.r)].c, id = "xi:" + i;
           return html`<button key=${p ? p.name : "e" + i} data-drop=${id} class=${"slot" + (pick && pick.where === "xi" && pick.i === i ? " sel" : "") + (hot === id ? " drop-hot" : "") + (p ? "" : " empty")} style=${{ left: s.x + "%", top: s.y + "%", "--c": c }}
             onPointerDown=${e => down(e, p && p.name, "xi")} onClick=${click(() => setPick({ where: "xi", i }))} aria-label=${s.r + ": " + (p ? p.name : "empty")}>
@@ -573,10 +573,10 @@ function LineupEditor({ setJob }) {
       </div>
       <div class="side">
         <div class="panel pad"><h3>Formation</h3>
-          <div class="tabs">${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" aria-pressed=${L.f === f} onClick=${() => { sfx("formation"); changeF(f); }}>${f}</button>`)}</div>
+          <select class="select" style=${{ width: "100%" }} aria-label="Formation" value=${L.f} onChange=${e => { sfx("formation"); changeF(e.target.value); }}>${Object.keys(FORMATIONS).map(f => html`<option key=${f} value=${f}>${f}</option>`)}</select>
           <p class="muted" style=${{ margin: "14px 0" }}>${filled}/11 picked · Captain: ${L.cap || "—"} · Vice: ${L.vc || "—"}</p>
           <div class="btns"><button class="btn sm g mag" onClick=${() => setReveal(true)} disabled=${!filled}>▶ Reveal lineup</button>
-            <button class="btn sm mag" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
+            <button class="btn sm mag" onClick=${() => setJob({ title: "Starting 7 announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
             <button class="btn sm o" onClick=${auto}>Auto-fill</button><button class="btn sm o" onClick=${copy}>Copy text</button>
             <button class="btn sm o" onClick=${() => { save(blank(L.f)); toast("Lineup cleared"); }}>Clear</button></div></div>
         <div class="panel pad" style=${{ borderColor: "rgba(214,178,94,.45)" }}><h3>Publish (admins)</h3>
@@ -624,18 +624,18 @@ function LineupReveal({ L, slots, close }) {
   useEffect(() => { const f = e => { if (e.key === "Escape") shut(); if (e.key === "ArrowRight") setK(x => Math.min(n, x + 1)); if (e.key === "ArrowLeft") setK(x => Math.max(0, x - 1)); };
     addEventListener("keydown", f); document.body.style.overflow = "hidden"; return () => { removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, []);
   const cur = xi[k];
-  return html`<${Portal}><div class=${"cine" + (out ? " out" : "")} role="dialog" aria-modal="true" aria-label="Starting XI reveal">
+  return html`<${Portal}><div class=${"cine" + (out ? " out" : "")} role="dialog" aria-modal="true" aria-label="Starting 7 reveal">
     <div class="cbg"></div><div class="fl l"></div><div class="fl r"></div>
     ${cur ? html`<div class="cp" key=${k} style=${{ "--c": POS[ROLE(cur.s.r)].c }}>
         <div class="cpor">${cur.p.photo ? html`<img src=${cur.p.photo} alt=""/>` : html`<${Disc} p=${cur.p}/>`}</div>
         <div class="ctx"><span class="cnum">${k + 1}<small>/${n}</small></span><span class="cpos">${cur.s.r} · ${POS[ROLE(cur.s.r)].one.toUpperCase()}</span>
           <h2 class="cname split">${splitTitle(cur.p.name.toUpperCase())}</h2>
           <div class="cbd"><${Badges} p=${cur.p}/>${(L.cap === cur.p.name || L.vc === cur.p.name) && html`<span class="arm">${L.cap === cur.p.name ? "CAPTAIN" : "VICE-CAPTAIN"}</span>`}</div></div></div>`
-      : html`<div class="csum" key="sum"><span class="kick">${TEAM.name.toUpperCase()} · ${L.f}</span><h2 class="split">${splitTitle("STARTING XI")}</h2>
+      : html`<div class="csum" key="sum"><span class="kick">${TEAM.name.toUpperCase()} · ${L.f}</span><h2 class="split">${splitTitle("STARTING 7")}</h2>
         <div class="cgrid">${xi.map(({ s, p }, i) => html`<div key=${p.name} style=${{ "--i": i, "--c": POS[ROLE(s.r)].c }}><${Disc} p=${p}/><b>${p.name}</b><small>${s.r}</small></div>`)}</div></div>`}
     <div class="cbar">${xi.map((o, i) => html`<i key=${i} class=${i < k ? "d" : i === k ? "a" : ""}></i>`)}</div>
     <div class="cctl"><button class="btn sm o" onClick=${() => setK(Math.max(0, k - 1))} disabled=${k === 0}>‹ Prev</button>
-      ${k < n ? html`<button class="btn sm o" onClick=${() => setK(n)}>Skip to XI</button>` : html`<button class="btn sm o" onClick=${() => setK(0)}>Replay</button>`}
+      ${k < n ? html`<button class="btn sm o" onClick=${() => setK(n)}>Skip to lineup</button>` : html`<button class="btn sm o" onClick=${() => setK(0)}>Replay</button>`}
       <button class="btn sm" onClick=${shut}>Close</button></div></div><//>`;
 }
 /* ================= matches ================= */
@@ -915,7 +915,7 @@ function newPlan(name, f) {
   return { id: "t" + Date.now().toString(36), name: name || "New plan", formation: F, tokens, steps: [t], items: [] };
 }
 function TacticsLab({ setJob }) {
-  const load = () => { try { const s = JSON.parse(localStorage.getItem("cfc:tactics")); if (s && s.plans && s.plans.length) return s; } catch (e) {} const p = newPlan("Plan 1"); return { plans: [p], cur: p.id }; };
+  const load = () => { try { const s = JSON.parse(localStorage.getItem("cfc:tactics")); if (s && s.plans && s.plans.length && s.plans.every(p => FORMATIONS[p.formation])) return s; } catch (e) {} const p = newPlan("Plan 1"); return { plans: [p], cur: p.id }; };
   const [S, setS] = useState(load), [tool, setTool] = useState("move"), [zone, setZone] = useState("press"), [lbl, setLbl] = useState("Press high");
   const [step, setStep] = useState(0), [sel, setSel] = useState(null), [draft, setDraft] = useState(null), [playing, setPlaying] = useState(false);
   const hist = useRef({ u: [], r: [] }), svg = useRef(), drag = useRef(null);
@@ -941,7 +941,7 @@ function TacticsLab({ setJob }) {
     setDraft(null); };
   const erase = i => { if (tool === "erase") commit(pl => pl.items.splice(i, 1)); };
   const setTok = (k, v) => commit(pl => { const t = pl.tokens.find(x => x.id === sel); if (t) t[k] = v; });
-  const addOpp = () => commit(pl => { const n = pl.tokens.filter(t => t.team === "them").length; if (n >= 11) return; const id = "o" + Date.now().toString(36); pl.tokens.push({ id, team: "them", lab: String(n + 1) }); pl.steps.forEach(s => { s[id] = [TW / 2 + (n % 5 - 2) * 8, 30 + Math.floor(n / 5) * 8]; }); });
+  const addOpp = () => commit(pl => { const n = pl.tokens.filter(t => t.team === "them").length; if (n >= 7) return; const id = "o" + Date.now().toString(36); pl.tokens.push({ id, team: "them", lab: String(n + 1) }); pl.steps.forEach(s => { s[id] = [TW / 2 + (n % 5 - 2) * 8, 30 + Math.floor(n / 5) * 8]; }); });
   const exportPng = () => setJob({ title: P.name + " — tactics", file: P.name.replace(/[^\w-]+/g, "-") + ".png", make: () => new Promise((res, rej) => {
     const s = svg.current.cloneNode(true); s.setAttribute("width", 1020); s.setAttribute("height", 1575); s.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     const img = new Image(); img.onload = () => { const cv = document.createElement("canvas"); cv.width = 1020; cv.height = 1575; const c = cv.getContext("2d"); c.drawImage(img, 0, 0); res(cv); }; img.onerror = rej;
@@ -979,7 +979,7 @@ function TacticsLab({ setJob }) {
             <button class="btn sm o" disabled=${P.steps.length < 2} onClick=${() => { commit(pl => pl.steps.splice(st, 1)); setStep(Math.max(0, st - 1)); }}>Delete step</button></div></div>
         <div class="panel pad"><h3>Plans</h3><select class="select" style=${{ width: "100%" }} value=${P.id} onChange=${e => { setS(s => ({ ...s, cur: e.target.value })); setStep(0); setSel(null); }} aria-label="Choose plan">${S.plans.map(p => html`<option key=${p.id} value=${p.id}>${p.name}</option>`)}</select>
           <label class="fl" style=${{ marginTop: "10px" }}><span>Plan name</span><input value=${P.name} maxlength="40" onInput=${e => commit(pl => { pl.name = e.target.value; }, true)}/></label>
-          <div class="tabs" style=${{ margin: "10px 0" }}>${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" onClick=${() => sfx("formation") || commit(pl => { const sl = layout(f); pl.formation = f; pl.tokens.filter(t => t.team === "us").forEach((t, i) => { if (sl[i]) pl.steps[st][t.id] = [sl[i].x / 100 * TW, sl[i].y / 100 * TH]; }); })}>${f}</button>`)}</div>
+          <select class="select" style=${{ width: "100%", margin: "10px 0" }} aria-label="Formation" value=${P.formation} onChange=${e => { const f = e.target.value; sfx("formation"); commit(pl => { const sl = layout(f); pl.formation = f; pl.tokens.filter(t => t.team === "us").forEach((t, i) => { if (sl[i]) pl.steps[st][t.id] = [sl[i].x / 100 * TW, sl[i].y / 100 * TH]; }); }); }}>${Object.keys(FORMATIONS).map(f => html`<option key=${f} value=${f}>${f}</option>`)}</select>
           <div class="btns"><button class="btn sm" onClick=${() => { const p = newPlan("Plan " + (S.plans.length + 1)); commit((_, n) => { n.plans.push(p); n.cur = p.id; }); setStep(0); }}>+ New plan</button>
             <button class="btn sm o" onClick=${exportPng}>Download PNG</button>
             <button class="btn sm o" onClick=${() => { if (S.plans.length > 1 && confirm("Delete the plan \"" + P.name + "\"?")) { commit((_, n) => { n.plans = n.plans.filter(x => x.id !== P.id); n.cur = n.plans[0].id; }); setStep(0); } }} disabled=${S.plans.length < 2}>Delete plan</button></div></div>
@@ -991,11 +991,11 @@ const TPL = [
   ["herewego", "HERE WE GO", "player"], ["welcome", "Welcome to Chelsea", "player"], ["departure", "Player departure", "player"],
   ["potm", "Player of the Match", "player"], ["potmonth", "Player of the Month", "player"], ["gotm", "Goal of the Month", "player"], ["award", "Club award", "player"], ["milestone", "Player milestone", "player"],
   ["matchday", "Matchday", "match"], ["halftime", "Half-time", "match"], ["fulltime", "Full-time result", "match"], ["postponed", "Match postponed", "match"], ["live", "Live broadcast", "match"],
-  ["xi", "Starting XI", "xi"], ["standings", "League standings", "table"], ["recruit", "Recruitment", "text"]
+  ["xi", "Starting 7", "xi"], ["standings", "League standings", "table"], ["recruit", "Recruitment", "text"]
 ];
 const SIZES = { portrait: [1080, 1350, "Portrait 4:5 (Instagram/Discord)"], square: [1080, 1080, "Square 1:1"], wide: [1920, 1080, "Wide 16:9 (banner/YouTube)"] };
 const ACC = { gold: "#d6b25e", blue: "#5b8fff", white: "#f3f1ea", red: "#ff4d61" };
-const KICK = { herewego: "TRANSFER NEWS", welcome: "OFFICIAL · NEW SIGNING", departure: "OFFICIAL · DEPARTURE", potm: "PLAYER OF THE MATCH", potmonth: "PLAYER OF THE MONTH", gotm: "GOAL OF THE MONTH", award: "CLUB AWARDS", milestone: "MILESTONE", matchday: "MATCHDAY", halftime: "HALF-TIME", fulltime: "FULL-TIME", postponed: "MATCH UPDATE", live: "LIVE NOW", xi: "STARTING XI", standings: "LEAGUE TABLE", recruit: "RECRUITMENT" };
+const KICK = { herewego: "TRANSFER NEWS", welcome: "OFFICIAL · NEW SIGNING", departure: "OFFICIAL · DEPARTURE", potm: "PLAYER OF THE MATCH", potmonth: "PLAYER OF THE MONTH", gotm: "GOAL OF THE MONTH", award: "CLUB AWARDS", milestone: "MILESTONE", matchday: "MATCHDAY", halftime: "HALF-TIME", fulltime: "FULL-TIME", postponed: "MATCH UPDATE", live: "LIVE NOW", xi: "STARTING 7", standings: "LEAGUE TABLE", recruit: "RECRUITMENT" };
 const HEAD = { herewego: "HERE WE GO!", welcome: "WELCOME TO " + TEAM.name.toUpperCase(), departure: "THANK YOU", potm: "MAN OF THE MATCH", potmonth: "PLAYER OF THE MONTH", gotm: "GOAL OF THE MONTH", award: "AWARD WINNER", milestone: "MILESTONE", matchday: "MATCHDAY", halftime: "HALF-TIME", fulltime: "FULL-TIME", postponed: "POSTPONED", live: "WE'RE LIVE", standings: "THE TABLE", recruit: "WE'RE RECRUITING" };
 async function studioRender(o) {
   await fonts(); const [W, H] = SIZES[o.size] || SIZES.portrait, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), A = ACC[o.accent] || ACC.gold;
@@ -1042,7 +1042,7 @@ function discordText(o) {
   const t = o.tpl, pl = o.player || "Player", opp = clubName(o.opp) || "Opponent", sc = o.home !== "away" ? `${TEAM.name} ${o.s1 || 0}–${o.s2 || 0} ${opp}` : `${opp} ${o.s2 || 0}–${o.s1 || 0} ${TEAM.name}`, meta = [o.comp, o.date].filter(Boolean).join(" · ");
   return ({ herewego: `🚨 **HERE WE GO!** ${pl} to ${TEAM.name}! ✍️`, welcome: `🔵 **Welcome to ${TEAM.name}, ${pl}!**`, departure: `👋 **Thank you, ${pl}.** Best of luck for the future.`, potm: `⭐ **Player of the Match:** ${pl}${meta ? " (" + meta + ")" : ""}`, potmonth: `🏅 **Player of the Month:** ${pl}`, gotm: `⚽ **Goal of the Month:** ${pl}`, award: `🏆 **${o.headline || "Award"}:** ${pl}`, milestone: `🎉 **Milestone:** ${pl}${o.sub ? " — " + o.sub : ""}`,
     matchday: `🏟️ **MATCHDAY** — ${o.home !== "away" ? TEAM.name + " vs " + opp : opp + " vs " + TEAM.name}${meta ? "\n📅 " + meta : ""}`, halftime: `⏸️ **HALF-TIME:** ${sc}`, fulltime: `🔚 **FULL-TIME:** ${sc}${meta ? "\n" + meta : ""}`, postponed: `⚠️ **POSTPONED:** ${TEAM.name} vs ${opp}${o.sub ? "\n" + o.sub : ""}`,
-    live: `🔴 **WE'RE LIVE!** ${TEAM.name} vs ${opp}${o.sub ? "\n📺 " + o.sub : ""}`, xi: `📋 **STARTING XI** is out — see the site.`, standings: `📊 **League table** update.`, recruit: `📣 **${TEAM.name} is recruiting!** ${o.sub || "Apply in our Discord."}` }[t] || "") + (o.extra ? "\n" + o.extra : "");
+    live: `🔴 **WE'RE LIVE!** ${TEAM.name} vs ${opp}${o.sub ? "\n📺 " + o.sub : ""}`, xi: `📋 **STARTING 7** is out — see the site.`, standings: `📊 **League table** update.`, recruit: `📣 **${TEAM.name} is recruiting!** ${o.sub || "Apply in our Discord."}` }[t] || "") + (o.extra ? "\n" + o.extra : "");
 }
 function Studio({ setJob }) {
   const [o, setO] = useState(() => store.get("cfc:studio", { tpl: "herewego", size: "portrait", accent: "gold", bg: "stadium", player: PLAYERS[0] ? PLAYERS[0].name : "", opp: "", home: "home", s1: "", s2: "", comp: TEAM.season || "", date: "", headline: "", kicker: "", sub: "", extra: "" }));
@@ -1070,13 +1070,71 @@ function Studio({ setJob }) {
             <${Fld} l="Competition" v=${o.comp} set=${v => set("comp", v)}/><${Fld} l="Date / time text" v=${o.date} set=${v => set("date", v)} ph="Sat 10 Jan · 8 PM ET"/>`}
           ${kind !== "xi" && html`<${Fld} l="Headline (optional)" v=${o.headline} set=${v => set("headline", v.slice(0, 40))} ph=${HEAD[o.tpl] || ""}/><${Fld} l="Top line (optional)" v=${o.kicker} set=${v => set("kicker", v.slice(0, 40))} ph=${KICK[o.tpl] || ""}/>
             <label class="fl"><span>Sub text${kind === "text" ? " (one line each)" : ""}</span><textarea rows="2" value=${o.sub} onInput=${e => set("sub", e.target.value.slice(0, 240))}></textarea></label>`}
-          ${kind === "xi" && html`<p class="muted" style=${{ margin: 0 }}>Uses the official Starting XI, or your editor draft if none is published.</p>`}</div></div>
+          ${kind === "xi" && html`<p class="muted" style=${{ margin: 0 }}>Uses the official Starting 7, or your editor draft if none is published.</p>`}</div></div>
         <div class="panel pad"><h3>Export</h3><div class="btns"><button class="btn mag" onClick=${dl} disabled=${!url}>Download PNG</button>
           <button class="btn o" onClick=${() => copyLink(txtOut, "Discord message")}>Copy Discord text</button></div>
           <pre class="code" style=${{ marginTop: "12px", whiteSpace: "pre-wrap" }}>${txtOut}</pre></div>
       </div></div><//></main>`;
 }
 
+/* ================= admin sign-in =================
+   Admins are listed in data.js (ADMINS) as username + salted PBKDF2 hash — the password itself is never stored anywhere.
+   shortcut: this locks the admin tools in the browser; it can't stop someone editing the repo. Every real change still goes
+   through GitHub, which has its own login. Move to Supabase Auth when the Supabase project is connected. */
+const ADMINS = Array.isArray(D.ADMINS) ? D.ADMINS.filter(a => a && a.user && a.salt && a.hash) : [];
+const PBKDF2_ITER = 210000;
+const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function hashPw(user, pass, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new Uint8Array([...unb64(salt), ...new TextEncoder().encode(user.toLowerCase())]), iterations: PBKDF2_ITER }, key, 256);
+  return b64(new Uint8Array(bits));
+}
+const sameHash = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+function adminSession() { try { const s = JSON.parse(sessionStorage.getItem("cfc:admin")); if (s && s.exp > Date.now() && ADMINS.some(a => a.user.toLowerCase() === s.user.toLowerCase())) return s; } catch (e) {} return null; }
+const gated = C => props => adminSession() ? html`<${C} ...${props}/>` : html`<${AdminHub} next=${location.hash.slice(1)}/>`;
+function SignIn({ next }) {
+  const [u, setU] = useState(""), [p, setP] = useState(""), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [lock, setLock] = useState(0);
+  const fails = useRef(+(sessionStorage.getItem("cfc:fails") || 0));
+  useEffect(() => { if (!lock) return; const t = setInterval(() => setLock(l => Math.max(0, l - 1)), 1000); return () => clearInterval(t); }, [lock > 0]);
+  const go = async e => {
+    e.preventDefault(); if (busy || lock) return; setErr(""); setBusy(true);
+    const a = ADMINS.find(x => x.user.toLowerCase() === u.trim().toLowerCase());
+    const h = await hashPw(u.trim(), p, a ? a.salt : "AAAAAAAAAAAAAAAAAAAAAA=="); // hash even for unknown users so timing doesn't reveal usernames
+    if (a && sameHash(h, a.hash)) { sessionStorage.setItem("cfc:admin", JSON.stringify({ user: a.user, exp: Date.now() + 8 * 3600e3 })); sessionStorage.removeItem("cfc:fails"); toast("Signed in as " + a.user); location.hash = next && next !== "admin" ? next : "admin"; dispatchEvent(new Event("cfc:auth")); }
+    else { fails.current++; sessionStorage.setItem("cfc:fails", fails.current); setErr("Wrong username or password."); if (fails.current >= 5) setLock(Math.min(300, 15 * 2 ** (fails.current - 5))); setP(""); }
+    setBusy(false);
+  };
+  return html`<form class="panel pad signin" onSubmit=${go} autocomplete="on">
+    <h3>Admin sign in</h3><p class="muted" style=${{ marginTop: 0 }}>For club management only.</p>
+    <label class="fl"><span>Username</span><input name="username" autocomplete="username" value=${u} onInput=${e => setU(e.target.value)} required/></label>
+    <label class="fl"><span>Password</span><span class="pw"><input name="password" type=${show ? "text" : "password"} autocomplete="current-password" value=${p} onInput=${e => setP(e.target.value)} required/><button type="button" class="btn sm o" onClick=${() => setShow(!show)} aria-label=${show ? "Hide password" : "Show password"}>${show ? "Hide" : "Show"}</button></span></label>
+    ${err && html`<p class="formerr" role="alert">${err}</p>`}
+    <button class="btn mag" type="submit" disabled=${busy || lock > 0}>${busy ? "Checking…" : lock ? `Too many tries — wait ${lock}s` : "Sign in"}</button></form>`;
+}
+function AdminSetup() {
+  const [u, setU] = useState(""), [p, setP] = useState(""), [p2, setP2] = useState(""), [out, setOut] = useState(""), [busy, setBusy] = useState(false);
+  const bad = !/^[A-Za-z0-9_.-]{3,24}$/.test(u.trim()) ? "Username: 3–24 letters, numbers, . _ -" : p.length < 10 ? "Password: at least 10 characters" : p !== p2 ? "Passwords don't match" : "";
+  const make = async e => { e.preventDefault(); if (bad) return; setBusy(true); const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    setOut(`{ user: ${JSON.stringify(u.trim())}, salt: "${salt}", hash: "${await hashPw(u.trim(), p, salt)}" }`); setP(""); setP2(""); setBusy(false); };
+  return html`<form class="panel pad signin" onSubmit=${make}>
+    <h3>Add an admin</h3><p class="muted" style=${{ marginTop: 0 }}>Creates a locked entry for <code>data.js</code>. The password never leaves this page and isn't saved anywhere — only a scrambled fingerprint of it.</p>
+    <label class="fl"><span>Username</span><input autocomplete="off" value=${u} onInput=${e => setU(e.target.value)}/></label>
+    <label class="fl"><span>Password (10+ characters)</span><input type="password" autocomplete="new-password" value=${p} onInput=${e => setP(e.target.value)}/></label>
+    <label class="fl"><span>Confirm password</span><input type="password" autocomplete="new-password" value=${p2} onInput=${e => setP2(e.target.value)}/></label>
+    ${(u || p) && bad && html`<p class="formerr">${bad}</p>`}
+    <button class="btn mag" disabled=${!!bad || busy}>${busy ? "Locking…" : "Create admin entry"}</button>
+    ${out && html`<div class="admout"><p>Add this line inside <code>ADMINS: [ … ]</code> in <code>js/data.js</code> on GitHub, then commit:</p><pre class="code">${out},</pre>
+      <div class="btns"><button type="button" class="btn sm mag" onClick=${() => copyLink(out + ",", "Admin entry")}>Copy</button><a class="btn sm o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Open data.js on GitHub</a></div></div>`}</form>`;
+}
+function AdminHub({ next }) {
+  const [, re] = useState(0); useEffect(() => { const f = () => re(x => x + 1); addEventListener("cfc:auth", f); return () => removeEventListener("cfc:auth", f); }, []);
+  const s = adminSession();
+  const out = () => { sessionStorage.removeItem("cfc:admin"); toast("Signed out"); re(x => x + 1); dispatchEvent(new Event("cfc:auth")); };
+  return html`<main class="page"><${Hero} sm kick="CLUB MANAGEMENT" title="ADMIN"><p>${s ? `Signed in as ${s.user}.` : "Sign in to use the lineup editor and match admin."}</p><//>
+    <${Band} first>${!s ? html`<div class="adm">${ADMINS.length ? html`<${SignIn} next=${next}/>` : html`<div class="panel pad"><h3>No admins yet</h3><p class="muted">Create the first admin entry on the right and add it to data.js. After GitHub updates (about a minute), sign in here.</p></div>`}<${AdminSetup}/></div>`
+      : html`<div class="adm"><div class="panel pad"><h3>Admin tools</h3><div class="btns"><a class="btn mag" href="#lineup-editor">Lineup editor</a><a class="btn o" href="#match-admin">Match admin</a><a class="btn o" href="#studio">Creative studio</a><a class="btn o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Edit data.js</a></div>
+          <p class="muted" style=${{ marginTop: "14px" }}>Changes go live when you commit them on GitHub. Your sign-in lasts 8 hours on this tab.</p><button class="btn sm o" onClick=${out}>Sign out</button></div><${AdminSetup}/></div>`}<//></main>`;
+}
 /* Chelsea Radio page: js/radio.js renders the player (and the RF24 videos) into #cr-pageslot */
 function RadioPage() {
   return html`<main class="page"><${Hero} sm kick="MUSIC" title="CHELSEA RADIO"><p>The RF24 soundtrack plays here with its video. Leave this page and the music carries on with Chelsea Originals, then picks the song back up when you return.</p><//>
@@ -1187,7 +1245,7 @@ function MatchCentre({ setJob }) {
             <div class="panel pad"><h3>Match stats</h3><p class="hint" style=${{ marginTop: 0 }}>Counted from recorded events</p>
               ${[["Goals", st(["goal", "pen", "own"])], ["Yellow cards", st("yellow")], ["Red cards", st("red")], ["Substitutions", st("sub")]].map(([t, [u, o]]) => html`<div key=${t} class="msr"><b>${u}</b><span>${t}<i style=${{ "--u": u + o ? u / (u + o) * 100 + "%" : "50%" }}></i></span><b>${o}</b></div>`)}</div>
             ${L.potm && html`<div class="panel pad potm"><h3>Player of the match</h3><b>${L.potm}</b></div>`}
-            ${XI && html`<div class="panel pad"><h3>Starting XI</h3><p class="muted" style=${{ margin: 0 }}>${XI.f} · ${XI.xi.filter(Boolean).join(", ")}</p><a class="btn sm o" style=${{ marginTop: "12px" }} href="#lineup">View lineup</a></div>`}
+            ${XI && html`<div class="panel pad"><h3>Starting 7</h3><p class="muted" style=${{ margin: 0 }}>${XI.f} · ${XI.xi.filter(Boolean).join(", ")}</p><a class="btn sm o" style=${{ marginTop: "12px" }} href="#lineup">View lineup</a></div>`}
           </div></div>
         ${L.report && html`<div class="panel pad" style=${{ marginTop: "16px" }}><h3>Match report</h3><p style=${{ margin: 0, whiteSpace: "pre-line" }}>${L.report}</p></div>`}
         <p class="hint">Scores refresh automatically every 30 seconds while the match is on (the site's host can delay updates by a few minutes).</p>`}<//></main>`;
@@ -1304,7 +1362,7 @@ function Intro({ done }) {
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
 /* Ctrl+K quick search + back to top */
-const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
+const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
 function CmdK() {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0), inp = useRef(), ret = useRef(null);
   useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(o => { if (!o) ret.current = document.activeElement; return !o; }); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ret.current = document.activeElement; setOpen(true); } };
@@ -1385,6 +1443,7 @@ function FxPanel({ fx, setFx }) {
 function App() {
   const route = useRoute(), [shown, setShown] = useState(route), [leaving, setLeaving] = useState(false), [ffv, setFfv] = useState(0);
   useEffect(() => { const f = n => setFfv(v => v + 1); ffSync.subs.add(f); return () => ffSync.subs.delete(f); }, []);
+  useEffect(() => { const f = () => setFfv(v => v + 1); addEventListener("cfc:auth", f); return () => removeEventListener("cfc:auth", f); }, []); // re-render gated pages after sign in/out
   const [sel, setSel] = useState(null), [job, setJob] = useState(null), [fx, setFxS] = useState(getFx);
   const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn(); if (on) document.documentElement.classList.add("intro-on"); return on; });
   const setFx = v => { sfx("settings"); try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
@@ -1394,16 +1453,16 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
+  const P = { home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
     <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
-    <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a>
+    <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin sign in"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
