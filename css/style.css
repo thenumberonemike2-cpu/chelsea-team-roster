@@ -1804,3 +1804,15 @@ html[data-theme=chelsea] .nempty .gh{background:linear-gradient(180deg,rgba(10,4
 html[data-theme=chelsea] .nempty .gi{background:linear-gradient(135deg,#034694,#0a2a7a);position:relative;overflow:hidden}
 html[data-theme=chelsea] .nempty .gi::after{content:"";position:absolute;inset:0;background:url(../assets/crest.png) center/38% no-repeat;opacity:.18;filter:grayscale(1) brightness(3)}
 html[data-theme=chelsea] .nempty .gl{background:rgba(255,255,255,.08)}
+/* roster polish (Chelsea theme) */
+html[data-theme=chelsea] .ctl{background:linear-gradient(90deg,rgba(3,40,120,.94),rgba(3,60,140,.94) 50%,rgba(3,40,120,.94));border-bottom:1px solid rgba(var(--gold-rgb),.35);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.card .top{height:200px}.card .shot{object-position:50% 20%}
+html[data-theme=chelsea] .card{background:linear-gradient(170deg,#0a2a72,#061a4d 55%,#04133a);border-color:rgba(120,160,255,.22);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+html[data-theme=chelsea] .card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--c),transparent);opacity:.7;transition:opacity .3s}
+html[data-theme=chelsea] .card:hover{border-color:var(--c);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 30px -6px var(--c)}html[data-theme=chelsea] .card:hover::after{opacity:1}
+.grp h2{position:relative;padding-bottom:8px}.grp h2::after{content:"";position:absolute;left:0;bottom:0;width:min(320px,60%);height:2px;background:linear-gradient(90deg,var(--c),transparent)}
+html[data-theme=chelsea] .grp h2{text-shadow:0 0 22px color-mix(in srgb,var(--c) 40%,transparent)}
+/* profile modal header (Chelsea theme) */
+html[data-theme=chelsea] .hd{background:radial-gradient(80% 120% at 0% 0%,color-mix(in srgb,var(--c) 32%,transparent),transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 2px,transparent 2px 22px),linear-gradient(135deg,#03184d,#034694 70%,#022a6e);overflow:hidden}
+html[data-theme=chelsea] .hd::after{content:"";position:absolute;right:-50px;top:-40px;width:260px;aspect-ratio:1;background:url(../assets/crest.png) center/contain no-repeat;opacity:.08;filter:grayscale(1) brightness(3);-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);pointer-events:none}
+html[data-theme=chelsea] .hd .shotw{box-shadow:0 0 0 2px var(--c),0 18px 40px rgba(0,0,0,.5),0 0 40px -8px var(--c)}
