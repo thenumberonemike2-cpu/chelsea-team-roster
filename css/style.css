@@ -1596,3 +1596,4 @@ body:has(.cr-dockslot) .totop{bottom:336px}
 .fkc{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}.fkc input{width:100%;accent-color:var(--gold)}
 .gimg.normal img{filter:brightness(0) blur(2px)}.gimg.easy img{filter:blur(12px)}.gimg.shown img{filter:none}.gcl{margin:0 0 8px;padding-left:18px;font-size:14px}
 .fkk{fill:rgba(91,143,255,.25);stroke:#5b8fff;stroke-dasharray:2 2}
+.mus-tl li{animation:mtl .6s ease both}@keyframes mtl{from{opacity:0;transform:translateX(-14px)}}@media (prefers-reduced-motion:reduce){.mus-tl li{animation:none}}html[data-fx=off] .mus-tl li{animation:none}

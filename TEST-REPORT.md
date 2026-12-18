@@ -143,3 +143,26 @@ The closed menu now ignores taps. Tested: 0 hits from a 380-point tap grid, and 
 - The Discord bot against real Discord (not deployed; needs your token and IDs).
 - Real YouTube ads and their timing on phones.
 - Background playback on a locked iPhone.
+
+## Phase 5 — club history & fan features (2026-12-18)
+
+Every page was tested headless (Playwright) at desktop 1440 px and phone 390 px with a test-only sample dataset, then again with the real (empty) data. `errors []` = no page errors.
+
+| Part | Page | What was exercised | Result |
+|---|---|---|---|
+| 14 Replay centre | `#replays` | expand match, links, goals/saves/commentary/report/screenshots, 2D goal replay plays to end + scrubber, "no positional data" message, competition filter | pass |
+| 21 Awards | `#awards` | latest winners, most decorated, history filter, animated reveal, 1080×1350 PNG download (opened and checked), unknown award types ignored | pass |
+| 20 Hall of Fame | `#hall-of-fame` | categories, cards, modal with bio/achievements/stats/career, club records from recorded stats (ties), empty state | pass |
+| 19 Trophy cabinet | `#trophies` | shelves, filter, detail modal + winning squad, Blender 24-frame turntable (auto-spin + drag), gold particles, award displays, locked objectives, empty state | pass |
+| 22 Museum | `#history` | identity/values, timeline (manual + "from club records"), managers, victories, trophy history, competitions, previous squads, former players, screenshots, empty state | pass |
+| 23 Season archives | `#seasons` | live + archived tabs, deep link `#seasons~S5`, stats table, snapshot copy (JSON parsed back) | pass |
+| 24 Season Wrapped | `#wrapped` | club slides (incl. clean sheets, unbeaten run, GK, MVP, highlights), player slides, autoplay, 1080×1920 PNG, "not enough data" state | pass |
+| 25 Yearbook | `#yearbook` | all sections, season switch, print-only output → 4-page A4 PDF checked visually, phone overflow fixed | pass |
+| 33 Cards | `#cards` | daily pack (3), reveal, persistence across reload, daily limit, captain/award editions, flip to stats, PNG download | pass |
+| 32 Minigames | `#games` | penalties (aim/power/timing ×5, difficulty), free kicks (wall, keeper, corners, ×5), goalkeeper streaks, guess-the-player hard mode clues, trivia category empty state, local scores saved | pass |
+
+Season name changed to **Chelsea S1** (intro, homepage, graphics, yearbook, archives, Wrapped) — verified on desktop + phone.
+
+Regressions re-run after Phase 5: t8, t10, t11, tprof, tradio, ttile, tauto, tcmdk, tsync, tsync2, tsync3, tcontent, tgfx, tpage — all `errors []`.
+Fixed during the run: phone pop-up buttons hidden under the radio video tile; back-to-top and the ✦ effects panel hidden under the tile (tcmdk/tgfx caught it).
+Not done in Phase 5: Wrapped background music; shared (online) minigame leaderboards — need fan accounts (Phase 7).

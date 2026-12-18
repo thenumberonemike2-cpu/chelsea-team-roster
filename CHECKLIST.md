@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 232 · In development: 1 · Implemented: 4 · Tested: 16 · Requires external configuration: 1 · Completed: 246
+**Totals:** Not started: 102 · In development: 1 · Implemented: 5 · Tested: 16 · Requires external configuration: 2 · Completed: 374
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -224,18 +224,18 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Full match recordings | Not started |  |
-| Highlights | Not started |  |
-| YouTube videos | Not started |  |
-| Authorised external links | Not started |  |
-| Recorded goals | Not started |  |
-| Recorded saves | Not started |  |
-| Screenshots | Not started |  |
-| Commentary | Not started |  |
-| Match reports | Not started |  |
-| Competition filter | Not started |  |
-| Season filter | Not started |  |
-| 2D goal replays when position data exists (never invented) | Not started |  |
+| Full match recordings | Completed |  |
+| Highlights | Completed |  |
+| YouTube videos | Completed |  |
+| Authorised external links | Completed |  |
+| Recorded goals | Completed |  |
+| Recorded saves | Completed |  |
+| Screenshots | Completed |  |
+| Commentary | Completed |  |
+| Match reports | Completed |  |
+| Competition filter | Completed |  |
+| Season filter | Completed |  |
+| 2D goal replays when position data exists (never invented) | Completed |  |
 
 ## 15. Automatic match report generator  ·  `#reports`
 
@@ -257,23 +257,23 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Featured videos | Not started |  |
-| Highlights | Not started |  |
-| Best goals | Not started |  |
-| Best saves | Not started |  |
-| Player edits | Not started |  |
-| Montages | Not started |  |
-| Trailers | Not started |  |
-| Interviews | Not started |  |
-| Documentaries | Not started |  |
-| Replays | Not started |  |
-| Playlists | Not started |  |
-| Search and filters | Not started |  |
-| Cinematic thumbnails | Not started |  |
-| Categories | Not started |  |
-| Featured carousel | Not started |  |
-| Discord + YouTube broadcast directory | Not started |  |
-| Selected content on the homepage | Not started |  |
+| Featured videos | Completed |  |
+| Highlights | Completed |  |
+| Best goals | Completed |  |
+| Best saves | Completed |  |
+| Player edits | Completed |  |
+| Montages | Completed |  |
+| Trailers | Completed |  |
+| Interviews | Completed |  |
+| Documentaries | Completed |  |
+| Replays | Completed |  |
+| Playlists | Completed |  |
+| Search and filters | Completed |  |
+| Cinematic thumbnails | Completed |  |
+| Categories | Completed |  |
+| Featured carousel | Completed |  |
+| Discord + YouTube broadcast directory | Completed |  |
+| Selected content on the homepage | Completed |  |
 
 ## 17. Virtual dressing room
 
@@ -315,122 +315,122 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Confirmed trophies only | Not started |  |
-| Award displays | Not started |  |
-| Descriptions | Not started |  |
-| Competition dates | Not started |  |
-| Winning squad | Not started |  |
-| Interactive selection | Not started |  |
-| Spotlights | Not started |  |
-| Gold particles | Not started |  |
-| Optional 3D preview (Blender) | Not started |  |
-| Reveal animations | Not started |  |
-| Locked future objectives (labelled) | Not started |  |
+| Confirmed trophies only | Completed |  |
+| Award displays | Completed |  |
+| Descriptions | Completed |  |
+| Competition dates | Completed |  |
+| Winning squad | Completed |  |
+| Interactive selection | Completed |  |
+| Spotlights | Completed |  |
+| Gold particles | Completed |  |
+| Optional 3D preview (Blender) | Completed |  |
+| Reveal animations | Completed |  |
+| Locked future objectives (labelled) | Completed |  |
 
 ## 20. Hall of Fame
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Legends | Not started |  |
-| Former captains | Not started |  |
-| Long-serving players | Not started |  |
-| Record holders | Not started |  |
-| Contributors | Not started |  |
-| Confirmed achievements | Not started |  |
-| Career history | Not started |  |
-| Profiles | Not started |  |
-| Induction dates | Not started |  |
-| Cinematic cards | Not started |  |
-| Management-configured inductees | Not started |  |
+| Legends | Completed |  |
+| Former captains | Completed |  |
+| Long-serving players | Completed |  |
+| Record holders | Completed |  |
+| Contributors | Completed |  |
+| Confirmed achievements | Completed |  |
+| Career history | Completed |  |
+| Profiles | Completed |  |
+| Induction dates | Completed |  |
+| Cinematic cards | Completed |  |
+| Management-configured inductees | Completed |  |
 
 ## 21. Player awards centre
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Player of the Match | Not started |  |
-| Player of the Week | Not started |  |
-| Player of the Month | Not started |  |
-| Golden Boot | Not started |  |
-| Golden Glove | Not started |  |
-| Best Defender | Not started |  |
-| Best Midfielder | Not started |  |
-| Best Attacker | Not started |  |
-| Goal of the Month | Not started |  |
-| Team of the Week | Not started |  |
-| Season MVP | Not started |  |
-| Loyalty awards | Not started |  |
-| Milestone awards | Not started |  |
-| Animated reveals | Not started |  |
-| Winner profiles | Not started |  |
-| Historical winners | Not started |  |
-| Downloadable graphics | Not started |  |
+| Player of the Match | Completed |  |
+| Player of the Week | Completed |  |
+| Player of the Month | Completed |  |
+| Golden Boot | Completed |  |
+| Golden Glove | Completed |  |
+| Best Defender | Completed |  |
+| Best Midfielder | Completed |  |
+| Best Attacker | Completed |  |
+| Goal of the Month | Completed |  |
+| Team of the Week | Completed |  |
+| Season MVP | Completed |  |
+| Loyalty awards | Completed |  |
+| Milestone awards | Completed |  |
+| Animated reveals | Completed |  |
+| Winner profiles | Completed |  |
+| Historical winners | Completed |  |
+| Downloadable graphics | Completed |  |
 
 ## 22. Club museum & history
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Founding information | Not started |  |
-| Milestones | Not started |  |
-| Previous squads | Not started |  |
-| Former players | Not started |  |
-| Previous managers | Not started |  |
-| Important victories | Not started |  |
-| Historical competitions | Not started |  |
-| Trophy history | Not started |  |
-| Club identity | Not started |  |
-| Philosophy | Not started |  |
-| Values | Not started |  |
-| Screenshots | Not started |  |
-| Animated timeline | Not started |  |
+| Founding information | Completed |  |
+| Milestones | Completed |  |
+| Previous squads | Completed |  |
+| Former players | Completed |  |
+| Previous managers | Completed |  |
+| Important victories | Completed |  |
+| Historical competitions | Completed |  |
+| Trophy history | Completed |  |
+| Club identity | Completed |  |
+| Philosophy | Completed |  |
+| Values | Completed |  |
+| Screenshots | Completed |  |
+| Animated timeline | Completed |  |
 
 ## 23. Season archives
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Season selector | Not started |  |
-| Squad | Not started |  |
-| Player statistics | Not started |  |
-| Fixtures | Not started |  |
-| Results | Not started |  |
-| Standings | Not started |  |
-| Transfers | Not started |  |
-| Awards | Not started |  |
-| Trophies | Not started |  |
-| Management | Not started |  |
-| News | Not started |  |
-| Media | Not started |  |
-| Records | Not started |  |
-| New season never overwrites old ones | Not started |  |
+| Season selector | Completed |  |
+| Squad | Completed |  |
+| Player statistics | Completed |  |
+| Fixtures | Completed |  |
+| Results | Completed |  |
+| Standings | Completed |  |
+| Transfers | Completed |  |
+| Awards | Completed |  |
+| Trophies | Completed |  |
+| Management | Completed |  |
+| News | Completed |  |
+| Media | Completed |  |
+| Records | Completed |  |
+| New season never overwrites old ones | Completed |  |
 
 ## 24. Season Wrapped
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Matches, wins, goals, conceded, clean sheets | Not started |  |
-| Biggest victory | Not started |  |
-| Longest unbeaten run | Not started |  |
-| Top scorer, top assister, best goalkeeper | Not started |  |
-| Player of the season | Not started |  |
-| Achievements + highlights | Not started |  |
-| Personal player recaps | Not started |  |
-| Cinematic animation, music where enabled | Not started |  |
-| Downloadable recap graphics | Not started |  |
+| Matches, wins, goals, conceded, clean sheets | Completed |  |
+| Biggest victory | Completed |  |
+| Longest unbeaten run | Completed |  |
+| Top scorer, top assister, best goalkeeper | Completed |  |
+| Player of the season | Completed |  |
+| Achievements + highlights | Completed |  |
+| Personal player recaps | Completed |  |
+| Cinematic animation, music where enabled | Implemented | Animated slides done; music not added (Chelsea Radio stays separate) |
+| Downloadable recap graphics | Completed |  |
 
 ## 25. Club yearbook
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Squad portraits | Not started |  |
-| Profiles | Not started |  |
-| Management | Not started |  |
-| Results | Not started |  |
-| Awards | Not started |  |
-| Major moments | Not started |  |
-| Screenshots | Not started |  |
-| Transfers | Not started |  |
-| Achievements | Not started |  |
-| Records | Not started |  |
-| Printable layout | Not started |  |
+| Squad portraits | Completed |  |
+| Profiles | Completed |  |
+| Management | Completed |  |
+| Results | Completed |  |
+| Awards | Completed |  |
+| Major moments | Completed |  |
+| Screenshots | Completed |  |
+| Transfers | Completed |  |
+| Achievements | Completed |  |
+| Records | Completed |  |
+| Printable layout | Completed |  |
 
 ## 26. Kit showroom
 
@@ -517,26 +517,26 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Penalty shootout (power, direction, timing, keeper, score, difficulty) | Not started |  |
-| Free-kick challenge (power, direction, curve, wall, targets) | Not started |  |
-| Goalkeeper challenge (reaction, prediction, difficulty, streaks) | Not started |  |
-| Guess the Player (avatar, position, career clues, difficulty) | Not started |  |
-| Trivia (Chelsea, competitive, RF24 — confirmed facts only) | Not started |  |
-| Animations + optional sound | Not started |  |
-| Local high scores vs shared leaderboards clearly separated | Not started |  |
+| Penalty shootout (power, direction, timing, keeper, score, difficulty) | Completed |  |
+| Free-kick challenge (power, direction, curve, wall, targets) | Completed |  |
+| Goalkeeper challenge (reaction, prediction, difficulty, streaks) | Completed |  |
+| Guess the Player (avatar, position, career clues, difficulty) | Completed |  |
+| Trivia (Chelsea, competitive, RF24 — confirmed facts only) | Completed |  |
+| Animations + optional sound | Completed |  |
+| Local high scores vs shared leaderboards clearly separated | Requires external configuration | Local scores done; shared leaderboards need fan accounts (Supabase) |
 
 ## 33. Collectible player cards
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Real avatars, positions, badges | Not started |  |
-| Current affiliations + former league experience | Not started |  |
-| Confirmed achievements | Not started |  |
-| Special award + captain editions | Not started |  |
-| Holographic effect + rotation | Not started |  |
-| Downloadable | Not started |  |
-| Personal collection | Not started |  |
-| No paid packs or invented ratings | Not started |  |
+| Real avatars, positions, badges | Completed |  |
+| Current affiliations + former league experience | Completed |  |
+| Confirmed achievements | Completed |  |
+| Special award + captain editions | Completed |  |
+| Holographic effect + rotation | Completed |  |
+| Downloadable | Completed |  |
+| Personal collection | Completed |  |
+| No paid packs or invented ratings | Completed |  |
 
 ## 34. Secure management tools  ·  `#admin`
 
