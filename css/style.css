@@ -1632,3 +1632,44 @@ html.ovl,html.ovl body{background:transparent!important;overflow:hidden}html.ovl
 .ccard{justify-content:flex-start;padding:0;gap:0}.ccard .cph{position:relative;inset:auto;flex:1 1 auto;min-height:0;width:100%}
 .ccard small,.ccard b,.ccard em{width:100%;padding:0 6px;background:#060a18}.ccard small{padding-top:6px}.ccard em:last-of-type{padding-bottom:7px}
 .ccard.locked,.ccard.back{justify-content:center}.cfb{justify-content:center;padding:10px;gap:6px}.cfb small,.cfb em{background:none}
+/* ===== dressing room ===== */
+.drtop{margin-bottom:10px}.drlist{columns:3 220px;list-style:none;padding:0}.drlist li{margin:4px 0}
+.droom{--pan:0;position:relative;overflow-x:auto;overflow-y:hidden;padding:60px 30px 90px;background:linear-gradient(180deg,#0c1430 0%,#13204a 55%,#2a2016 55.2%,#1b140c 100%);border:1px solid rgba(var(--gold-rgb),.3);scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.droom.hasbg{background:url(../assets/blender/dressing-room.webp) calc(var(--pan) * 100%) 50%/cover no-repeat,#0c1430}
+.drlights{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 260px,rgba(255,240,200,.07) 300px,transparent 340px);animation:drl 9s ease-in-out infinite alternate}
+@keyframes drl{to{background-position:120px 0}}html[data-fx=off] .drlights{animation:none}
+.drrow{position:relative;display:flex;gap:16px;width:max-content;transform:translateX(calc(var(--pan) * -20px))}
+.locker{position:relative;width:170px;height:330px;flex:none;scroll-snap-align:center;background:linear-gradient(180deg,#0a1840,#061030);border:3px solid #2a3c74;border-top:26px solid #1c2c5c;color:var(--ink);font:inherit;cursor:pointer;padding:0;perspective:700px;box-shadow:inset 0 0 30px rgba(0,0,0,.7),0 14px 30px rgba(0,0,0,.5)}
+.lname{position:absolute;top:-24px;left:0;right:0;font:800 15px "Saira Condensed",Impact,sans-serif;color:var(--gold2);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.lin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:8px 6px;gap:4px}.lav{width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:#000;display:grid;place-items:center;font:800 24px "Saira Condensed",Impact,sans-serif}.lav img{width:100%;height:100%;object-fit:cover}
+.kitimg{width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}.kitph{display:block;background:radial-gradient(circle,#0b2a7a 40%,transparent 41%)}
+.lpos{font:800 11px Barlow,sans-serif;letter-spacing:.14em;text-transform:uppercase;background:var(--gold);color:#071437;padding:1px 8px}.lbad{display:flex;gap:4px}.lbad .bdg{width:22px;height:22px}
+.ldoor{position:absolute;inset:0;background:linear-gradient(90deg,#1b2d63,#24397a 50%,#1b2d63);border-left:2px solid #34498c;transform-origin:left center;transition:transform .55s cubic-bezier(.4,.1,.3,1);opacity:.97;pointer-events:none}
+.ldoor i{position:absolute;right:12px;top:48%;width:6px;height:40px;background:var(--gold);border-radius:3px}.ldoor::before{content:"";position:absolute;left:20%;right:20%;top:14px;height:40px;background:repeating-linear-gradient(0deg,#0d1a40 0 3px,transparent 3px 8px)}
+.locker:hover .ldoor,.locker:focus-visible .ldoor{transform:rotateY(-72deg)}.locker.opening .ldoor{transform:rotateY(-105deg)}.locker.opening{animation:lop .65s ease}@keyframes lop{60%{transform:scale(1.04)}}
+html[data-fx=off] .ldoor{display:none}
+.drbench{position:absolute;left:0;right:0;bottom:30px;height:22px;background:linear-gradient(180deg,#6b4a26,#3d2812);box-shadow:0 10px 20px rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:reduce){.ldoor{transition:none}.drlights{animation:none}}
+/* ===== Part 36 atmosphere (all optional) ===== */
+.hx{position:absolute;inset:0;pointer-events:none;z-index:1}.hcrowd,.hboards,.hflag{display:none}
+html[data-crowd=on] .hcrowd{display:block;position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;fill:#02040a;opacity:.85;animation:crowd 1.6s ease-in-out infinite alternate}
+@keyframes crowd{to{transform:translateY(2px) scaleY(1.03)}}
+html[data-boards=on] .hboards{display:block;position:absolute;left:0;right:0;bottom:0;height:26px;background:#050a18;border-top:2px solid rgba(var(--gold-rgb),.5);overflow:hidden}
+html[data-crowd=on][data-boards=on] .hcrowd{bottom:26px}.hboards div{white-space:nowrap;animation:boards 28s linear infinite}.hboards b{font:800 15px/24px "Saira Condensed",Impact,sans-serif;letter-spacing:.3em;color:var(--gold2);text-shadow:0 0 8px rgba(var(--gold-rgb),.7)}
+@keyframes boards{to{transform:translateX(-50%)}}.hboards span{display:inline-block}
+html[data-flags=on] .hflag{display:block;position:absolute;top:18px;width:70px;fill:#034694;stroke:var(--gold);stroke-width:1.5;animation:flag 1.4s ease-in-out infinite alternate;transform-origin:left center}.hflag.l{left:18%}.hflag.r{right:18%;fill:#fff}
+@keyframes flag{to{transform:skewY(5deg) scaleX(.94)}}
+html[data-fog=on] body::after{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:2;background:radial-gradient(40% 30% at 30% 70%,rgba(200,210,230,.07),transparent),radial-gradient(35% 25% at 70% 40%,rgba(200,210,230,.06),transparent);animation:fogd 30s ease-in-out infinite alternate}
+@keyframes fogd{to{transform:translate(6%,-4%)}}
+html[data-time=day] .hero{filter:brightness(1.18) saturate(1.05)}html[data-time=day] .turf{filter:brightness(1.3)}html[data-time=night] .hero{filter:brightness(.82) saturate(1.1)}
+html[data-time=night] .hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 33% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 58% 16%,#fff,transparent),radial-gradient(1px 1px at 81% 12%,#fff,transparent),radial-gradient(1px 1px at 91% 30%,#fff,transparent);opacity:.6}
+html[data-pitchdraw=on][data-fx=full] .pitch .mk{animation:pdraw 1.4s ease both}@keyframes pdraw{from{clip-path:inset(0 100% 0 0);opacity:.2}}
+.tunnel{position:fixed;inset:0;z-index:300;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,rgba(0,0,0,0) 0,#000 70%);animation:tun 1.1s ease forwards}
+.trings{position:absolute;inset:0;display:grid;place-items:center}.trings i{position:absolute;width:30vmin;height:22vmin;border:3px solid rgba(var(--gold-rgb),.6);border-radius:40% 40% 6px 6px;animation:tring 1s ease-in both}
+@keyframes tring{from{transform:scale(.2);opacity:0}50%{opacity:1}to{transform:scale(4);opacity:0}}@keyframes tun{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.tunnel b{font:900 clamp(40px,8vw,90px) "Saira Condensed",Impact,sans-serif;letter-spacing:.3em;color:var(--gold2);animation:fade .4s .2s both}
+.victory{position:fixed;inset:0;z-index:250;pointer-events:none}.victory canvas{position:absolute;inset:0}.vbanner{position:absolute;left:50%;top:38%;transform:translateX(-50%);text-align:center;background:rgba(5,8,20,.85);border:2px solid var(--gold);padding:14px 30px;animation:opin2 .6s cubic-bezier(.2,.9,.3,1.2),fade .6s 3.3s reverse forwards}
+.vbanner small{color:var(--gold);letter-spacing:.5em;font:800 14px Barlow,sans-serif}.vbanner b{display:block;font:900 40px "Saira Condensed",Impact,sans-serif}@keyframes opin2{from{opacity:0;transform:translateX(-50%) scale(.7)}}
+@media (prefers-reduced-motion:reduce){.hcrowd,.hboards div,.hflag,body::after,.tunnel,.trings i{animation:none!important}}
+html[data-fx=off] .tunnel,html[data-fx=off] .hboards div,html[data-fx=off] .hflag,html[data-fx=off] .hcrowd{animation:none}
+html[data-flags=on] .hflag.r{fill:#fff}

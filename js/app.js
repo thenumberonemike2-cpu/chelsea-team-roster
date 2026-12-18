@@ -87,7 +87,7 @@ const THEMES = {
   night: { name: "Stadium night", v: { "--bg": "#03100a", "--c1": "#071a10", "--c2": "#0b2417", "--line": "#173a27", "--panel": "#081c12", "--deep": "#04130c", "--gold": "#d6e86a", "--gold2": "#eef7b5", "--gold-rgb": "214,232,106", "--mut": "#9fb3a6" } },
   day: { name: "Stadium day", v: { "--bg": "#1c2a23", "--c1": "#24362d", "--c2": "#2c4236", "--line": "#41604f", "--panel": "#233429", "--deep": "#1a271f", "--gold": "#ffd166", "--gold2": "#ffe7a8", "--gold-rgb": "255,209,102", "--mut": "#c4d1c8" } }
 };
-const GFX_KEY = "cfc:gfx", GFX0 = { theme: "gold", accent: "", quality: "", particles: 22, lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false };
+const GFX_KEY = "cfc:gfx", GFX0 = { theme: "gold", accent: "", quality: "", particles: 22, lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false, time: "off", fog: false, crowd: false, boards: false, flags: false, tunnel: false, pitchdraw: false, victory: false, shared: false };
 const getGfx = () => { try { return { ...GFX0, ...JSON.parse(localStorage.getItem(GFX_KEY) || "{}") }; } catch (e) { return { ...GFX0 }; } };
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
 const lum = ([r, g, b]) => { const f = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
@@ -98,7 +98,9 @@ function applyGfx(g = getGfx()) {
   const ac = hexRgb(g.accent); if (ac) { const bg = hexRgb(getComputedStyle(r).getPropertyValue("--bg").trim()) || [7, 8, 10]; let c = ac;
     while (contrast(c, bg) < 4.5 && c.some(v => v < 255)) c = c.map(v => Math.min(255, Math.round(v + (255 - v) * .15))); // lighten until readable
     r.style.setProperty("--gold", `rgb(${c})`); r.style.setProperty("--gold2", `rgb(${c.map(v => Math.min(255, v + 50))})`); r.style.setProperty("--gold-rgb", c.join(",")); }
-  Object.assign(r.dataset, { lights: g.lights ? "on" : "off", bg: g.bg ? "on" : "off", tilt: g.tilt ? "on" : "off", parallax: g.parallax ? "on" : "off", blur: g.blur ? "on" : "off", trans: g.trans, weather: g.weather, theme: g.theme });
+  Object.assign(r.dataset, { lights: g.lights ? "on" : "off", bg: g.bg ? "on" : "off", tilt: g.tilt ? "on" : "off", parallax: g.parallax ? "on" : "off", blur: g.blur ? "on" : "off", trans: g.trans, weather: g.weather, theme: g.theme,
+    time: g.time === "auto" ? (() => { const h = new Date().getHours(); return h >= 7 && h < 19 ? "day" : "night"; })() : g.time, fog: g.fog ? "on" : "off", crowd: g.crowd ? "on" : "off", boards: g.boards ? "on" : "off",
+    flags: g.flags ? "on" : "off", tunnel: g.tunnel ? "on" : "off", pitchdraw: g.pitchdraw ? "on" : "off" });
 }
 applyGfx();
 const fxFull = () => document.documentElement.dataset.fx === "full";
@@ -310,7 +312,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const HUBS = { club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
+const HUBS = { club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
 const HUB_OF = Object.fromEntries(Object.entries(HUBS).flatMap(([f, rs]) => rs.map(r => [r, f])));
 const ROUTES = [...Object.keys(HUB_OF), "home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
@@ -320,7 +322,7 @@ function useRoute() {
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Squad", [["lineup", "Official Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["tactics", "Tactical lab"], ["chemistry", "Chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"]]], ["matches", "Matches", [["live", "Match centre"], ["calendar", "Calendar"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["competitions", "Competitions"], ["conflicts", "Schedule conflicts"], ["scouting", "Scouting centre"], ["watch", "Watch live"], ["broadcast-studio", "Broadcast studio"], ["matchpass", "Matchday pass"], ["programme", "Match programme"], ["replays", "Replay centre"], ["reports", "Match reports"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["tv", "Chelsea TV"], ["awards", "Awards"], ["hall-of-fame", "Hall of Fame"], ["trophies", "Trophy cabinet"], ["history", "Club museum"], ["seasons", "Season archives"], ["wrapped", "Season Wrapped"], ["yearbook", "Yearbook"], ["cards", "Collectible cards"], ["games", "Minigames"], ["social", "Social hub"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Squad", [["lineup", "Official Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["tactics", "Tactical lab"], ["chemistry", "Chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"]]], ["matches", "Matches", [["live", "Match centre"], ["calendar", "Calendar"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["competitions", "Competitions"], ["conflicts", "Schedule conflicts"], ["scouting", "Scouting centre"], ["watch", "Watch live"], ["broadcast-studio", "Broadcast studio"], ["matchpass", "Matchday pass"], ["programme", "Match programme"], ["replays", "Replay centre"], ["reports", "Match reports"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["tv", "Chelsea TV"], ["awards", "Awards"], ["hall-of-fame", "Hall of Fame"], ["trophies", "Trophy cabinet"], ["history", "Club museum"], ["seasons", "Season archives"], ["wrapped", "Season Wrapped"], ["yearbook", "Yearbook"], ["cards", "Collectible cards"], ["games", "Minigames"], ["dressing-room", "Dressing room"], ["social", "Social hub"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
 const topOf = r => /^ff(-|$)/.test(r) ? "ff" : /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -348,12 +350,35 @@ function Atmo() {
   return html`<div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div></div>
     ${dots.map((s, i) => html`<i key=${i} style=${s}></i>`)}</div>`;
 }
+const CROWD = (() => { let d = "M0 60"; for (let x = 0; x <= 1200; x += 14) { const h = 22 + ((x * 7919) % 17); d += ` L${x} ${60 - h + 6} Q${x + 7} ${60 - h - 6} ${x + 14} ${60 - h + 6}`; } return d + " L1200 60 Z"; })();
+function HeroExtras() { // all optional (✦ → Atmosphere); hidden by CSS unless switched on
+  return html`<div class="hx" aria-hidden="true"><svg class="hcrowd" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d=${CROWD}/></svg>
+    <div class="hboards"><div><span>${[0, 1].map(k => html`<b key=${k}>${TEAM.name.toUpperCase()} · ${(TEAM.season || "").toUpperCase()} · JOIN THE CLUB · ${TEAM.name.toUpperCase()} · OFFICIAL SQUAD · </b>`)}</span></div></div>
+    <svg class="hflag l" viewBox="0 0 60 40"><path d="M2 2 Q20 8 30 4 T58 6 L58 34 Q40 30 30 36 T2 32 Z"/></svg><svg class="hflag r" viewBox="0 0 60 40"><path d="M2 2 Q20 8 30 4 T58 6 L58 34 Q40 30 30 36 T2 32 Z"/></svg></div>`;
+}
+const TUNNEL_R = new Set(["live", "watch", "fixtures", "results", "table", "matchpass", "programme", "replays", "broadcast-studio", "calendar", "competitions", "scouting"]);
+function Tunnel({ route }) { // optional walk-out tunnel when entering match pages
+  const [on, setOn] = useState(false), first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } if (!TUNNEL_R.has(route) || !fxOn() || document.documentElement.dataset.tunnel !== "on") return;
+    setOn(true); sfx("tunnel"); const t = setTimeout(() => setOn(false), 1100); return () => clearTimeout(t); }, [route]);
+  return on ? html`<div class="tunnel" aria-hidden="true"><div class="trings">${[0, 1, 2, 3, 4, 5].map(i => html`<i key=${i} style=${{ animationDelay: i * .09 + "s" }}></i>`)}</div><b>MATCHDAY</b></div>` : null;
+}
+function Victory() { // celebrates only a real, recorded win from the last 48 hours, once per session
+  const [r, setR] = useState(null), ref = useRef();
+  useEffect(() => { if (!getGfx().victory || !fxOn()) return; const last = sortedResults()[0], d = last && toDate(last.date);
+    if (!last || !(last.for > last.against) || !d || Date.now() - d > 48 * 3600e3 || d - Date.now() > 24 * 3600e3) return; const k = "cfc:vic:" + last.date; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {} setR(last); }, []);
+  useEffect(() => { if (!r || !ref.current) return; const cv = ref.current, ctx = cv.getContext("2d"), W = cv.width = innerWidth, H = cv.height = innerHeight, cols = ["#d6b25e", "#f3e3a8", "#034694", "#ffffff"];
+    const ps = Array.from({ length: 160 }, () => ({ x: W / 2 + (Math.random() - .5) * 200, y: H * .55, vx: (Math.random() - .5) * 14, vy: -8 - Math.random() * 12, s: 4 + Math.random() * 5, c: cols[Math.random() * 4 | 0], a: Math.random() * 6 }));
+    let raf, t0 = performance.now(); const f = t => { ctx.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += .2; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+      if (t - t0 < 3800) raf = requestAnimationFrame(f); else setR(null); }; raf = requestAnimationFrame(f); sfx("success"); return () => cancelAnimationFrame(raf); }, [r]);
+  return r ? html`<div class="victory" aria-live="polite"><canvas ref=${ref}></canvas><div class="vbanner"><small>VICTORY</small><b>${TEAM.name} ${r.for}–${r.against} ${clubName(r.opponent)}</b></div></div>` : null;
+}
 function Hero({ sm, kick, title, children, art }) {
   return html`<section class=${"hero" + (sm ? " sm" : "")}>
     <div class="beam l"></div><div class="beam r"></div><div class="beam b"></div>
     <div class="lamps l">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .7 + "s" }}></i>`)}</div>
     <div class="lamps r">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .5 + "s" }}></i>`)}</div>
-    <div class="turf"></div>${art}
+    <div class="turf"></div>${art}<${HeroExtras}/>
     <div class="wrap"><div class="kick">${kick}</div><h1 class="split" aria-label=${title}>${splitTitle(title)}</h1>${children}</div></section>`;
 }
 const Band = ({ first, children }) => html`<section class=${"band rv" + (first ? " first" : "")}><div class="wrap">${children}</div></section>`;
@@ -1419,7 +1444,7 @@ function Intro({ done }) {
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
 /* Ctrl+K quick search + back to top */
-const PAGES = [["games", "Minigames"], ["cards", "Collectible cards"], ["yearbook", "Yearbook"], ["wrapped", "Season Wrapped"], ["seasons", "Season archives"], ["history", "Club museum & history"], ["trophies", "Trophy cabinet"], ["hall-of-fame", "Hall of Fame"], ["awards", "Awards centre"], ["tv", "Chelsea TV"], ["social", "Social hub"], ["calendar", "Match calendar"], ["conflicts", "Schedule conflicts"], ["scouting", "Scouting centre"], ["competitions", "Competitions"], ["broadcast-studio", "Broadcast studio"], ["matchpass", "Matchday pass"], ["programme", "Match programme"], ["replays", "Replay centre"], ["reports", "Match reports"], ["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["chemistry", "Squad chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
+const PAGES = [["dressing-room", "Virtual dressing room"], ["games", "Minigames"], ["cards", "Collectible cards"], ["yearbook", "Yearbook"], ["wrapped", "Season Wrapped"], ["seasons", "Season archives"], ["history", "Club museum & history"], ["trophies", "Trophy cabinet"], ["hall-of-fame", "Hall of Fame"], ["awards", "Awards centre"], ["tv", "Chelsea TV"], ["social", "Social hub"], ["calendar", "Match calendar"], ["conflicts", "Schedule conflicts"], ["scouting", "Scouting centre"], ["competitions", "Competitions"], ["broadcast-studio", "Broadcast studio"], ["matchpass", "Matchday pass"], ["programme", "Match programme"], ["replays", "Replay centre"], ["reports", "Match reports"], ["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["chemistry", "Squad chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
 function CmdK() {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0), inp = useRef(), ret = useRef(null);
   useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(o => { if (!o) ret.current = document.activeElement; return !o; }); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ret.current = document.activeElement; setOpen(true); } };
@@ -1455,7 +1480,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181247";
+const HUB_V = "202612181252";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1659,6 +1684,10 @@ function FxPanel({ fx, setFx }) {
         <label class="fxr"><span>Weather</span><select value=${g.weather} onChange=${e => up({ weather: e.target.value })}><option value="off">Off</option><option value="rain">Rain</option><option value="snow">Snow</option></select></label>
         ${tg("lights", "Stadium lighting", "Spotlights and beams")}${tg("bg", "Background animation", "Moving fog and lights")}${tg("tilt", "Card tilt", "3D tilt on hover")}${tg("parallax", "Parallax", "Depth while scrolling")}
         ${tg("blur", "Motion blur", "Blur between pages")}${tg("intro", "Cinematic introduction", "The intro on your first visit each session")}</details>
+      <details class="fxd"><summary>Atmosphere</summary>
+        <label class="fxr"><span>Day / night</span><select value=${g.time} onChange=${e => up({ time: e.target.value })}><option value="off">Off</option><option value="auto">Match my local time</option><option value="day">Day</option><option value="night">Night</option></select></label>
+        ${tg("fog", "Stadium fog", "Drifting mist over the page")}${tg("crowd", "Crowd silhouettes", "Fans along the bottom of page headers")}${tg("boards", "LED boards", "Scrolling pitch-side boards (club messages only)")}${tg("flags", "Animated flags", "Waving club pennants")}
+        ${tg("tunnel", "Match tunnel", "Walk-out tunnel when opening match pages")}${tg("pitchdraw", "Animated pitch drawing", "Pitch lines draw themselves")}${tg("victory", "Victory atmosphere", "Celebration after a recorded win")}${tg("shared", "Shared-element transitions", "Smooth morph between pages (supported browsers)")}</details>
       <details class="fxd"><summary>Theme</summary>
         <div class="fxth">${Object.entries(THEMES).map(([k, t]) => html`<button key=${k} class=${"fxsw sw-" + k} aria-pressed=${g.theme === k} onClick=${() => up({ theme: k, accent: "" })}><i></i>${t.name}</button>`)}</div>
         <label class="fxr"><span>Custom accent colour</span><span class="fxac"><input type="color" value=${g.accent || "#d6b25e"} onInput=${e => up({ accent: e.target.value })} aria-label="Custom accent colour"/>${g.accent && html`<button class="linkish" onClick=${() => up({ accent: "" })}>Clear</button>`}</span></label>
@@ -1678,8 +1707,9 @@ function App() {
   useEffect(() => { const l = document.getElementById("loader"); if (l) setTimeout(() => l.classList.add("done"), intro ? 0 : 400); }, []);
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
+    if (getGfx().shared && document.startViewTransition) { document.startViewTransition(() => { ReactDOM.flushSync(() => setShown(route)); top(); }); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { games: "Minigames", cards: "Collectible cards", yearbook: "Yearbook", wrapped: "Season Wrapped", seasons: "Season archives", history: "Club museum", trophies: "Trophy cabinet", "hall-of-fame": "Hall of Fame", awards: "Awards", tv: "Chelsea TV", social: "Social hub", calendar: "Calendar", conflicts: "Schedule conflicts", scouting: "Scouting centre", competitions: "Competitions", "broadcast-studio": "Broadcast studio", commentator: "Commentator panel", overlay: "Overlay", matchpass: "Matchday pass", programme: "Match programme", replays: "Replay centre", reports: "Match reports", depth: "Depth chart", emergency: "Emergency lineup", chemistry: "Chemistry", network: "Club & league network", compare: "Compare players", analytics: "Analytics", fantasy: "Fantasy Chelsea", roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { "dressing-room": "Dressing room", games: "Minigames", cards: "Collectible cards", yearbook: "Yearbook", wrapped: "Season Wrapped", seasons: "Season archives", history: "Club museum", trophies: "Trophy cabinet", "hall-of-fame": "Hall of Fame", awards: "Awards", tv: "Chelsea TV", social: "Social hub", calendar: "Calendar", conflicts: "Schedule conflicts", scouting: "Scouting centre", competitions: "Competitions", "broadcast-studio": "Broadcast studio", commentator: "Commentator panel", overlay: "Overlay", matchpass: "Matchday pass", programme: "Match programme", replays: "Replay centre", reports: "Match reports", depth: "Depth chart", emergency: "Emergency lineup", chemistry: "Chemistry", network: "Club & league network", compare: "Compare players", analytics: "Analytics", fantasy: "Fantasy Chelsea", roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
   const P = { ...Object.fromEntries(Object.keys(HUB_OF).map(r => [r, HubLoader])), home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   useEffect(() => { document.documentElement.classList.toggle("ovl", shown === "overlay"); }, [shown]);
@@ -1688,7 +1718,7 @@ function App() {
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
-    <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>
+    <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/><${Tunnel} route=${route}/>${shown === "home" && html`<${Victory}/>`}
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
     <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;

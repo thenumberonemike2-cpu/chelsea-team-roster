@@ -100,7 +100,7 @@ async function awardCard(a) {
   await C.brandRow(ctx, W, H); return cv;
 }
 function Reveal({ a, close }) {
-  const [st, setSt] = useState(C.fxOn() ? 0 : 2); useEffect(() => { if (st >= 2) return; C.sfx("reveal"); const t = setTimeout(() => setSt(st + 1), st ? 1400 : 900); return () => clearTimeout(t); }, [st]);
+  const [st, setSt] = useState(C.fxOn() ? 0 : 2); useEffect(() => { if (st >= 2) return; C.sfx("award"); const t = setTimeout(() => setSt(st + 1), st ? 1400 : 900); return () => clearTimeout(t); }, [st]);
   const p = C.byName[a.winner];
   return html`<${C.Modal} onClose=${close} label=${AW[a.type] + " reveal"} cls="awmd" render=${cl => html`<div class=${"awrv s" + st}><button class="x" onClick=${cl} aria-label="Close">✕</button>
     <p class="ckick">${[a.period, a.season].filter(Boolean).join(" · ")}</p><h2>${AW[a.type]}</h2>
@@ -388,7 +388,7 @@ function Cards({ setJob }) {
   const set = useMemo(cardSet, []), [col, setCol] = useState(() => C.store.get("cfc:cards", { owned: {}, day: "" })), [pack, setPack] = useState(null), [view, setView] = useState(null), [flt, setFlt] = useState("all");
   const save = v => { setCol(v); C.store.set("cfc:cards", v); }, canOpen = col.day !== today();
   const draw = () => { const pool = set.flatMap(c => Array(RAR[c.r][1]).fill(c)); return Array.from({ length: Math.min(3, set.length) }, () => pool[Math.floor(Math.random() * pool.length)]); };
-  const open = () => { if (!canOpen || !set.length) return; const got = draw(), owned = { ...col.owned }; got.forEach(c => owned[c.id] = (owned[c.id] || 0) + 1); save({ owned, day: today() }); setPack({ got, shown: 0 }); C.sfx("reveal"); };
+  const open = () => { if (!canOpen || !set.length) return; const got = draw(), owned = { ...col.owned }; got.forEach(c => owned[c.id] = (owned[c.id] || 0) + 1); save({ owned, day: today() }); setPack({ got, shown: 0 }); C.sfx("award"); };
   const n = set.filter(c => col.owned[c.id]).length, list = set.filter(c => flt === "all" || c.r === flt);
   return html`<main class="page"><${Hero} sm kick="CLUB" title="COLLECTIBLE CARDS"><p>Collect a card for every Chelsea player. Open one free pack of 3 every day. Rarity comes only from real achievements: recorded goal contributions, awards, trophies and the Hall of Fame. Just for fun: nothing is bought or sold, and cards have no real-world value.</p><//>
     <${Band} first>${!set.length ? html`<${Empty} icon="users" title="No players yet">Cards appear once the squad is listed.<//>` : html`
@@ -397,7 +397,7 @@ function Cards({ setJob }) {
       <p class="muted small">${set.length} cards${set.some(c => c.ed) ? " including captain and award editions" : ""}. Odds per card: ${Object.entries(RAR).filter(([k]) => set.some(c => c.r === k)).map(([k, v]) => { const tot = set.reduce((a, c) => a + RAR[c.r][1], 0), w = set.filter(c => c.r === k).length * v[1]; return `${v[0]} ${Math.round(w / tot * 100)}%`; }).join(" · ")}. Your collection is saved in this browser only.</p>
       <div class="cgrid">${list.map(c => html`<${Card} key=${c.id} c=${c} have=${col.owned[c.id] || 0} onClick=${() => setView(c)}/>`)}</div>`}<//>
     ${pack && html`<${C.Modal} onClose=${() => setPack(null)} label="Pack opening" render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><h2>Today's pack</h2>
-      <div class="cpk">${pack.got.map((c, k) => k < pack.shown ? html`<div key=${k} class="cflip"><${Card} c=${c} have=${1} onClick=${() => {}}/></div>` : html`<button key=${k} class="ccard back" aria-label="Reveal card" onClick=${() => { C.sfx("reveal"); setPack({ ...pack, shown: Math.max(pack.shown, k + 1) }); }}><span>CFC</span></button>`)}</div>
+      <div class="cpk">${pack.got.map((c, k) => k < pack.shown ? html`<div key=${k} class="cflip"><${Card} c=${c} have=${1} onClick=${() => {}}/></div>` : html`<button key=${k} class="ccard back" aria-label="Reveal card" onClick=${() => { C.sfx("award"); setPack({ ...pack, shown: Math.max(pack.shown, k + 1) }); }}><span>CFC</span></button>`)}</div>
       ${pack.shown >= pack.got.length ? html`<button class="btn sm o" onClick=${cl}>Add to album</button>` : html`<p class="muted small">Tap each card to reveal it.</p>`}</div>`}/>`}
     ${view && html`<${C.Modal} onClose=${() => setView(null)} label=${view.p.name + " card"} render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><${Flip} c=${view} have=${col.owned[view.id]}/>
       <div class="btns"><a class="btn sm o" href=${"#" + C.slug(view.p.name)}>Player profile</a><button class="btn sm mag" onClick=${() => setJob({ title: "Collectible card", file: `chelsea-card-${C.slug(view.p.name)}.png`, make: () => cardPng(view) })}>Download card</button></div></div>`}/>`}</main>`;
@@ -507,6 +507,45 @@ function Games() {
       <div class="games"><${Penalties}/><${FreeKick}/><${Keeper}/><${Guess}/><${Quiz}/></div><//></main>`;
 }
 PAGES.games = Games;
+
+/* ================= Kit renderer: jersey modelled + rendered in Blender (shade + trim mask), tinted here ================= */
+const KIT_IMG = side => ({ shade: `assets/blender/jersey-${side}-shade.webp`, mask: `assets/blender/jersey-${side}-mask.webp` });
+const DEFKIT = { colors: ["#034694", "#d6b25e"] }; // club colours (not a product)
+const kitCache = {};
+async function kitCanvas({ colors = DEFKIT.colors, side = "front", name = "", number = "", size = 320 }) {
+  const key = [colors.join(), side, name, number, size].join("|"); if (kitCache[key]) return kitCache[key];
+  const I = KIT_IMG(side), [sh, mk] = await Promise.all([C.loadImg(I.shade), C.loadImg(I.mask)]); if (!sh) return null;
+  const cv = document.createElement("canvas"); cv.width = cv.height = size; const ctx = cv.getContext("2d");
+  const paint = (col, img) => { const t = document.createElement("canvas"); t.width = t.height = size; const x = t.getContext("2d"); x.fillStyle = col; x.fillRect(0, 0, size, size);
+    x.globalCompositeOperation = "multiply"; x.drawImage(sh, 0, 0, size, size); x.globalCompositeOperation = "destination-in"; x.drawImage(img, 0, 0, size, size); return t; };
+  ctx.drawImage(paint(colors[0] || DEFKIT.colors[0], sh), 0, 0);
+  if (mk) { const m = document.createElement("canvas"); m.width = m.height = size; const mx = m.getContext("2d"); mx.drawImage(mk, 0, 0, size, size); // white = trim
+    const d = mx.getImageData(0, 0, size, size); for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i]; } mx.putImageData(d, 0, 0); ctx.drawImage(paint(colors[1] || DEFKIT.colors[1], m), 0, 0); }
+  if (side === "back" && (name || number !== "")) { ctx.fillStyle = colors[2] || "#ffffff"; ctx.textAlign = "center"; ctx.font = `900 ${size * .07}px "Saira Condensed", Impact, sans-serif`;
+    if (name) ctx.fillText(String(name).toUpperCase().slice(0, 14), size / 2, size * .36); if (number !== "") { ctx.font = `900 ${size * .26}px "Saira Condensed", Impact, sans-serif`; ctx.fillText(String(number), size / 2, size * .62); } }
+  return (kitCache[key] = cv);
+}
+function KitImg({ alt, ...o }) { const [u, setU] = useState(null); useEffect(() => { let on = true; kitCanvas(o).then(cv => on && cv && setU(cv.toDataURL())); return () => { on = false; }; }, [JSON.stringify(o)]);
+  return u ? html`<img class="kitimg" src=${u} alt=${alt || ""}/>` : html`<span class="kitimg kitph" aria-hidden="true"></span>`; }
+const curKit = () => (D.KITS || []).find(k => k.current && (k.colors || []).length) || DEFKIT;
+
+/* ================= 17. Virtual dressing room ================= */
+function DressingRoom({ open }) {
+  const ppl = C.PLAYERS, [opening, setOpening] = useState(null), [list, setList] = useState(false), kit = curKit(), scroller = useRef(null);
+  const pick = p => { if (!C.fxOn()) return open(p); setOpening(p.name); C.sfx("click"); setTimeout(() => { setOpening(null); open(p); }, 650); };
+  useEffect(() => { const el = scroller.current; if (!el || !C.fxOn()) return; const f = () => { const r = el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth); el.style.setProperty("--pan", r); }; el.addEventListener("scroll", f, { passive: true }); f(); return () => el.removeEventListener("scroll", f); }, []);
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="DRESSING ROOM"><p>Every player's locker, with their shirt, position and club badges. Open a locker to see the player's full profile.</p><//>
+    <${Band} first><div class="btns drtop"><button class="btn sm o" aria-pressed=${list} onClick=${() => setList(!list)}>${list ? "Show lockers" : "Quick list"}</button><a class="btn sm o" href="#roster">Full roster</a></div>
+    ${!ppl.length ? html`<${Empty} icon="users" title="No players yet">Lockers appear once the squad is listed.<//>` : list ? html`<ul class="drlist">${ppl.map(p => html`<li key=${p.name}><button class="btn sm o" onClick=${() => open(p)}>${p.number != null ? "#" + p.number + " " : ""}${p.name}</button> <small class="muted">${C.POS[p.pos] ? C.POS[p.pos].one : ""}</small></li>`)}</ul>` : html`
+      <div class="droom" ref=${scroller}><div class="drwall"></div><div class="drlights" aria-hidden="true"></div>
+        <div class="drrow">${ppl.map(p => html`<button key=${p.name} class=${"locker" + (opening === p.name ? " opening" : "")} onClick=${() => pick(p)} aria-label=${`Open ${p.name}'s locker`}>
+          <span class="lname">${p.name}</span><span class="lin"><span class="lav">${p.photo ? html`<img src=${p.photo} alt="" loading="lazy"/>` : p.name[0]}</span>
+            <${KitImg} colors=${kit.colors} side="back" name=${p.name} number=${p.number != null ? p.number : ""} size=${240} alt=${`${p.name} shirt`}/>
+            <span class="lpos">${p.pos !== "TBC" && C.POS[p.pos] ? C.POS[p.pos].one : "TBC"}</span><span class="lbad">${(p.clubs || []).slice(0, 3).map(k => html`<${C.Badge} key=${k} k=${k}/>`)}</span></span>
+          <span class="ldoor" aria-hidden="true"><i></i></span></button>`)}</div><div class="drbench" aria-hidden="true"></div></div>
+      <p class="muted small">Scroll sideways to walk along the lockers. Prefer a list? Use Quick list.</p>`}<//></main>`;
+}
+PAGES["dressing-room"] = DressingRoom;
 
 window.CFC_CLUB = { links };
 })();
