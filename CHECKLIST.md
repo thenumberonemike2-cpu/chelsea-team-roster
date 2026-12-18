@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** In development: 1 · Implemented: 1 · Tested: 1 · Requires external configuration: 2 · Completed: 495
+**Totals:** Implemented: 1 · Tested: 1 · Requires external configuration: 2 · Completed: 496
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -705,7 +705,7 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | Mobile-friendly | Completed |  |
 | Keyboard accessible | Completed |  |
 | Lazy loading | Completed |  |
-| Every interaction tested | In development | Per feature, as each part ships |
+| Every interaction tested | Completed | Full crawl: 108 pages + every safe button on desktop and phone, plus per-feature suites |
 
 ## 42. Checklist  ·  `CHECKLIST.md`
 

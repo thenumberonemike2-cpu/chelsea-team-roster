@@ -117,11 +117,3 @@ Each fan can only read and change their own profile, vote once per poll while it
 
 These rules were tested against a real Postgres engine with `npm run test:sql` in the bot folder
 (87 checks). They were not tested against a live Supabase project, because none is connected yet.
-
-## Fan accounts, votes, predictions and the management dashboard
-
-- **Fan accounts** use normal Supabase email sign-up. In Supabase → Authentication → Providers, keep **Email** enabled. If "Confirm email" is on, new fans get a confirmation email before they can sign in (the site tells them).
-- **Fan votes** (`#vote`): owners, managers and media open votes in `#manage` → Fan votes. One vote per account is enforced by the database (`cfc_votes` primary key + policy); results come only from `cfc_poll_results`.
-- **Predictions** (`#predict`): owners, managers and editors open matches in `#manage` → Predictions and enter the REAL result after the game. Points (exact 3 / result 1) are calculated by the database view `cfc_prediction_leaderboard`. Free to play: no money, no prizes.
-- **Fan profiles** (`#fan`): display name, favourite player/position, participation, achievements and a downloadable membership card. Emails are never shown publicly.
-- **Management dashboard** (`#manage`, club admins): every content section (plus *Roster & statistics*, *Staff*, *Recruitment*) can be saved as a draft, published, or scheduled; undo/redo and version history come from `cfc_content_history`; owners/managers can download a full backup, restore one (restored sections come back as drafts) and read the activity log. Each role only sees what the database lets it change.

@@ -125,3 +125,9 @@ These rules were tested against a real Postgres engine with `npm run test:sql` i
 - **Predictions** (`#predict`): owners, managers and editors open matches in `#manage` → Predictions and enter the REAL result after the game. Points (exact 3 / result 1) are calculated by the database view `cfc_prediction_leaderboard`. Free to play: no money, no prizes.
 - **Fan profiles** (`#fan`): display name, favourite player/position, participation, achievements and a downloadable membership card. Emails are never shown publicly.
 - **Management dashboard** (`#manage`, club admins): every content section (plus *Roster & statistics*, *Staff*, *Recruitment*) can be saved as a draft, published, or scheduled; undo/redo and version history come from `cfc_content_history`; owners/managers can download a full backup, restore one (restored sections come back as drafts) and read the activity log. Each role only sees what the database lets it change.
+
+## FootyFlow Studio (website control of the bot)
+
+1. In Supabase → SQL Editor, run `supabase/migrations/004_footyflow_studio.sql` (after 001–003). Safe to re-run.
+2. Restart FootyFlow (the bot needs `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` in its `.env`, on the bot's computer only).
+3. Sign in on the site as an owner/manager and open `#ff-studio`. Approve / reject / undo / pause requests are carried out by the bot within ~20 seconds. Owners can edit the bot configuration; the bot validates it, keeps a `.bak` of the old file and restarts itself (the Windows start script restarts it automatically).

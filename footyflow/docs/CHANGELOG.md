@@ -4,6 +4,11 @@ All notable changes to FootyFlow are documented here. Versions follow semantic v
 
 ## 0.1.0 — 2026-12-18 · first public pre-release
 
+**FootyFlow Studio update (same day)**
+- Website control of the bot through the database: approve / reject / undo / pause / resume requests (`ff_commands`) and an online configuration (`ff_config_online`), both protected by row-level security (`004_footyflow_studio.sql`).
+- The bot checks every request with its normal rules, records the outcome, validates any online config (secrets refused), keeps a `.bak` and restarts to load it.
+- 3 new bot tests (44 total) and 19 new database security checks (106 total).
+
 **Reliability & security update (same day)**
 - Stable match keys: a rescheduled fixture updates its row; a result marks the fixture played. No duplicates.
 - Score corrections and kick-off changes are detected and routed to approval.

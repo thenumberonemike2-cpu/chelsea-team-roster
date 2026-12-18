@@ -166,3 +166,20 @@ Season name changed to **Chelsea S1** (intro, homepage, graphics, yearbook, arch
 Regressions re-run after Phase 5: t8, t10, t11, tprof, tradio, ttile, tauto, tcmdk, tsync, tsync2, tsync3, tcontent, tgfx, tpage — all `errors []`.
 Fixed during the run: phone pop-up buttons hidden under the radio video tile; back-to-top and the ✦ effects panel hidden under the tile (tcmdk/tgfx caught it).
 Not done in Phase 5: Wrapped background music; shared (online) minigame leaderboards — need fan accounts (Phase 7).
+
+## Phases 6–8 — broadcast, Blender spaces, fans, management, Studio, final QA (2026-12-18)
+
+| Area | What was exercised | Result |
+|---|---|---|
+| 11 Broadcast | commentator panel → overlay (same-browser channel): goal + delayed assist pop-up, lineup / half-time / clear graphics, undo, full-screen layout; studio link + preview | pass |
+| 17/18/26 Blender spaces | dressing room (16 lockers, Blender shirts with names/numbers, door → real profile), HQ (13 rooms resolve to real pages), kit showroom (name/number, flip, 1080 px PNG) | pass |
+| 36 Effects | day/night, fog, crowd, LED boards, flags, tunnel on match pages, pitch drawing, victory (only after a real win ≤48 h, once per session), view transitions; stadium orbit (72 Blender views, cross-faded, drag + inertia) | pass |
+| 28–30 Fans | mock Supabase: sign-up, vote, duplicate vote refused, results bars, prediction, late prediction refused, profile, membership card, leaderboard | pass |
+| 34 Management | editor-role limits, publish / bad JSON / undo / redo, roster override reaches the site, poll + prediction-match creation, real result → points, backup download, activity log | pass |
+| 35 Studio | owner/manager controls, approve / reject / undo / pause requests, error log, config editor validation + send, manager can't change config; bot: 3 new tests | pass |
+| Database | 106 Row-Level-Security checks (PGlite) incl. 19 new Studio checks | pass |
+| Bot | `npm test` 44/44 | pass |
+| Theme | Chelsea royal-blue default; contrast ≥4.5 for all 7 themes | pass |
+| Full crawl | 108 pages + every safe button, desktop and phone | 0 broken pages, 0 errors (one radio toggle bug found and fixed) |
+
+Not done / needs you: Wrapped background music (not added); fan accounts, votes, predictions, management and Studio go live only once Supabase is connected (`SUPABASE-SETUP.md`, migrations 003 + 004).
