@@ -3,6 +3,7 @@
 1. Sign up at [supabase.com](https://supabase.com) and click **New project**. Pick a strong database password and save it in a password manager; FootyFlow doesn't need it.
 2. When the project is ready, open **SQL Editor → New query**.
 3. Paste the whole of `supabase/migrations/001_footyflow.sql` and click **Run**. You should see "Success". It is safe to run again later.
+4. Do the same with `supabase/migrations/002_site_admin.sql`. It adds admin sign-in for the website, hides player Discord IDs from visitors, and adds the audit log. Full steps (admin accounts and roles): `docs/SUPABASE-SETUP.md`.
 4. (Optional) Run `supabase/seed-demo.sql` to see demo rows on your website, then delete them before going live.
 
 ## What the schema does

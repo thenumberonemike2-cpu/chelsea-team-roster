@@ -3,7 +3,7 @@
 (() => {
 const { html, useState, useEffect, useRef, useMemo, toast, copyLink, store, fxOn, TEAM, ffSync } = window.CFC;
 const BASE = new URL("footyflow/", location.href).href;
-const REL = { version: "0.1.0", date: "2026-12-18", channel: "Beta pre-release", file: "footyflow-v0.1.0.zip", size: "1.8 MB", sha: "bf50f8b794b5848b73961beaa318186417a909bec16a929c9ecc1d0ab030ece1", node: "20+" };
+const REL = { version: "0.1.0", date: "2026-12-18", channel: "Beta pre-release", file: "footyflow-v0.1.0.zip", size: "1.8 MB", sha: "b9b37e586b9314b6fde884407cdc86e4e8b709ae210fbd06db09d9c80167dcf8", node: "20+" };
 const DEV = "Rayisfake12/xmisex";
 const INVITE = "https://discord.com/oauth2/authorize?client_id=1583341763656155178&scope=bot%20applications.commands&permissions=84992";
 const AddBot = ({ big }) => html`<a class=${"ffbtn ffadd" + (big ? " ffbig" : "")} href=${INVITE} target="_blank" rel="noopener">${ICONS.discord}Add bot</a>`;

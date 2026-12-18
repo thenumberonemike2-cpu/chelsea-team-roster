@@ -1337,3 +1337,4 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .ffroster{margin:10px auto 0;font-size:14px;color:var(--mut)}.ffroster p{margin:4px 0}.ffroster a{color:var(--gold);margin-right:8px}
 #swup{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#111318;border:1px solid var(--gold,#d6b25e);color:#eee;padding:10px 14px;font:14px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #swup button{margin-left:10px;background:#d6b25e;color:#111;border:0;padding:6px 12px;font-weight:700;cursor:pointer}
+.tag.inc{background:rgba(214,178,94,.14);border-color:rgba(214,178,94,.5);color:var(--gold2,#f0d48a)}

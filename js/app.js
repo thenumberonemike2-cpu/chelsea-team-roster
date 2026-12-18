@@ -23,9 +23,10 @@ const POS = {
   GK:  { label: "Goalkeepers", one: "Goalkeeper", c: "var(--gk)", hex: "#ff9f2e" },
   DEF: { label: "Defenders", one: "Defender", c: "var(--def)", hex: "#3d8bff" },
   MID: { label: "Central Midfielders", one: "Central Midfielder", c: "var(--mid)", hex: "#22c98a" },
-  ATT: { label: "Attackers", one: "Attacker", c: "var(--att)", hex: "#ff4d61" }
+  ATT: { label: "Attackers", one: "Attacker", c: "var(--att)", hex: "#ff4d61" },
+  TBC: { label: "New signings", one: "Position TBC", c: "var(--gold)", hex: "#d6b25e" } // officially signed, profile not filled in yet
 };
-const ORDER = ["GK", "DEF", "MID", "ATT"];
+const ORDER = ["GK", "DEF", "MID", "ATT"], GROUPS = [...ORDER, "TBC"];
 const ROLE = r => r === "GK" ? "GK" : /CB|B$/.test(r) ? "DEF" : /CM|CDM|CAM|M$/.test(r) ? "MID" : "ATT";
 const byName = Object.fromEntries(PLAYERS.map(p => [p.name, p]));
 const store = {
@@ -47,7 +48,8 @@ const sortedResults = () => sorted(RESULTS, (a, b) => (toDate(b.date) || 0) - (t
 
 /* stats: manual player stats win; otherwise worked out from RESULTS */
 const KEYS = [["apps", "Apps"], ["goals", "Goals"], ["assists", "Assists"], ["cleanSheets", "Clean sheets"], ["saves", "Saves"], ["potm", "POTM"]];
-const STATS = (() => {
+const STATS = {}; let statsKnown = false;
+function rebuildStats(extra = []) { // also re-run after every FootyFlow sync (new players, new results)
   const auto = {}; PLAYERS.forEach(p => auto[p.name] = { goals: 0, assists: 0, potm: 0, apps: 0 });
   RESULTS.forEach(r => {
     (r.goals || []).forEach(g => { if (auto[g.scorer]) auto[g.scorer].goals++; if (auto[g.assist]) auto[g.assist].assists++; });
@@ -55,13 +57,14 @@ const STATS = (() => {
     (r.lineup || []).forEach(n => auto[n] && auto[n].apps++);
   });
   const anyApps = RESULTS.some(r => r.lineup);
-  const out = {};
-  PLAYERS.forEach(p => { const m = p.stats || {}, a = auto[p.name], o = {};
+  for (const k in STATS) delete STATS[k];
+  [...PLAYERS, ...extra].forEach(p => { const m = p.stats || {}, a = auto[p.name] || { goals: 0, assists: 0, potm: 0, apps: 0 }, o = {};
     KEYS.forEach(([k]) => { o[k] = m[k] != null ? m[k] : (RESULTS.length && k in a && (k !== "apps" || anyApps)) ? a[k] : null; });
-    out[p.name] = o; });
-  return out;
-})();
-const statsKnown = PLAYERS.some(p => KEYS.some(([k]) => STATS[p.name][k] != null));
+    STATS[p.name] = o; });
+  statsKnown = PLAYERS.some(p => KEYS.some(([k]) => STATS[p.name][k] != null));
+}
+rebuildStats();
+
 
 let toastFn = null;
 /* sound hooks: Chelsea Radio (js/radio.js) listens and plays them only if the visitor has audio on */
@@ -152,7 +155,7 @@ function Badge({ k, x, ex, size, tip }) {
     ${c.img ? html`<img src=${c.img} alt="" loading="lazy"/>` : html`<span class="mono">${c.mono || initials(c.name)}</span>`}</span>`;
 }
 const Badges = ({ p }) => html`${p.clubs.map(k => html`<${Badge} key=${"c" + k} k=${k}/>`)}${p.former.filter(k => !p.clubs.includes(k)).map(k => html`<${Badge} key=${"f" + k} k=${k} ex/>`)}`;
-const Tags = ({ p }) => html`${p.ffSusp ? html`<span class="tag susp">Suspended · ${p.ffSusp}</span>` : ""}${p.ffLeft ? html`<span class="tag ex">Left ${fmtDate(p.ffLeft)}</span>` : ""}${p.clubs.map(k => html`<span key=${"c" + k} class="tag">${CLUBS[k].name}</span>`)}${p.former.map(k => html`<span key=${"f" + k} class="tag ex">Ex-${CLUBS[k].name}</span>`)}`;
+const Tags = ({ p }) => html`${p.incomplete ? html`<span class="tag inc">Officially signed · profile coming soon</span>` : ""}${p.ffSusp ? html`<span class="tag susp">Suspended · ${p.ffSusp}</span>` : ""}${p.ffLeft ? html`<span class="tag ex">Left ${fmtDate(p.ffLeft)}</span>` : ""}${p.clubs.map(k => html`<span key=${"c" + k} class="tag">${CLUBS[k].name}</span>`)}${p.former.map(k => html`<span key=${"f" + k} class="tag ex">Ex-${CLUBS[k].name}</span>`)}`;
 const keyBadge = p => p.clubs[0] || p.former[0];
 function BigBadge({ p, cls }) { const c = CLUBS[keyBadge(p)] || CLUBS.chelsea; return c.img ? html`<img class=${cls || "big"} src=${c.img} alt=${c.name}/>` : html`<span class=${"mono " + (cls || "big")}>${c.mono}</span>`; }
 const Disc = ({ p, c }) => html`<span class="disc" style=${{ "--c": c || POS[p.pos].c }}>${p.photo ? html`<img class="ph" src=${p.photo} alt="" draggable="false"/>` : (CLUBS[keyBadge(p)] || {}).img ? html`<img class="bg" src=${CLUBS[keyBadge(p)].img} alt="" draggable="false"/>` : html`<span class="mono">${initials(p.name)}</span>`}</span>`;
@@ -435,7 +438,7 @@ function Roster({ open }) {
   useEffect(() => { const f = e => e.detail.setRows("#roster-out", PLAYERS.map(p => ({ Username: p.name, Position: POS[p.pos].one, "Club / league": p.clubs.map(k => CLUBS[k].name).join(", "), "Previous experience": p.former.map(k => "Ex-" + CLUBS[k].name).join(", ") }))); addEventListener("claude:export", f); return () => removeEventListener("claude:export", f); }, []);
   return html`<main class="page">
     <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><//>
-    ${(NEW_SIGNINGS.length || FORMER.length) ? html`<div class="wrap ffroster">${NEW_SIGNINGS.length ? html`<p><b>Officially signed</b> — profile coming soon: ${NEW_SIGNINGS.map(s => s.name).join(", ")}</p>` : ""}${FORMER.length ? html`<p><b>Former players</b>: ${FORMER.map(p => html`<a key=${p.name} href=${"#" + slug(p.name)}>${p.name}</a>`)}</p>` : ""}<${FFCredit}/></div>` : ""}
+    ${FORMER.length ? html`<div class="wrap ffroster">${FORMER.length ? html`<p><b>Former players</b>: ${FORMER.map(p => html`<a key=${p.name} href=${"#" + slug(p.name)}>${p.name}</a>`)}</p>` : ""}<${FFCredit}/></div>` : ""}
     <div class="ctl"><div class="wrap">
       <div class="tabs" role="group" aria-label="Filter by position">
         ${[["ALL", "All"], ...ORDER.map(k => [k, k]), ["FAV", "★ Favourites"]].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": POS[k] ? POS[k].c : "var(--gold)" }} aria-pressed=${pos === k} onClick=${() => set({ pos: k })}><i></i>${t}</button>`)}
@@ -448,7 +451,7 @@ function Roster({ open }) {
     <div class="wrap" id="roster-out" ref=${box} style=${{ paddingBottom: "40px" }}>
       ${view === "pitch" ? html`<${PitchView} list=${list} open=${open}/>` :
         !items.length ? html`<div style=${{ marginTop: "32px" }}><${Empty} icon="user" title="No players match">Nothing matches “${q}”.<//><div style=${{ textAlign: "center", marginTop: "12px" }}><button class="btn sm o" onClick=${() => set({ q: "", pos: "ALL" })}>Clear filters</button></div></div>` :
-        ORDER.map(k => { const g = items.filter(o => o.x.pos === k); if (!g.length) return null; const live = g.filter(o => !o.out).length;
+        GROUPS.map(k => { const g = items.filter(o => o.x.pos === k); if (!g.length) return null; const live = g.filter(o => !o.out).length;
           return html`<section key=${k} class=${"grp" + (live ? "" : " gout")} style=${{ "--c": POS[k].c }}><h2>${POS[k].label}<small>${live}</small></h2>
             ${view === "grid" ? html`<div class="grid">${g.map((o, i) => html`<${Card} key=${o.x.name} p=${o.x} i=${i} out=${o.out} open=${open}/>`)}</div>`
               : html`<div class="list">${g.map(o => html`<${Row} key=${o.x.name} p=${o.x} out=${o.out} open=${open}/>`)}</div>`}</section>`; })}
@@ -1352,7 +1355,7 @@ function MatchAdmin() {
         <div class="btns" style=${{ marginBottom: "12px" }}><${PublishBtn} roles="any" label="Publish live match" summary=${`${L.active ? "LIVE · " + L.opponent + " " + L.score.join("–") : "No match live"} · ${L.events.length} event(s)`}
             run=${s => adminAuth.publish("cfc_site", { key: "live", updated_by: s.user, updated_at: new Date().toISOString(), data: cleanLive(d.live) }, "publish live match")}/>
           <${PublishBtn} roles="any" label="Publish broadcasts" summary=${`${d.b.map(cleanB).filter(Boolean).length} valid broadcast link(s); removed ones are taken down`}
-            run=${async s => { const list = d.b.map(cleanB).filter(Boolean);
+            run=${async s => { const list = d.b.map(cleanB).filter(b => b && !String(b.id).startsWith("ff-"));
               for (const b of list) await adminAuth.rest("POST", "ff_broadcasts", { key: "site-" + b.id, label: b.title || null, voice_url: b.channelUrl || null, invite: b.invite || null, youtube: b.platform === "youtube" ? b.url || null : null, platform: b.platform === "youtube" ? "YouTube" : "Discord", status: b.status === "live" ? "live" : b.status === "ended" ? "ended" : "scheduled", enabled: b.enabled !== false, home: null, away: null });
               const keep = list.map(b => "site-" + b.id).join(","); await adminAuth.rest("DELETE", "ff_broadcasts", null, `?key=like.site-*${keep ? `&key=not.in.(${keep})` : ""}`);
               adminAuth.rest("POST", "cfc_audit", { username: s.user, action: "publish broadcasts", details: { count: list.length } }).catch(() => {}); ffSync.hash = ""; ffRefresh(); }}/></div>
@@ -1431,7 +1434,7 @@ const sbCfg = () => { const c = TEAM.footyflow || {}; return /^https:\/\/[a-z0-9
 const BASE = { PLAYERS: PLAYERS.map(p => ({ ...p, clubs: [...p.clubs], former: [...p.former] })), FIXTURES: [...FIXTURES], RESULTS: [...RESULTS], TRANSFERS: [...TRANSFERS], STANDINGS: [...STANDINGS], NEWS: [...NEWS], B: null, LINEUP: D.LINEUP, LIVE: D.LIVE };
 const FORMER = []; // players FootyFlow saw officially released (profiles still work)
 const NEW_SIGNINGS = []; // official signings not yet given a profile in data.js
-const ffSync = { on: false, n: 0, subs: new Set(), err: null, at: null, hash: "" };
+const ffSync = { on: false, n: 0, subs: new Set(), err: null, at: null, hash: "", last: {}, busy: null, again: false };
 const replaceAll = (arr, items) => { arr.length = 0; arr.push(...items); };
 async function sbGet(t, q) { const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${t}?${q}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + (adminAuth.token() || c.anonKey) }, cache: "no-store" }); if (!r.ok) throw new Error(`${t} ${r.status}`); return r.json(); }
 function ffMerge(T) {
@@ -1443,11 +1446,16 @@ function ffMerge(T) {
   const byLow = Object.fromEntries(ps.map(p => [low(p.name), p]));
   FORMER.length = 0; NEW_SIGNINGS.length = 0;
   for (const r of T.players) { const p = byLow[low(r.username)];
-    if (r.on_roster && !p) NEW_SIGNINGS.push({ name: r.username, joined: r.joined_at });
+    if (r.on_roster && !p) { const n = { name: r.username, pos: "TBC", clubs: [], former: [], incomplete: true, joined: r.joined_at, ffSusp: null, ffLeft: null };
+      NEW_SIGNINGS.push(n); ps.push(n); byLow[low(n.name)] = n; }
+    else if (r.on_roster && p) p.ffLeft = null; // re-signed after a release
     if (!r.on_roster && p && !p.keep && r.left_at) p.ffLeft = r.left_at; }
   for (const a of T.affiliations) { const p = byLow[low(a.player)]; if (!p) continue;
-    for (const k of [keyOf(a.club), keyOf(a.league_id) || keyOf(a.league_name)].filter(k => k && k !== "chelsea")) {
+    const lg = keyOf(a.league_id) || keyOf(a.league_name), club = keyOf(a.club);
+    if (a.status === "current" && club && lg) for (const k of p.clubs.filter(k => k !== club && (CLUBS[k] || {}).league === lg)) { p.clubs = p.clubs.filter(x => x !== k); if (!p.former.includes(k)) p.former.push(k); }
+    for (const k of [club, lg].filter(k => k && k !== "chelsea")) {
       if (a.status === "current") { if (!p.clubs.includes(k)) p.clubs.push(k); p.former = p.former.filter(x => x !== k); }
+      else if (k === club) { p.clubs = p.clubs.filter(x => x !== k); if (!p.former.includes(k)) p.former.push(k); }
       else if (!p.clubs.includes(k) && !p.former.includes(k)) p.former.push(k); }
     if (a.status === "current" && a.previous_club) { const k = keyOf(a.previous_club); if (k && k !== "chelsea" && !p.clubs.includes(k) && !p.former.includes(k)) p.former.push(k); } }
   for (const s of T.suspensions) { const p = byLow[low(s.player)]; if (p && s.active) p.ffSusp = s.length || "suspended"; }
@@ -1470,12 +1478,16 @@ function ffMerge(T) {
   // standings: typed table wins; otherwise the league table that contains us
   if (!BASE.STANDINGS.length) { const lg = (T.standings.find(r => low(r.team) === us) || {}).league_id;
     replaceAll(STANDINGS, T.standings.filter(r => r.league_id === lg).map(r => ({ team: r.team, pts: r.pts, pos: r.pos, ff: true }))); } else replaceAll(STANDINGS, BASE.STANDINGS);
+  rebuildStats(FORMER);
   replaceAll(NEWS, [...BASE.NEWS, ...T.activity.filter(a => ["signing", "release", "transfer", "result", "suspension"].includes(a.kind)).map(a => ({ title: a.title, date: String(a.created_at || "").slice(0, 10), category: { result: "Results", suspension: "Club" }[a.kind] || "Transfers", body: a.body || "", link: a.source_url || "", ff: a.key }))]);
   // broadcasts: only enabled (RLS), not ended, and not long past kick-off
-  const live = T.broadcasts.filter(x => x.enabled !== false && x.status !== "ended" && !(x.status !== "live" && x.kickoff && Date.now() - new Date(x.kickoff) > 6 * 3600e3));
-  const fb = live.map(x => cleanB({ id: "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: x.label || `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), status: { live: "live" }[x.status] || "upcoming", enabled: true })).filter(Boolean);
+  const live = T.broadcasts.filter(x => x.enabled !== false && !["ended", "offline", "cancelled"].includes(x.status) && !(x.status !== "live" && x.kickoff && Date.now() - new Date(x.kickoff) > 6 * 3600e3));
+  const fb = live.map(x => cleanB({ id: String(x.key).startsWith("site-") ? String(x.key).slice(5) : "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: x.label || `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), status: { live: "live" }[x.status] || "upcoming", enabled: true })).filter(Boolean);
   if (BASE.B === null) BASE.B = liveStore.data.b.filter(b => !String(b.id).startsWith("ff-"));
-  let next = { ...liveStore.data, b: [...BASE.B, ...fb] };
+  // once admins publish broadcasts from the site, the database list is the official one (removals included)
+  const sitePub = T.broadcastsAll.some(x => String(x.key).startsWith("site-"));
+  const fbIds = new Set(fb.map(x => x.id));
+  let next = { ...liveStore.data, b: [...(sitePub ? [] : BASE.B.filter(b => !fbIds.has(b.id))), ...fb] };
   // site content published from the website (admins, Supabase)
   const site = Object.fromEntries(T.site.map(r => [r.key, r]));
   if (site.lineup && site.lineup.data && site.lineup.data.xi) D.LINEUP = site.lineup.data; else D.LINEUP = BASE.LINEUP;
@@ -1485,27 +1497,57 @@ function ffMerge(T) {
     liveStore.data = next; liveStore.subs.forEach(f => f(next)); }
   return T.players.length + T.fixtures.length + T.results.length + T.transfers.length + fb.length + T.activity.length;
 }
-async function ffRefresh() {
-  if (!sbCfg()) return;
-  const safe = p => p.catch(e => { ffSync.err = e.message; return []; });
-  try {
-    ffSync.err = null;
-    const T = { players: await safe(sbGet("ff_players", "select=key,username,on_roster,joined_at,left_at&limit=500")),
-      affiliations: await safe(sbGet("ff_affiliations", "select=player,league_id,league_name,club,previous_club,status,role&limit=1000")),
-      suspensions: await safe(sbGet("ff_suspensions", "select=player,length,active&active=eq.true&limit=200")),
-      standings: await safe(sbGet("ff_standings", "select=league_id,pos,team,pts&order=pos&limit=200")),
-      fixtures: await safe(sbGet("ff_fixtures", "select=key,home,away,kickoff,status,league_name&order=kickoff.asc&limit=100")),
-      results: await safe(sbGet("ff_results", "select=key,home,away,home_score,away_score,goals,played_at,league_name&order=played_at.desc&limit=100")),
-      transfers: await safe(sbGet("ff_transfers", "select=key,player,kind,from_club,to_club,announced_at,league_name&order=announced_at.desc&limit=100")),
-      activity: await safe(sbGet("ff_activity", "select=key,kind,title,body,source_url,created_at&order=created_at.desc&limit=40")),
-      broadcasts: await safe(sbGet("ff_broadcasts", "select=key,label,home,away,kickoff,platform,voice_url,invite,youtube,status,enabled,league_name&order=kickoff.desc&limit=20")),
-      site: await safe(sbGet("cfc_site", "select=key,data,updated_at")) };
-    const h = JSON.stringify(T); ffSync.at = new Date().toISOString();
-    if (h === ffSync.hash) return; // nothing changed: don't re-render
-    ffSync.hash = h; ffSync.n = ffMerge(T); ffSync.on = true; ffSync.subs.forEach(f => f(ffSync.n));
-  } catch (e) { ffSync.err = e.message; console.warn("FootyFlow sync failed:", e.message); }
+const FF_TABLES = {
+  players: ["ff_players", "select=key,username,on_roster,joined_at,left_at&limit=500"],
+  affiliations: ["ff_affiliations", "select=player,league_id,league_name,club,previous_club,status,role&limit=1000"],
+  suspensions: ["ff_suspensions", "select=player,length,active&active=eq.true&limit=200"],
+  standings: ["ff_standings", "select=league_id,pos,team,pts&order=pos&limit=200"],
+  fixtures: ["ff_fixtures", "select=key,home,away,kickoff,status,league_name&order=kickoff.asc&limit=100"],
+  results: ["ff_results", "select=key,home,away,home_score,away_score,goals,played_at,league_name&order=played_at.desc&limit=100"],
+  transfers: ["ff_transfers", "select=key,player,kind,from_club,to_club,announced_at,league_name&order=announced_at.desc&limit=100"],
+  activity: ["ff_activity", "select=key,kind,title,body,source_url,created_at&order=created_at.desc&limit=40"],
+  broadcasts: ["ff_broadcasts", "select=key,label,home,away,kickoff,platform,voice_url,invite,youtube,status,enabled,league_name&order=kickoff.desc.nullsfirst&limit=40"],
+  site: ["cfc_site", "select=key,data,updated_at"]
+};
+function ffRefresh() { // one refresh at a time; a request made while one runs triggers exactly one more afterwards
+  if (!sbCfg()) return Promise.resolve();
+  if (ffSync.busy) { ffSync.again = true; return ffSync.busy; }
+  ffSync.busy = (async () => {
+    try {
+      const errs = [], T = {};
+      await Promise.all(Object.entries(FF_TABLES).map(async ([k, [t, q]]) => {
+        try { T[k] = await sbGet(t, q); ffSync.last[k] = T[k]; }
+        catch (e) { errs.push(e.message); T[k] = ffSync.last[k] || []; } // a failed table keeps its last good copy
+      }));
+      ffSync.err = errs.length ? errs.join(", ") : null; ffSync.at = new Date().toISOString();
+      if (errs.length === Object.keys(FF_TABLES).length) return; // offline: change nothing
+      T.broadcastsAll = T.broadcasts;
+      const h = JSON.stringify(T);
+      if (h === ffSync.hash) return; // nothing changed: don't re-render
+      ffSync.hash = h; ffSync.n = ffMerge(T); ffSync.on = true; ffSync.subs.forEach(f => f(ffSync.n));
+    } catch (e) { ffSync.err = e.message; console.warn("FootyFlow sync failed:", e.message); }
+    finally { ffSync.busy = null; if (ffSync.again) { ffSync.again = false; ffRefresh(); } }
+  })();
+  return ffSync.busy;
 }
-if (sbCfg()) { ffRefresh(); setInterval(() => document.visibilityState === "visible" && ffRefresh(), 60000); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && ffRefresh()); }
+/* Supabase Realtime (plain WebSocket, no SDK): any change to a public table triggers one refresh, so a published
+   lineup, score or broadcast reaches visitors within about a second. Polling stays as the fallback. */
+const ffLive = { ws: null, ok: false, tries: 0 };
+function ffRealtime() {
+  const c = sbCfg(); if (!c || typeof WebSocket === "undefined") return;
+  let ws; try { ws = new WebSocket(`${c.url.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(c.anonKey)}&vsn=1.0.0`); } catch (e) { return; }
+  ffLive.ws = ws; let hb, deb, ref = 0;
+  const send = (topic, event, payload) => ws.readyState === 1 && ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref) }));
+  ws.onopen = () => { ffLive.tries = 0;
+    send("realtime:cfc-site", "phx_join", { config: { broadcast: { self: false }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public" }] }, access_token: adminAuth.token() || c.anonKey });
+    hb = setInterval(() => send("phoenix", "heartbeat", {}), 25000); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.event === "phx_reply" && m.payload && m.payload.status === "ok") ffLive.ok = true;
+    if (m.event === "postgres_changes" || m.event === "INSERT" || m.event === "UPDATE" || m.event === "DELETE") { clearTimeout(deb); deb = setTimeout(ffRefresh, 300); } };
+  ws.onclose = () => { clearInterval(hb); ffLive.ok = false; ffLive.ws = null; if (ffLive.tries++ < 8) setTimeout(ffRealtime, Math.min(60000, 2000 * 2 ** ffLive.tries)); };
+  ws.onerror = () => { try { ws.close(); } catch (x) {} };
+}
+if (sbCfg()) { ffRefresh(); ffRealtime(); setInterval(() => document.visibilityState === "visible" && ffRefresh(), 60000); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && ffRefresh()); }
 function FFCredit() {
   const [, set] = useState(0); useEffect(() => { ffSync.subs.add(set); return () => ffSync.subs.delete(set); }, []);
   return ffSync.on ? html`<a class="ffcredit" href="#ff" title="Some entries are synced automatically from official league announcements"><img src="assets/footyflow/favicon-64.png" alt=""/>Powered by FootyFlow</a>` : null;

@@ -16,6 +16,16 @@ Buttons:
 
 Only members with an admin role from `management.adminRoleIds` can use these, and every action is written to `ff_audit`.
 
+## Updating your roster yourself: /sign and /release
+
+Admins can change the website roster without a league announcement:
+
+- `/sign player:@someone` or `/sign username:RobloxName`: adds them to the roster. They show as "Officially signed — profile coming soon" until their picture is added in `js/data.js`.
+- `/release player:@someone` or `/release username:RobloxName`: takes them off the roster and keeps them as a former player.
+- Optional `note:` is saved in the audit log.
+
+Running the command is the approval, so no card is posted. Each change appears in `/history` and can be reversed with `/undo`. Names must be 2–40 letters, numbers, `_`, `.`, `-` or spaces; if a Discord name has emoji, type the username.
+
 ## Publishing modes
 - **Automatic**: trusted, complete, high-confidence updates publish immediately. Sensitive types (`alwaysApprove`) still need approval.
 - **Smart approval** (recommended): only `autoTypes` (e.g. results, fixtures, tables, broadcasts) publish automatically; everything else waits for approval.

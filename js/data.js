@@ -31,7 +31,9 @@ window.CLUB_DATA = {
 
   /* Club & league badges. Also add opponents here so their badges show
      in fixtures, results, the table and transfers.
-     key: { name, img }   img = relative path, or "" for a styled monogram */
+     key: { name, img }   img = relative path, or "" for a styled monogram
+     league: optional league key (e.g. "rfl"). When FootyFlow reports a player's new club in that
+     league, their old club in the same league moves to "former" automatically. */
   CLUBS: {
     chelsea:  { name: "Chelsea",       img: "assets/crest.png" },
     metz:     { name: "Stade de Metz", img: "assets/badges/metz.webp" },
@@ -42,7 +44,7 @@ window.CLUB_DATA = {
     ifa:      { name: "IFA",           img: "assets/badges/ifa.webp", type: "league" },
     mex:      { name: "Mexico",        img: "assets/badges/mex.webp" },
     marbella: { name: "Marbella",      img: "assets/badges/marbella.webp" },
-    murcia:   { name: "Murcia",        img: "assets/badges/murcia.webp" }
+    murcia:   { name: "Murcia",        img: "assets/badges/murcia.webp", league: "rfl" }
   },
 
   /* Players

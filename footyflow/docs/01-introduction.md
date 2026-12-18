@@ -13,7 +13,7 @@ League announcement → FootyFlow Bot → Verification → Database (Supabase) �
 
 ## What FootyFlow cannot do
 
-> **Important:** FootyFlow is **not** a league admin bot. It never signs, releases, transfers or registers anyone. Leagues do that; FootyFlow only *reports* what leagues have officially announced.
+> **Important:** FootyFlow is **not** a league admin bot. It never signs, releases, transfers or registers anyone **in a league**. Leagues do that; FootyFlow only *reports* what leagues have officially announced. The `/sign` and `/release` commands only update **your own** website roster.
 
 - It only reads channels you list, and only posts from roles or users you trust.
 - It can't read servers it hasn't been invited to. If a league won't allow bots, see the alternatives in Chapter 9.

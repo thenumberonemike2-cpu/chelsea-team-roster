@@ -1,6 +1,8 @@
 # Chapter 6 — Website integration
 
-Your website reads FootyFlow's **public** tables using the Supabase **anon** key. It never writes anything.
+Your website reads FootyFlow's **public** tables using the Supabase **anon** key. Visitors can never write anything.
+
+> `ff_players` must be read with an explicit column list (as below). `select=*` is refused on purpose, so player Discord IDs stay private.
 
 ## Option A — plain JavaScript (works on GitHub Pages)
 ```html
@@ -13,7 +15,7 @@ async function ff(table, query = "select=*") {
   return r.json();
 }
 // examples
-ff("ff_players", "select=*&on_roster=eq.true&order=username").then(console.log);
+ff("ff_players", "select=key,username,display_name,roblox_id,on_roster,joined_at,left_at&on_roster=eq.true&order=username").then(console.log);
 ff("ff_fixtures", "select=*&kickoff=gte." + new Date().toISOString() + "&order=kickoff");
 ff("ff_results", "select=*&order=played_at.desc&limit=10");
 ff("ff_broadcasts", "select=*&order=kickoff.desc&limit=5");  // only enabled ones are visible
