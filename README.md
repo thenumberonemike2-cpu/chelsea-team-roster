@@ -63,7 +63,7 @@ Add an entry to `CLUBS`. Opponents can go here too, so their badges show in fixt
 opponentfc: { name: "Opponent FC", img: "assets/badges/opponentfc.webp" }
 ```
 
-If there's no image yet, use `img: ""` with `mono: "OF"` to show a styled monogram. Marbella uses this until its logo is added.
+If there's no image yet, use `img: ""` with `mono: "OF"` to show a styled monogram.
 
 ### Fixtures
 

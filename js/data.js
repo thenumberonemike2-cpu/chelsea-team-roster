@@ -38,7 +38,7 @@ window.CLUB_DATA = {
     valla:    { name: "Valladolid",    img: "assets/badges/valla.webp" },
     ifa:      { name: "IFA",           img: "assets/badges/ifa.webp" },
     mex:      { name: "Mexico",        img: "assets/badges/mex.webp" },
-    marbella: { name: "Marbella",      img: "", mono: "MB" }
+    marbella: { name: "Marbella",      img: "assets/badges/marbella.webp" }
   },
 
   /* Players
