@@ -160,12 +160,12 @@ window.CLUB_DATA = {
      and paste the result over this whole LINEUP block.
      xi = 11 usernames in position order (goalkeeper first, then each line left → right). */
   LINEUP: {
-    formation: "2-3-1",
-    xi: [],
+    formation: "3-1-2",
+    xi: ["vivid", "doofy", "carlos", "liamish", "Pm200212", "nemaxfv", "Ihkira"],   // GK, LB, CB, RB, CM, LST, RST
     subs: [],
     captain: "",
     viceCaptain: "",
-    published: ""
+    published: "2026-12-18"
   },
 
   /* Lineup formations, lines from the goalkeeper upwards. */
