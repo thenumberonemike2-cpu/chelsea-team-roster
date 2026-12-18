@@ -11,7 +11,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 
 /* ---------------- settings & presets ---------------- */
-const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, preset: "cinematic" };
+const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, preset: "cinematic" };
 const PRESETS = {
   cinematic: { label: "Cinematic", d: "Everything on — the full game-menu feel", s: { music: .7, ui: .45, cine: .8, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true } },
   matchday: { label: "Matchday", d: "Crowd and whistles up, music lower", s: { music: .45, ui: .35, cine: .6, amb: .85, match: .9, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: false } },
@@ -319,8 +319,17 @@ function artGlow(t) { // ambient light from the artwork's average colour
 }
 
 /* ---------------- global listeners ---------------- */
-const unlock = () => { ensureCtx(); updateAmbience(); };
-addEventListener("pointerdown", unlock, { capture: true }); addEventListener("keydown", unlock, { capture: true });
+// Browsers forbid sound before the visitor's first tap/click/key, so music starts on that first gesture.
+// Auto-start uses Chelsea Originals: no video box, no ads, and it works on iPhone (YouTube can't start there without a tap on the video).
+let autoTried = false;
+const unlock = e => {
+  ensureCtx(); updateAmbience();
+  if (autoTried || st.started || !S.autoplay || S.muted || !S.on.music) return;
+  if (e && e.target && e.target.closest && e.target.closest(".cr")) { autoTried = true; return; } // they're using the player themselves
+  autoTried = true; const L = tracks("originals"); if (!L.length) return;
+  start("originals", Math.floor(Math.random() * L.length), 0, true);
+};
+addEventListener("pointerdown", unlock, { capture: true }); addEventListener("keydown", unlock, { capture: true }); addEventListener("touchend", unlock, { capture: true }); addEventListener("click", unlock, { capture: true }); // iOS only unlocks audio on touchend/click
 addEventListener("cfc:sfx", e => {
   const n = e.detail; if (n === "kickoff" || n === "restart") liveOn = true; if (n === "fulltime") liveOn = false; if (n === "halftime") liveOn = true;
   play(n); updateAmbience();
@@ -402,7 +411,7 @@ function Settings() {
     <div class="cr-presets">${[...Object.entries(PRESETS).map(([k, p]) => [k, p.label, p.d]), ["custom", "Custom", "Your own mix"]].map(([k, l, d]) => html`<button key=${k} class=${S.preset === k ? "on" : ""} aria-pressed=${S.preset === k} onClick=${() => { applyPreset(k); play("settings"); }}><b>${l}</b><small>${d}</small></button>`)}</div>
     <div class="cr-sl"><label><span>Master volume</span><input type="range" min="0" max="1" step="0.01" value=${S.master} onInput=${e => setS({ master: +e.target.value })} style=${{ "--p": S.master * 100 + "%" }}/></label></div>
     ${ch.map(([k, l]) => html`<div key=${k} class=${"cr-sl" + (S.on[k] ? "" : " off")}><label class="sw"><input type="checkbox" checked=${S.on[k]} onChange=${e => { setS({ on: { [k]: e.target.checked } }); updateAmbience(); }} aria-label=${l + " on/off"}/><i></i></label><label><span>${l}</span><input type="range" min="0" max="1" step="0.01" value=${S[k]} disabled=${!S.on[k]} onInput=${e => setS({ [k]: +e.target.value })} onChange=${() => play(k === "cine" ? "shimmer" : k === "match" ? "score" : k === "ui" ? "success" : "settings")} style=${{ "--p": S[k] * 100 + "%" }}/></label></div>`)}
-    <div class="cr-tgs">${tg("muted", "Mute all")}${tg("hover", "Hover sounds", "Soft tick when pointing at buttons")}${tg("crossfade", "Crossfade between songs")}${tg("duck", "Lower music for announcements")}${tg("pauseOnVideo", "Pause music when opening a video or broadcast")}${tg("adFree", "Ad-free sources only", "Skips YouTube tracks")}${tg("remember", "Remember playback position")}
+    <div class="cr-tgs">${tg("muted", "Mute all")}${tg("hover", "Hover sounds", "Soft tick when pointing at buttons")}${tg("crossfade", "Crossfade between songs")}${tg("duck", "Lower music for announcements")}${tg("pauseOnVideo", "Pause music when opening a video or broadcast")}${tg("adFree", "Ad-free sources only", "Skips YouTube tracks")}${tg("autoplay", "Start music automatically", "Plays Chelsea Originals on your first tap")}${tg("remember", "Remember playback position")}
       <label class="cr-tg"><input type="checkbox" checked=${st.shuffle} onChange=${e => { set({ shuffle: e.target.checked }); persistP(); }}/><span><b>Shuffle by default</b></span></label></div>
     <div class="cr-test"><span>Preview:</span>${[["click", "Interface"], ["lineup", "Cinematic"], ["kickoff", "Whistle"], ["goal", "Goal"]].map(([n, l]) => html`<button key=${n} onClick=${() => { ensureCtx(); setTimeout(() => play(n), 30); }}>${l}</button>`)}</div>
     <div class="cr-foot"><button class="cr-txt" onClick=${() => { S = { ...DEF }; persist(); applyLevels(); emit(); play("settings"); }}>Reset audio settings</button><small>Sound never starts until you interact with the page. All effects are original and generated in your browser. Settings are saved on this device.</small></div></div>`;
@@ -419,7 +428,10 @@ function Radio() {
       r = requestAnimationFrame(place); };
     place(); return () => cancelAnimationFrame(r); });
   useEffect(() => { document.body.classList.add("has-radio"); document.body.classList.toggle("cr-open", st.mode === "full"); }, [st.mode]);
-  const mode = m => { set({ mode: m }); persistP(); play(m === "full" ? "profile-open" : "profile-close"); };
+  const mode = m => {
+    // YouTube must stay visible while it plays, so minimising to the record button pauses a YouTube song (Originals keep playing)
+    if (m === "dock" && st.kind === "yt" && st.playing) { pauseMusic(); notice("YouTube songs pause when minimised — Chelsea Originals keep playing"); }
+    set({ mode: m }); persistP(); play(m === "full" ? "profile-open" : "profile-close"); };
   const view = st.view || (ST.playlists[0] || {}).id, tabs = [...ST.playlists.map(p => [p.id, p.name]), ["queue", `Queue${st.queue.length ? " (" + st.queue.length + ")" : ""}`], ["favs", "Favourites"], ["settings", "Audio settings"]];
   const tab = st.tab === "settings" ? "settings" : st.tab === "list" ? view : st.tab;
   const favRows = ST.playlists.flatMap(p => tracks(p.id).map((t, i) => ({ pl: p.id, i, t }))).filter(x => st.favs.includes(tkey(x.pl, x.t)));
@@ -427,7 +439,7 @@ function Radio() {
     <${Stage}/>
     ${st.np && html`<div class="cr-np" key=${st.np.k} role="status"><${Art} t=${st.np.t} size="54px"/><div><small>NOW PLAYING</small><b>${st.np.t.title}</b><span>${st.np.t.artist}</span></div></div>`}
     ${st.notice && html`<div class="cr-notice" key=${st.notice.k} role="status">${st.notice.text}</div>`}
-    ${st.mode === "dock" && html`<div class="cr-dockwrap">${ytOn && html`<div class="cr-dockslot"></div>`}
+    ${st.mode === "dock" && html`<div class="cr-dockwrap">
       <button class=${"cr-dock" + (st.playing ? " spin" : "")} aria-label="Open Chelsea Radio" onClick=${() => mode("card")}><span class="vinyl"><img src="assets/crest.png" alt=""/></span>${st.playing && html`<${EQ} on/>`}</button></div>`}
     ${st.mode === "card" && html`<section class="cr-card" aria-label="Chelsea Radio">
       <header><span class="lab"><${EQ} on=${st.playing}/> CHELSEA RADIO</span><button class="cr-ib sm" aria-label="Expand player" onClick=${() => mode("full")}>${I.expand}</button><button class="cr-ib sm" aria-label="Minimise player" onClick=${() => mode("dock")}>${I.min}</button></header>
