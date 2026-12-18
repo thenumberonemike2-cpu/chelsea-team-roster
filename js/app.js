@@ -1201,32 +1201,20 @@ function Studio({ setJob }) {
    Real sign-in happens on Supabase's servers; the database's row-level security decides what each admin may change.
    No passwords or password hashes live in this public site. Without Supabase, the admin tools still work as
    LOCAL DRAFTS (this browser only) that you publish by pasting into data.js on GitHub. */
-const adminAuth = (() => {
-  const K = "cfc:sb-session"; let s = null; try { s = JSON.parse(sessionStorage.getItem(K)); } catch (e) {}
-  const save = v => { s = v; try { v ? sessionStorage.setItem(K, JSON.stringify(v)) : sessionStorage.removeItem(K); } catch (e) {} dispatchEvent(new Event("cfc:auth")); };
-  const authFetch = async (path, body) => { const c = sbCfg(); const r = await fetch(`${c.url}/auth/v1/${path}`, { method: "POST", headers: { apikey: c.anonKey, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "Sign-in failed"); return j; };
-  async function role(tok, uid) { const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/ff_admins?select=username,role&user_id=eq.${uid}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + tok } }); const j = r.ok ? await r.json() : []; return j[0] || null; }
+const adminAuth = (() => { // management access = a club account whose role grants staff rights (see 005_accounts.sql)
+  const A = window.CFC_AUTH;
+  const cur = () => { const ss = A.session(), m = A.me(); return ss && m && m.legacy ? { token: ss.token, uid: ss.uid, user: m.display_name, role: m.legacy, exp: ss.exp } : null; };
   async function signIn(login, password) {
     const email = login.includes("@") ? login.trim() : `${login.trim().toLowerCase()}@${(TEAM.footyflow || {}).adminDomain || "admins.chelsea.local"}`;
-    const t = await authFetch("token?grant_type=password", { email, password });
-    const a = await role(t.access_token, t.user.id);
-    if (!a) { authFetch("logout", {}).catch(() => {}); throw new Error("This account isn't a club admin."); }
-    save({ token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000, uid: t.user.id, user: a.username, role: a.role }); return s;
+    await A.signIn(email, password, false); await A.loadMe();
+    if (!cur()) { A.signOut(); throw new Error("This account doesn't have management access."); } return cur();
   }
-  async function fresh() { // refresh the token before it expires
-    if (!s) return null; if (Date.now() < s.exp) return s;
-    try { const t = await authFetch("token?grant_type=refresh_token", { refresh_token: s.refresh }); save({ ...s, token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000 }); return s; } catch (e) { save(null); return null; }
-  }
-  async function rest(method, table, body, query = "") { const ss = await fresh(); if (!ss) throw new Error("Please sign in again.");
-    const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${table}${query}`, { method, headers: { apikey: c.anonKey, Authorization: "Bearer " + ss.token, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: body ? JSON.stringify(body) : undefined });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 401 || r.status === 403 || /row-level security/.test(j.message || "") ? "Your account isn't allowed to do that." : j.message || "Publishing failed (" + r.status + ")"); } }
-  async function publish(table, row, action) { await rest("POST", table, row); rest("POST", "cfc_audit", { username: s.user, action, details: { table, key: row.key } }).catch(() => {}); ffSync.hash = ""; ffRefresh(); }
-  return { session: () => (s && sbCfg() ? s : null), token: () => (s && sbCfg() && Date.now() < s.exp ? s.token : null), signIn, signOut: () => { if (s) authFetch("logout", {}).catch(() => {}); save(null); }, publish, rest, can: r => !!s && (r === "any" || r.includes(s.role)),
-    async get(path) { const ss = await fresh(); if (!ss) throw new Error("Please sign in again."); const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${path}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + ss.token } });
-      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "Your account isn't allowed to see that." : "Couldn't load (" + r.status + ")"); return r.json(); },
-    async rpc(fn, args) { const ss = await fresh(); if (!ss) throw new Error("Please sign in again."); const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: c.anonKey, Authorization: "Bearer " + ss.token, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
-      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "Your account isn't allowed to do that." : "Request failed (" + r.status + ")"); return r.json(); } };
+  async function rest(method, table, body, query = "") { if (!A.session()) throw new Error("Please sign in again.");
+    return A.req(method, table + query, body, "resolution=merge-duplicates,return=minimal"); }
+  async function publish(table, row, action) { await rest("POST", table, row); const c = cur(); rest("POST", "cfc_audit", { username: c ? c.user : "", action, details: { table, key: row.key } }).catch(() => {}); ffSync.hash = ""; ffRefresh(); }
+  return { session: () => (sbCfg() ? cur() : null), token: () => { const c = cur(); return c && Date.now() < c.exp ? c.token : null; }, signIn, signOut: () => A.signOut(), publish, rest,
+    can: r => { const c = cur(); return !!c && (r === "any" || r.includes(c.role)); },
+    get: path => A.req("GET", path), rpc: (fn, args) => A.rpc(fn, args) };
 })();
 const adminSession = () => adminAuth.session();
 const gated = C => props => !sbCfg() || adminSession() ? html`<${C} ...${props}/>` : html`<${AdminHub} next=${location.hash.slice(1)}/>`;
@@ -1547,7 +1535,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181728";
+const HUB_V = "202612181743";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
