@@ -537,7 +537,7 @@ function DressingRoom({ open }) {
   return html`<main class="page"><${Hero} sm kick="CLUB" title="DRESSING ROOM"><p>Every player's locker, with their shirt, position and club badges. Open a locker to see the player's full profile.</p><//>
     <${Band} first><div class="btns drtop"><button class="btn sm o" aria-pressed=${list} onClick=${() => setList(!list)}>${list ? "Show lockers" : "Quick list"}</button><a class="btn sm o" href="#roster">Full roster</a></div>
     ${!ppl.length ? html`<${Empty} icon="users" title="No players yet">Lockers appear once the squad is listed.<//>` : list ? html`<ul class="drlist">${ppl.map(p => html`<li key=${p.name}><button class="btn sm o" onClick=${() => open(p)}>${p.number != null ? "#" + p.number + " " : ""}${p.name}</button> <small class="muted">${C.POS[p.pos] ? C.POS[p.pos].one : ""}</small></li>`)}</ul>` : html`
-      <div class="droom" ref=${scroller}><div class="drwall"></div><div class="drlights" aria-hidden="true"></div>
+      <div class="droom hasbg" ref=${scroller}><div class="drwall"></div><div class="drlights" aria-hidden="true"></div>
         <div class="drrow">${ppl.map(p => html`<button key=${p.name} class=${"locker" + (opening === p.name ? " opening" : "")} onClick=${() => pick(p)} aria-label=${`Open ${p.name}'s locker`}>
           <span class="lname">${p.name}</span><span class="lin"><span class="lav">${p.photo ? html`<img src=${p.photo} alt="" loading="lazy"/>` : p.name[0]}</span>
             <${KitImg} colors=${kit.colors} side="back" name=${p.name} number=${p.number != null ? p.number : ""} size=${240} alt=${`${p.name} shirt`}/>
@@ -546,6 +546,57 @@ function DressingRoom({ open }) {
       <p class="muted small">Scroll sideways to walk along the lockers. Prefer a list? Use Quick list.</p>`}<//></main>`;
 }
 PAGES["dressing-room"] = DressingRoom;
+
+/* ================= 18. Club headquarters: every room opens a real feature ================= */
+const ROOMS = [["dressing-room", "Dressing room", "Lockers for every player", "👕"], ["management", "Manager's office", "Staff and management", "🗂️"], ["news", "Press room", "News and announcements", "🎙️"],
+  ["live", "Match tunnel", "Match centre and live scores", "🏟️"], ["broadcast-studio", "Broadcast studio", "Overlays and commentary", "📺"], ["trophies", "Trophy vault", "The trophy cabinet", "🏆"],
+  ["history", "Club museum", "History and timeline", "🏛️"], ["lineup", "Virtual dugout", "The official Starting 7", "🪑"], ["tactics", "Training ground", "Tactical lab and formations", "⚽"],
+  ["kits", "Kit showroom", "Kits and jersey previews", "🧥"], ["tv", "Stadium jumbotron", "Chelsea TV", "📡"], ["stadium", "Stadium tour", "Fly around the ground in 3D", "🚁"], ["games", "Members lounge", "Minigames, cards and the quiz", "🛋️"]];
+const HQART = { kits: "assets/blender/hq-kit.webp", "dressing-room": "assets/blender/dressing-room.webp", live: "assets/blender/hq-stadium.webp", trophies: "assets/blender/trophy-cup.webp", tv: "assets/blender/hq-stadium.webp" };
+function HQ() {
+  const [hover, setHover] = useState(null);
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="CLUB HQ"><p>Walk the Chelsea headquarters. Every room opens a real part of the site.</p><//>
+    <${Band} first><div class="hqmap" role="list">${ROOMS.map(([r, t, d, ic], i) => html`<a key=${r} role="listitem" href=${"#" + r} class=${"hqroom" + (hover === r ? " on" : "")} style=${{ "--i": i }} onMouseEnter=${() => setHover(r)} onMouseLeave=${() => setHover(null)} onFocus=${() => setHover(r)} onBlur=${() => setHover(null)}>
+      <span class="hqart" aria-hidden="true" style=${HQART[r] ? { backgroundImage: `url(${HQART[r]})` } : null}>${HQART[r] ? "" : html`<i>${ic}</i>`}</span><b>${t}</b><small>${d}</small></a>`)}</div><//></main>`;
+}
+PAGES.hq = HQ;
+
+/* ================= 26. Kit showroom (only real kits from KITS; previews in club colours are labelled) ================= */
+const okLink = u => /^https:\/\/(www\.)?roblox\.com\//.test(u || "") ? u : "";
+function Kits({ setJob }) {
+  const kits = (D.KITS || []).filter(k => k && k.name), cur = kits.filter(k => k.current), prev = kits.filter(k => !k.current);
+  const [sel, setSel] = useState(cur[0] || kits[0] || null), [side, setSide] = useState("front"), [nm, setNm] = useState(""), [no, setNo] = useState(""), [spin, setSpin] = useState(false);
+  const colors = sel && (sel.colors || []).length ? sel.colors : DEFKIT.colors, flip = () => { if (C.fxOn()) { setSpin(true); setTimeout(() => { setSide(s => s === "front" ? "back" : "front"); setSpin(false); }, 260); } else setSide(s => s === "front" ? "back" : "front"); };
+  const grp = okLink(C.TEAM.robloxGroup);
+  const card = k => html`<button key=${k.id || k.name} class=${"kitc" + (sel === k ? " on" : "")} onClick=${() => setSel(k)} aria-pressed=${sel === k}>${k.image && /^(assets\/|https:\/\/)/.test(k.image) ? html`<img src=${k.image} alt=""/>` : html`<${KitImg} colors=${k.colors && k.colors.length ? k.colors : DEFKIT.colors} side="front" size=${200}/>`}<b>${k.name}</b><small>${k.season || ""}</small></button>`;
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="KIT SHOWROOM"><p>Chelsea's kits under the lights, with a shirt preview for any name and number. Only real kits are listed; nothing here is for sale.</p><//>
+    <${Band} first><div class="kitg"><section class="kitstage"><div class="kitlight" aria-hidden="true"></div><div class=${"kitspin" + (spin ? " sp" : "")}><${KitImg} colors=${colors} side=${side} name=${side === "back" ? nm : ""} number=${side === "back" ? no : ""} size=${520} alt=${(sel ? sel.name : "Club colours") + " " + side}/></div>
+        <div class="btns kitbtn"><button class="btn sm o" onClick=${flip}>${side === "front" ? "Turn around ↻" : "Show front ↺"}</button><button class="btn sm mag" onClick=${() => setJob({ title: "Shirt preview", file: `chelsea-shirt-${(nm || "preview").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${no || "0"}.png`, make: () => kitCanvas({ colors, side: "back", name: nm, number: no, size: 1080 }) })}>Download preview</button></div>
+        <p class="muted small">${sel ? sel.name + (sel.season ? " · " + sel.season : "") : "Club colours preview, not an official kit"} · Shirt modelled and rendered in Blender.</p></section>
+      <section class="panel cm"><h3>Your name & number</h3><label class="fl"><span>Name</span><input value=${nm} maxlength="14" onInput=${e => { setNm(e.target.value.replace(/[^\w .'-]/g, "").slice(0, 14)); setSide("back"); }} placeholder="e.g. Ihkira"/></label>
+        <label class="fl"><span>Number</span><input inputmode="numeric" value=${no} onInput=${e => { setNo(e.target.value.replace(/\D/g, "").slice(0, 2)); setSide("back"); }} placeholder="0–99"/></label>
+        <div class="btns">${C.PLAYERS.filter(p => p.number != null).slice(0, 8).map(p => html`<button key=${p.name} class="btn sm o" onClick=${() => { setNm(p.name); setNo(String(p.number)); setSide("back"); }}>${p.name} #${p.number}</button>`)}</div>
+        ${sel && (okLink(sel.robloxShirt) || okLink(sel.robloxPants)) ? html`<h3>Get it on Roblox</h3><div class="btns">${okLink(sel.robloxShirt) ? html`<a class="btn sm mag" href=${sel.robloxShirt} target="_blank" rel="noopener noreferrer">Shirt ↗</a>` : ""}${okLink(sel.robloxPants) ? html`<a class="btn sm o" href=${sel.robloxPants} target="_blank" rel="noopener noreferrer">Pants ↗</a>` : ""}</div>` : ""}
+        ${grp ? html`<p><a class="btn sm o" href=${grp} target="_blank" rel="noopener noreferrer">Chelsea Roblox group ↗</a></p>` : ""}</section></div>
+      ${kits.length ? html`<h3>Current kits</h3><div class="kitl">${cur.map(card)}</div>${prev.length ? html`<h3>Previous kits</h3><div class="kitl">${prev.map(card)}</div>` : ""}`
+        : html`<${Empty} icon="cup" title="No kits listed yet">Management adds real kits (with their Roblox links) to KITS in js/data.js. Until then the stage shows a club-colours preview.<//>`}<//></main>`;
+}
+PAGES.kits = Kits;
+
+/* ================= 36. Stadium flyover + interactive camera (24-view orbit rendered in Blender) ================= */
+function Stadium() {
+  const N = 24, [f, setF] = useState(0), [fly, setFly] = useState(C.fxOn()), drag = useRef(null), [loaded, setLoaded] = useState(false);
+  useEffect(() => { const im = new Image(); im.onload = () => setLoaded(true); im.src = "assets/blender/stadium-orbit.webp"; }, []);
+  useEffect(() => { if (!fly || !loaded) return; const t = setInterval(() => setF(x => (x + 1) % N), 260); return () => clearInterval(t); }, [fly, loaded]);
+  const step = d => setF(x => (x + d + N) % N), move = e => { if (drag.current == null) return; const dx = e.clientX - drag.current; if (Math.abs(dx) > 14) { step(dx > 0 ? -1 : 1); drag.current = e.clientX; } };
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="STADIUM TOUR"><p>Fly around the Chelsea stadium, modelled and rendered in Blender. Drag (or use the arrow keys) to move the camera yourself.</p><//>
+    <${Band} first><div class=${"stad" + (loaded ? "" : " ld")} role="img" tabindex="0" aria-label="Stadium view: drag or use arrow keys to orbit the camera"
+      style=${{ backgroundPosition: `${(f % 6) * 20}% ${Math.floor(f / 6) * (100 / 3)}%` }}
+      onPointerDown=${e => { setFly(false); drag.current = e.clientX; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove=${move} onPointerUp=${() => drag.current = null} onPointerCancel=${() => drag.current = null}
+      onKeyDown=${e => { if (e.key === "ArrowRight") { setFly(false); step(1); } if (e.key === "ArrowLeft") { setFly(false); step(-1); } }}>${loaded ? "" : html`<span class="ffspin"></span>`}</div>
+    <div class="btns stbtn"><button class="btn sm mag" onClick=${() => setFly(!fly)}>${fly ? "Pause flyover" : "▶ Flyover"}</button><button class="btn sm o" onClick=${() => { setFly(false); step(-1); }} aria-label="Rotate left">◀</button><button class="btn sm o" onClick=${() => { setFly(false); step(1); }} aria-label="Rotate right">▶</button><a class="btn sm o" href="#hq">Club HQ</a></div><//></main>`;
+}
+PAGES.stadium = Stadium;
 
 window.CFC_CLUB = { links };
 })();

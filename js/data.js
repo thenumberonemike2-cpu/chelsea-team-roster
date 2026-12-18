@@ -25,6 +25,7 @@ window.CLUB_DATA = {
   /* About Us page. Leave "" / [] for anything not decided yet. */
   ABOUT: {
     intro: "Chelsea is a virtual competitive football club on Roblox, currently in Chelsea S1.",
+    robloxGroup: "",  // optional: the club's Roblox group link (https://www.roblox.com/communities/…)
     history: "",
     ambitions: []       // e.g. ["Win RFL S6", "Build a top academy"]
   },

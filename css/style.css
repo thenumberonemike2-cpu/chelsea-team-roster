@@ -1673,3 +1673,20 @@ html[data-pitchdraw=on][data-fx=full] .pitch .mk{animation:pdraw 1.4s ease both}
 @media (prefers-reduced-motion:reduce){.hcrowd,.hboards div,.hflag,body::after,.tunnel,.trings i{animation:none!important}}
 html[data-fx=off] .tunnel,html[data-fx=off] .hboards div,html[data-fx=off] .hflag,html[data-fx=off] .hcrowd{animation:none}
 html[data-flags=on] .hflag.r{fill:#fff}
+.hqmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.hqroom{position:relative;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid rgba(var(--gold-rgb),.25);padding:0 0 12px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s;animation:fade .5s calc(var(--i) * 50ms) both}
+.hqroom:hover,.hqroom:focus-visible{transform:translateY(-4px);border-color:var(--gold);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.hqart{display:grid;place-items:center;aspect-ratio:16/9;background:#0b1430 center/cover no-repeat;margin-bottom:8px;position:relative}.hqart::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(0,0,0,.55))}
+.hqart i{font-style:normal;font-size:46px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));transition:transform .3s}.hqroom:hover .hqart i{transform:scale(1.15)}.hqroom b,.hqroom small{padding:0 12px}.hqroom b{font:800 21px "Saira Condensed",Impact,sans-serif;color:var(--gold2)}.hqroom small{color:var(--mut)}
+.kitg{display:grid;grid-template-columns:minmax(300px,1.3fr) minmax(260px,1fr);gap:16px;margin-bottom:18px}@media(max-width:800px){.kitg{grid-template-columns:1fr}}
+.kitstage{position:relative;text-align:center;background:radial-gradient(ellipse at 50% 20%,#1a2d66,#060a18 70%);border:1px solid rgba(var(--gold-rgb),.3);padding:20px;overflow:hidden}
+.kitlight{position:absolute;inset:0;pointer-events:none;background:conic-gradient(from 200deg at 50% -10%,transparent 0 20deg,rgba(255,240,200,.14) 30deg,transparent 40deg,transparent 320deg);animation:kl 6s ease-in-out infinite alternate}@keyframes kl{to{transform:rotate(8deg)}}
+.kitspin{transition:transform .26s ease-in;perspective:800px}.kitspin.sp{transform:rotateY(90deg)}.kitspin .kitimg{width:min(100%,420px);height:auto;aspect-ratio:1}
+.kitbtn{justify-content:center}.kitl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kitc{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font:inherit;cursor:pointer;padding:10px}.kitc.on{border-color:var(--gold)}.kitc img,.kitc .kitimg{width:140px;height:140px;object-fit:contain}
+@media (prefers-reduced-motion:reduce){.kitlight{animation:none}.kitspin{transition:none}}
+.stad{position:relative;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;background:#071028 url(../assets/blender/stadium-orbit.webp) 0 0/600% 400% no-repeat;border:1px solid rgba(var(--gold-rgb),.35);cursor:grab;touch-action:pan-y;display:grid;place-items:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.stad:active{cursor:grabbing}.stbtn{justify-content:center;margin-top:12px}.hqart[style*="trophy"]{background-size:contain}
+.ldoor{transform:rotateY(-58deg)}.locker:hover .ldoor,.locker:focus-visible .ldoor{transform:rotateY(-80deg)}
+.hqart[style*="trophy"]{background-size:contain;background-color:#0b1430}
+.ldoor{transform:rotateY(-80deg)}.locker:hover .ldoor,.locker:focus-visible .ldoor{transform:rotateY(-95deg)}.lname{z-index:2}.locker{perspective:1400px}

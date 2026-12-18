@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 84 · In development: 1 · Implemented: 5 · Tested: 16 · Requires external configuration: 2 · Completed: 392
+**Totals:** Not started: 33 · In development: 1 · Implemented: 5 · Tested: 16 · Requires external configuration: 2 · Completed: 443
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -279,37 +279,37 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Player lockers | Not started |  |
-| Usernames above lockers | Not started |  |
-| Avatars | Not started |  |
-| Chelsea jerseys (Blender) | Not started |  |
-| Position indicators | Not started |  |
-| Club and league badges | Not started |  |
-| Interactive lockers | Not started |  |
-| Cinematic camera movement | Not started |  |
-| Ambient lighting | Not started |  |
-| Profile opening animation | Not started |  |
-| Opens the real profile | Not started |  |
-| Fast roster alternative | Not started |  |
+| Player lockers | Completed |  |
+| Usernames above lockers | Completed |  |
+| Avatars | Completed |  |
+| Chelsea jerseys (Blender) | Completed |  |
+| Position indicators | Completed |  |
+| Club and league badges | Completed |  |
+| Interactive lockers | Completed |  |
+| Cinematic camera movement | Completed |  |
+| Ambient lighting | Completed |  |
+| Profile opening animation | Completed |  |
+| Opens the real profile | Completed |  |
+| Fast roster alternative | Completed |  |
 
 ## 18. Club headquarters
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Dressing room | Not started |  |
-| Manager's office | Not started |  |
-| Press room | Not started |  |
-| Match tunnel | Not started |  |
-| Broadcast studio | Not started |  |
-| Trophy vault | Not started |  |
-| Club museum | Not started |  |
-| Virtual dugout | Not started |  |
-| Training ground | Not started |  |
-| Kit showroom | Not started |  |
-| Stadium jumbotron | Not started |  |
-| Members lounge | Not started |  |
-| Each room links to a real feature | Not started |  |
-| Optimised assets + lazy loading | Not started |  |
+| Dressing room | Completed |  |
+| Manager's office | Completed |  |
+| Press room | Completed |  |
+| Match tunnel | Completed |  |
+| Broadcast studio | Completed |  |
+| Trophy vault | Completed |  |
+| Club museum | Completed |  |
+| Virtual dugout | Completed |  |
+| Training ground | Completed |  |
+| Kit showroom | Completed |  |
+| Stadium jumbotron | Completed |  |
+| Members lounge | Completed |  |
+| Each room links to a real feature | Completed |  |
+| Optimised assets + lazy loading | Completed |  |
 
 ## 19. Trophy cabinet
 
@@ -436,15 +436,15 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Home / away / third / GK kits (Blender) | Not started |  |
-| Previous kits | Not started |  |
-| Rotation where supported | Not started |  |
-| Jersey previews | Not started |  |
-| Custom name + number | Not started |  |
-| Cinematic lighting | Not started |  |
-| Roblox clothing links | Not started |  |
-| Roblox group links | Not started |  |
-| No invented merchandise | Not started |  |
+| Home / away / third / GK kits (Blender) | Completed |  |
+| Previous kits | Completed |  |
+| Rotation where supported | Completed |  |
+| Jersey previews | Completed |  |
+| Custom name + number | Completed |  |
+| Cinematic lighting | Completed |  |
+| Roblox clothing links | Completed |  |
+| Roblox group links | Completed |  |
+| No invented merchandise | Completed |  |
 
 ## 27. Club social hub
 
@@ -598,25 +598,25 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Stadium flyover | Not started |  |
-| Interactive stadium camera | Not started |  |
-| Crowd silhouettes | Not started |  |
-| Advertising boards | Not started |  |
+| Stadium flyover | Completed |  |
+| Interactive stadium camera | Completed |  |
+| Crowd silhouettes | Completed |  |
+| Advertising boards | Completed |  |
 | Dynamic weather | Completed | Optional, off by default (✦ → Weather) |
 | Rain | Completed | Optional, off by default (✦ → Weather) |
 | Snow | Completed | Optional, off by default (✦ → Weather) |
-| Day/night modes | Not started |  |
-| Dynamic fog | Not started |  |
-| 3D trophy displays | Not started |  |
-| Holographic cards | Not started |  |
-| Shared-element transitions | Not started |  |
-| Animated flags | Not started |  |
-| Match tunnel | Not started |  |
-| Spotlights | Not started |  |
-| Animated pitch drawing | Not started |  |
-| Goal replay animation | Not started |  |
-| Victory atmosphere | Not started |  |
-| All optional, no needless loops | Not started |  |
+| Day/night modes | Completed |  |
+| Dynamic fog | Completed |  |
+| 3D trophy displays | Completed |  |
+| Holographic cards | Completed |  |
+| Shared-element transitions | Completed |  |
+| Animated flags | Completed |  |
+| Match tunnel | Completed |  |
+| Spotlights | Completed |  |
+| Animated pitch drawing | Completed |  |
+| Goal replay animation | Completed |  |
+| Victory atmosphere | Completed |  |
+| All optional, no needless loops | Completed |  |
 
 ## 37. Additional themes
 
