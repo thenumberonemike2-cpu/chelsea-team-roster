@@ -169,5 +169,37 @@ function Trophies() {
 }
 PAGES.trophies = Trophies;
 
+/* ================= 22. Club museum & history ================= */
+function autoMilestones() { // derived ONLY from recorded data; each one is labelled as coming from club records
+  const out = [], rs = [...C.RESULTS].filter(r => C.toDate(r.date)).sort((a, b) => C.toDate(a.date) - C.toDate(b.date));
+  if (rs[0]) out.push({ date: rs[0].date, title: "First recorded match", text: `${C.resultOf(rs[0])} ${rs[0].for}–${rs[0].against} v ${C.clubName(rs[0].opponent)}` });
+  const wins = rs.filter(r => r.for > r.against).sort((a, b) => (b.for - b.against) - (a.for - a.against) || C.toDate(a.date) - C.toDate(b.date));
+  if (wins[0]) out.push({ date: wins[0].date, title: "Biggest recorded win", text: `${wins[0].for}–${wins[0].against} v ${C.clubName(wins[0].opponent)}${wins[0].comp ? " (" + wins[0].comp + ")" : ""}` });
+  const tin = C.TRANSFERS.filter(t => t.type === "in" && C.toDate(t.date)).sort((a, b) => C.toDate(a.date) - C.toDate(b.date));
+  if (tin[0]) out.push({ date: tin[0].date, title: "First recorded signing", text: tin[0].player });
+  const tr = C.TROPHIES.filter(t => C.toDate(t.date)).sort((a, b) => C.toDate(a.date) - C.toDate(b.date));
+  if (tr[0]) out.push({ date: tr[0].date, title: "First trophy", text: tr[0].title });
+  return out.map(e => ({ ...e, auto: true }));
+}
+function History() {
+  const H = D.HISTORY || {}, ok = u => /^(assets\/|https:\/\/)/.test(u || "");
+  const tl = [...(H.timeline || []).filter(e => e && e.title), ...autoMilestones()].sort((a, b) => (C.toDate(a.date) || 0) - (C.toDate(b.date) || 0));
+  const ident = [["Founded", H.founded && C.fmtDate(H.founded)], ["Founder", H.founder], ["Identity", H.identity], ["Philosophy", H.philosophy]].filter(x => x[1]);
+  const values = (H.values || []).filter(Boolean), mgr = (H.managers || []).filter(m => m && m.name), vic = (H.victories || []).filter(v => v && v.title), shots = (H.screenshots || []).filter(x => ok(x.src));
+  const nothing = !tl.length && !ident.length && !values.length && !mgr.length && !vic.length && !shots.length;
+  let yr = null;
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="CLUB MUSEUM"><p>The story of Chelsea: founding, identity, values, managers, memorable victories and the moments that shaped the club. Supplied by management or taken straight from club records.</p><//>
+    <${Band} first>${nothing ? html`<${Empty} icon="cup" title="The museum is being prepared">Management adds the club's story in HISTORY (js/data.js). Milestones such as the first recorded match appear automatically once results are recorded.<//>` : html`
+      ${ident.length || values.length ? html`<section class="mus-id">${ident.map(([k, v]) => html`<div key=${k} class="panel"><small>${k}</small><p>${v}</p></div>`)}${values.length ? html`<div class="panel"><small>Club values</small><ul>${values.map(v => html`<li key=${v}>${v}</li>`)}</ul></div>` : ""}</section>` : ""}
+      ${tl.length ? html`<h3>Timeline</h3><ol class="mus-tl">${tl.map((e, i) => { const y = C.toDate(e.date) ? C.toDate(e.date).getFullYear() : null, mark = y !== yr; yr = y;
+        return html`<li key=${i} class=${e.auto ? "auto" : ""}>${mark && y ? html`<span class="mus-y">${y}</span>` : ""}<div class="panel"><small>${e.date ? C.fmtDate(e.date) : "Date not recorded"}${e.auto ? " · from club records" : ""}</small><b>${e.title}</b>${e.text ? html`<p>${e.text}</p>` : ""}${ok(e.image) ? html`<img src=${e.image} alt="" loading="lazy"/>` : ""}</div></li>`; })}</ol>` : ""}
+      ${mgr.length ? html`<h3>Managers</h3><ul class="anl">${mgr.map((m, i) => html`<li key=${i}><span>${m.name}</span><b>${[m.from, m.to || "present"].filter(Boolean).join(" – ")}</b></li>`)}</ul>` : ""}
+      ${vic.length ? html`<h3>Memorable victories</h3><div class="angrid">${vic.map((v, i) => html`<section key=${i} class="an"><small class="muted">${v.date ? C.fmtDate(v.date) : ""}</small><h4>${v.title}</h4>${v.text ? html`<p>${v.text}</p>` : ""}</section>`)}</div>` : ""}
+      ${shots.length ? html`<h3>Historic screenshots</h3><div class="rpls">${shots.map((x, i) => html`<figure key=${i}><img src=${x.src} alt=${x.caption || "Historic screenshot"} loading="lazy"/>${x.caption ? html`<figcaption>${x.caption}</figcaption>` : ""}</figure>`)}</div>` : ""}
+      <p class="muted small">See also: <a href="#trophies">Trophy cabinet</a> · <a href="#hall-of-fame">Hall of Fame</a> · <a href="#awards">Awards</a></p>`}
+    <//></main>`;
+}
+PAGES.history = History;
+
 window.CFC_CLUB = { links };
 })();
