@@ -1895,3 +1895,4 @@ html[data-theme=chelsea] .ccard.locked:hover::after{transform:translateX(100%)}
 .hqart.obj{background-position:center 58%,center,center;background-size:auto 82%,auto,auto;background-repeat:no-repeat;transition:background-size .4s}
 a:hover>.hqart.obj{background-size:auto 92%,auto,auto}
 html[data-theme=chelsea] .ccard.locked .cbk{border-radius:50%}
+.empty .eart{width:150px;height:120px;object-fit:contain;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(80,130,255,.35));animation:rise .8s both}

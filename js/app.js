@@ -189,7 +189,7 @@ const Av = ({ p }) => p.photo ? html`<img class="av" src=${p.photo} alt="" loadi
 const Arm = ({ n }) => { const c = captainOf(n); return c ? html`<span class=${"arm" + (c === "VC" ? " v" : "")} title=${c === "C" ? "Captain" : "Vice-captain"}>${c}</span>` : null; };
 const Ico = ({ d }) => html`<svg viewBox="0 0 24 24" fill="none" stroke="#d6b25e" stroke-width="1.6" aria-hidden="true"><path d=${d}/></svg>`;
 const I = { play: "M6 4l14 8-14 8z", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2", users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.6", cal: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5", ball: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4 4 3-1.5 5h-5L8 10z", news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7", swap: "M4 8h14l-3-3M20 16H6l3 3", cup: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2" };
-const Empty = ({ icon, title, children }) => html`<div class="empty"><${Ico} d=${I[icon || "cal"]}/><b>${title}</b><p>${children}</p></div>`;
+const Empty = ({ icon, title, art, children }) => html`<div class="empty">${art ? html`<img class="eart" src=${art} alt="" loading="lazy"/>` : html`<${Ico} d=${I[icon || "cal"]}/>`}<b>${title}</b><p>${children}</p></div>`;
 const Cup = () => html`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 6h28v14a14 14 0 0 1-28 0z" fill="#d6b25e"/><path d="M18 10H8a10 10 0 0 0 10 12M46 10h10a10 10 0 0 1-10 12" fill="none" stroke="#d6b25e" stroke-width="4"/><rect x="28" y="34" width="8" height="12" fill="#b8932a"/><rect x="18" y="46" width="28" height="8" fill="#d6b25e"/><rect x="14" y="54" width="36" height="6" fill="#b8932a"/></svg>`;
 const Form = ({ s }) => html`<span class="form">${String(s || "").toUpperCase().split("").filter(c => /[WDL]/.test(c)).slice(-5).map((c, i) => html`<span key=${i} class=${"res " + c}>${c}</span>`)}</span>`;
 
@@ -1500,7 +1500,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181555";
+const HUB_V = "202612181600";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
