@@ -12,7 +12,7 @@ window.CLUB_DATA = {
     name: "Chelsea",
     short: "CHE",
     tagline: "Official squad",
-    season: "RFL S6",
+    season: "Chelsea S1",
     discord: "https://discord.gg/YGpp89T4Ym",
     logo: "assets/crest.png",
     captain: "",        // username of the captain, e.g. "Ihkira"
@@ -24,7 +24,7 @@ window.CLUB_DATA = {
 
   /* About Us page. Leave "" / [] for anything not decided yet. */
   ABOUT: {
-    intro: "Chelsea is a virtual competitive football club on Roblox, currently competing in RFL S6.",
+    intro: "Chelsea is a virtual competitive football club on Roblox, currently in Chelsea S1.",
     history: "",
     ambitions: []       // e.g. ["Win RFL S6", "Build a top academy"]
   },

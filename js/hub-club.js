@@ -320,5 +320,50 @@ function Yearbook() {
 }
 PAGES.yearbook = Yearbook;
 
+/* ================= 33. Collectible cards (free, just for fun: no purchases, no real-world value) ================= */
+const RAR = { common: ["Squad", 60, "#8a95a8"], rare: ["Contributor", 25, "#5b8fff"], epic: ["Award winner", 11, "#b56bff"], legendary: ["Legend", 4, "#d6b25e"] };
+function cardSet() { // a card's rarity comes only from recorded achievements, never from invented ratings
+  const hof = new Set((D.HALL_OF_FAME || []).map(h => h.name)), tro = new Set(C.TROPHIES.flatMap(t => t.squad || [])), aw = {};
+  (D.AWARDS || []).forEach(a => (a.winner ? [a.winner] : a.team || []).forEach(n => aw[n] = (aw[n] || 0) + 1));
+  return C.PLAYERS.map(p => { const s = C.STATS[p.name] || {}, r = hof.has(p.name) || tro.has(p.name) ? "legendary" : aw[p.name] ? "epic" : (s.goals > 0 || s.assists > 0 || s.potm > 0 || s.cleanSheets > 0) ? "rare" : "common";
+    return { id: p.name, p, r, why: r === "legendary" ? (hof.has(p.name) ? "Hall of Fame" : "Trophy winner") : r === "epic" ? `${aw[p.name]} award${aw[p.name] > 1 ? "s" : ""}` : r === "rare" ? "Recorded goal contributions" : "Chelsea squad" }; });
+}
+const today = () => new Date().toLocaleDateString("en-CA");
+async function cardPng(c) {
+  await C.fonts(); const W = 630, H = 880, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), col = RAR[c.r][2];
+  C.backdrop(ctx, W, H); ctx.strokeStyle = col; ctx.lineWidth = 14; ctx.strokeRect(7, 7, W - 14, H - 14);
+  const im = c.p.photo ? await C.loadImg(c.p.photo) : null; ctx.save(); ctx.beginPath(); ctx.rect(40, 90, W - 80, 470); ctx.clip(); ctx.fillStyle = "#000"; ctx.fillRect(40, 90, W - 80, 470); if (im) C.cover(ctx, im, 40, 90, W - 80, 470, .5, .3); ctx.restore();
+  C.txt(ctx, RAR[c.r][0].toUpperCase(), 44, 62, 26, col, "left", 800, 6); C.txt(ctx, c.p.number != null ? "#" + c.p.number : "", W - 44, 62, 30, "#f3f1ea", "right", 800);
+  C.goldText(ctx, c.p.name.toUpperCase(), W / 2, 640, C.fit(ctx, c.p.name.toUpperCase(), W - 80, 76), "center");
+  C.txt(ctx, C.POS[c.p.pos] ? C.POS[c.p.pos].one.toUpperCase() : "", W / 2, 690, 26, col, "center", 800, 6); C.txt(ctx, c.why, W / 2, 740, 24, "#cfccc2", "center", 600);
+  C.txt(ctx, "CHELSEA · COLLECTIBLE", W / 2, 830, 20, "#9a9890", "center", 800, 6); return cv;
+}
+function Card({ c, have, onClick }) {
+  const ref = useRef(null), tilt = e => { if (!C.fxOn() || !ref.current) return; const b = ref.current.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
+    ref.current.style.setProperty("--rx", (-y * 14) + "deg"); ref.current.style.setProperty("--ry", (x * 14) + "deg"); ref.current.style.setProperty("--hx", (x + .5) * 100 + "%"); };
+  if (!have) return html`<div class="ccard locked" aria-label="Not collected yet"><span>?</span></div>`;
+  return html`<button ref=${ref} class=${"ccard r-" + c.r} onMouseMove=${tilt} onMouseLeave=${() => { if (ref.current) { ref.current.style.setProperty("--rx", "0deg"); ref.current.style.setProperty("--ry", "0deg"); } }} onClick=${onClick} aria-label=${`${c.p.name}, ${RAR[c.r][0]} card`}>
+    <span class="cph">${c.p.photo ? html`<img src=${c.p.photo} alt="" loading="lazy"/>` : c.p.name[0]}</span><small>${RAR[c.r][0]}</small><b>${c.p.name}</b><em>${c.why}</em>${have > 1 ? html`<i>×${have}</i>` : ""}</button>`;
+}
+function Cards({ setJob }) {
+  const set = useMemo(cardSet, []), [col, setCol] = useState(() => C.store.get("cfc:cards", { owned: {}, day: "" })), [pack, setPack] = useState(null), [view, setView] = useState(null), [flt, setFlt] = useState("all");
+  const save = v => { setCol(v); C.store.set("cfc:cards", v); }, canOpen = col.day !== today();
+  const draw = () => { const pool = set.flatMap(c => Array(RAR[c.r][1]).fill(c)); return Array.from({ length: Math.min(3, set.length) }, () => pool[Math.floor(Math.random() * pool.length)]); };
+  const open = () => { if (!canOpen || !set.length) return; const got = draw(), owned = { ...col.owned }; got.forEach(c => owned[c.id] = (owned[c.id] || 0) + 1); save({ owned, day: today() }); setPack({ got, shown: 0 }); C.sfx("reveal"); };
+  const n = set.filter(c => col.owned[c.id]).length, list = set.filter(c => flt === "all" || c.r === flt);
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="COLLECTIBLE CARDS"><p>Collect a card for every Chelsea player. Open one free pack of 3 every day. Rarity comes only from real achievements: recorded goal contributions, awards, trophies and the Hall of Fame. Just for fun: nothing is bought or sold, and cards have no real-world value.</p><//>
+    <${Band} first>${!set.length ? html`<${Empty} icon="users" title="No players yet">Cards appear once the squad is listed.<//>` : html`
+      <div class="cbar"><div><b>${n} / ${set.length}</b> collected</div><button class="btn mag" disabled=${!canOpen} onClick=${open}>${canOpen ? "Open today's free pack" : "Next free pack tomorrow"}</button>
+        <label class="fl"><span>Rarity</span><select value=${flt} onChange=${e => setFlt(e.target.value)}><option value="all">All</option>${Object.entries(RAR).map(([k, v]) => html`<option key=${k} value=${k}>${v[0]} (${set.filter(c => c.r === k).length})</option>`)}</select></label></div>
+      <p class="muted small">Odds per card: ${Object.entries(RAR).filter(([k]) => set.some(c => c.r === k)).map(([k, v]) => { const tot = set.reduce((a, c) => a + RAR[c.r][1], 0), w = set.filter(c => c.r === k).length * v[1]; return `${v[0]} ${Math.round(w / tot * 100)}%`; }).join(" · ")}. Your collection is saved in this browser only.</p>
+      <div class="cgrid">${list.map(c => html`<${Card} key=${c.id} c=${c} have=${col.owned[c.id] || 0} onClick=${() => setView(c)}/>`)}</div>`}<//>
+    ${pack && html`<${C.Modal} onClose=${() => setPack(null)} label="Pack opening" render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><h2>Today's pack</h2>
+      <div class="cpk">${pack.got.map((c, k) => k < pack.shown ? html`<div key=${k} class="cflip"><${Card} c=${c} have=${1} onClick=${() => {}}/></div>` : html`<button key=${k} class="ccard back" aria-label="Reveal card" onClick=${() => { C.sfx("reveal"); setPack({ ...pack, shown: Math.max(pack.shown, k + 1) }); }}><span>CFC</span></button>`)}</div>
+      ${pack.shown >= pack.got.length ? html`<button class="btn sm o" onClick=${cl}>Add to album</button>` : html`<p class="muted small">Tap each card to reveal it.</p>`}</div>`}/>`}
+    ${view && html`<${C.Modal} onClose=${() => setView(null)} label=${view.p.name + " card"} render=${cl => html`<div class="cpack"><button class="x" onClick=${cl} aria-label="Close">✕</button><${Card} c=${view} have=${col.owned[view.id]} onClick=${() => {}}/>
+      <div class="btns"><a class="btn sm o" href=${"#" + C.slug(view.p.name)}>Player profile</a><button class="btn sm mag" onClick=${() => setJob({ title: "Collectible card", file: `chelsea-card-${C.slug(view.p.name)}.png`, make: () => cardPng(view) })}>Download card</button></div></div>`}/>`}</main>`;
+}
+PAGES.cards = Cards;
+
 window.CFC_CLUB = { links };
 })();

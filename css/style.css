@@ -1551,3 +1551,18 @@ html[data-tilt=off] .tilting{transform:none!important}
 .ybk .ant td{color:#1a1a1a;border-color:#d8cfb8}.ysig div{display:grid;grid-template-columns:repeat(2,1fr);gap:26px 30px}.ysig span{border-bottom:1px solid #777;height:34px}
 @media print{#printroot .ybk{box-shadow:none;max-width:none;margin:0;padding:0;background:#fff}#printroot .ycov{break-after:page;padding-top:30vh}#printroot .ybk section{break-inside:auto}#printroot .ysig{break-before:page}}
 @media(max-width:600px){.ybk{padding:20px 12px}.ysq{grid-template-columns:1fr}.ycov h2{font-size:52px}.ybk .ant{font-size:12px;table-layout:fixed;width:100%}.ybk .ant td{word-break:break-word;padding:4px}}
+.cbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:6px}.cbar b{font:800 28px "Saira Condensed",Impact,sans-serif;color:var(--gold2)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:12px}
+.ccard{--c:#8a95a8;--rx:0deg;--ry:0deg;--hx:50%;position:relative;aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:10px 8px;overflow:hidden;
+  background:linear-gradient(160deg,#101a36,#060a18);border:3px solid var(--c);color:var(--ink);font:inherit;cursor:pointer;transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .15s,box-shadow .2s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ccard.r-rare{--c:#5b8fff}.ccard.r-epic{--c:#b56bff}.ccard.r-legendary{--c:#d6b25e}.ccard:hover{box-shadow:0 10px 34px color-mix(in srgb,var(--c) 45%,transparent)}
+.ccard:not(.r-common):not(.locked):not(.back)::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) var(--hx),transparent 70%);mix-blend-mode:overlay;pointer-events:none}
+.cph{position:absolute;inset:0 0 34%;display:grid;place-items:center;font:900 60px "Saira Condensed",Impact,sans-serif;color:var(--c);background:#000}.cph img{width:100%;height:100%;object-fit:cover}
+.ccard small{position:relative;color:var(--c);font:800 10px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase}.ccard b{position:relative;font:800 19px/1 "Saira Condensed",Impact,sans-serif;color:var(--gold2);text-align:center;word-break:break-word}.ccard em{position:relative;font-style:normal;font-size:11px;color:var(--mut);text-align:center}
+.ccard i{position:absolute;top:6px;right:6px;background:var(--c);color:#000;font:800 12px Barlow,sans-serif;padding:1px 6px;font-style:normal}
+.ccard.locked{cursor:default;border-style:dashed;border-color:#333;justify-content:center}.ccard.locked span{font:900 46px "Saira Condensed",Impact,sans-serif;color:#333}
+.ccard.back{border-color:var(--gold);justify-content:center;background:repeating-linear-gradient(45deg,#0a1a5a 0 10px,#081446 10px 20px)}.ccard.back span{font:900 40px "Saira Condensed",Impact,sans-serif;color:var(--gold);letter-spacing:.1em}
+.cpack{position:relative;background:var(--panel);padding:26px;width:min(620px,94vw);text-align:center}.cpack>.ccard{width:220px;margin:6px auto 14px}.cpk{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.cflip{animation:cflip .6s ease}@keyframes cflip{from{transform:rotateY(90deg) scale(.9)}}@media (prefers-reduced-motion:reduce){.cflip{animation:none}.ccard{transform:none}}
+/* phone: keep modal buttons clear of the (always-visible) radio video tile */
+@media(max-width:600px){.ov{place-items:start center;overflow-y:auto;padding-bottom:260px}}

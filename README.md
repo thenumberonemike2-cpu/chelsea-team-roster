@@ -1,6 +1,6 @@
 # Chelsea Team Roster
 
-Website for **Chelsea**, a virtual competitive football club on Roblox (RFL S6).
+Website for **Chelsea**, a virtual competitive football club on Roblox (Chelsea S1).
 It is a fan-made club site and is not the official website of Chelsea FC.
 
 Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/
