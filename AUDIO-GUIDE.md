@@ -55,6 +55,6 @@ To trigger a sound from your own code, use `sfx("lineup")` in `js/app.js`, or ca
 Open the ✦ button (bottom-left) and choose **Audio & music settings**, or use the gear icon in the player.
 - **Presets:** Cinematic, Matchday, Music only, Minimal, Silent, Custom.
 - **Volume:** master, plus separate volume and on/off for music, interface, cinematic, stadium ambience and matchday.
-- **Toggles:** mute all, hover sounds, crossfade, music ducking, pause music when a video or broadcast opens, ad-free sources only, remember playback position.
+- **Toggles:** mute all, hover sounds, fade between songs (the current song fades out over its last 3 seconds, then the next starts — not a true overlap crossfade), music ducking, pause music when a video or broadcast opens, ad-free sources only, remember playback position.
 
 Everything is saved in the browser (`localStorage`, key `cfc:audio`). Nothing is sent anywhere, and the site needs no API keys.

@@ -152,7 +152,7 @@ function Badge({ k, x, ex, size, tip }) {
     ${c.img ? html`<img src=${c.img} alt="" loading="lazy"/>` : html`<span class="mono">${c.mono || initials(c.name)}</span>`}</span>`;
 }
 const Badges = ({ p }) => html`${p.clubs.map(k => html`<${Badge} key=${"c" + k} k=${k}/>`)}${p.former.filter(k => !p.clubs.includes(k)).map(k => html`<${Badge} key=${"f" + k} k=${k} ex/>`)}`;
-const Tags = ({ p }) => html`${p.clubs.map(k => html`<span key=${"c" + k} class="tag">${CLUBS[k].name}</span>`)}${p.former.map(k => html`<span key=${"f" + k} class="tag ex">Ex-${CLUBS[k].name}</span>`)}`;
+const Tags = ({ p }) => html`${p.ffSusp ? html`<span class="tag susp">Suspended · ${p.ffSusp}</span>` : ""}${p.ffLeft ? html`<span class="tag ex">Left ${fmtDate(p.ffLeft)}</span>` : ""}${p.clubs.map(k => html`<span key=${"c" + k} class="tag">${CLUBS[k].name}</span>`)}${p.former.map(k => html`<span key=${"f" + k} class="tag ex">Ex-${CLUBS[k].name}</span>`)}`;
 const keyBadge = p => p.clubs[0] || p.former[0];
 function BigBadge({ p, cls }) { const c = CLUBS[keyBadge(p)] || CLUBS.chelsea; return c.img ? html`<img class=${cls || "big"} src=${c.img} alt=${c.name}/>` : html`<span class=${"mono " + (cls || "big")}>${c.mono}</span>`; }
 const Disc = ({ p, c }) => html`<span class="disc" style=${{ "--c": c || POS[p.pos].c }}>${p.photo ? html`<img class="ph" src=${p.photo} alt="" draggable="false"/>` : (CLUBS[keyBadge(p)] || {}).img ? html`<img class="bg" src=${CLUBS[keyBadge(p)].img} alt="" draggable="false"/>` : html`<span class="mono">${initials(p.name)}</span>`}</span>`;
@@ -435,6 +435,7 @@ function Roster({ open }) {
   useEffect(() => { const f = e => e.detail.setRows("#roster-out", PLAYERS.map(p => ({ Username: p.name, Position: POS[p.pos].one, "Club / league": p.clubs.map(k => CLUBS[k].name).join(", "), "Previous experience": p.former.map(k => "Ex-" + CLUBS[k].name).join(", ") }))); addEventListener("claude:export", f); return () => removeEventListener("claude:export", f); }, []);
   return html`<main class="page">
     <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><//>
+    ${(NEW_SIGNINGS.length || FORMER.length) ? html`<div class="wrap ffroster">${NEW_SIGNINGS.length ? html`<p><b>Officially signed</b> — profile coming soon: ${NEW_SIGNINGS.map(s => s.name).join(", ")}</p>` : ""}${FORMER.length ? html`<p><b>Former players</b>: ${FORMER.map(p => html`<a key=${p.name} href=${"#" + slug(p.name)}>${p.name}</a>`)}</p>` : ""}<${FFCredit}/></div>` : ""}
     <div class="ctl"><div class="wrap">
       <div class="tabs" role="group" aria-label="Filter by position">
         ${[["ALL", "All"], ...ORDER.map(k => [k, k]), ["FAV", "★ Favourites"]].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": POS[k] ? POS[k].c : "var(--gold)" }} aria-pressed=${pos === k} onClick=${() => set({ pos: k })}><i></i>${t}</button>`)}
@@ -579,7 +580,10 @@ function LineupEditor({ setJob }) {
             <button class="btn sm mag" onClick=${() => setJob({ title: "Starting 7 announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
             <button class="btn sm o" onClick=${auto}>Auto-fill</button><button class="btn sm o" onClick=${copy}>Copy text</button>
             <button class="btn sm o" onClick=${() => { save(blank(L.f)); toast("Lineup cleared"); }}>Clear</button></div></div>
-        <div class="panel pad" style=${{ borderColor: "rgba(214,178,94,.45)" }}><h3>Publish (admins)</h3>
+        <div class="panel pad" style=${{ borderColor: "rgba(214,178,94,.45)" }}><h3>Publish (admins)</h3><${DraftMode} what="the Starting 7"/>
+          <${PublishBtn} roles=${["owner", "manager"]} label="Publish to website" disabled=${!filled} summary=${`${L.f} · ${L.xi.filter(Boolean).length} players${L.cap ? " · captain " + L.cap : ""}`}
+            run=${s => adminAuth.publish("cfc_site", { key: "lineup", updated_by: s.user, updated_at: new Date().toISOString(), data: { formation: L.f, xi: L.xi.map(n => n || ""), subs: L.subs.filter(Boolean), captain: L.cap || "", viceCaptain: L.vc || "", published: new Date().toISOString().slice(0, 10) } }, "publish lineup")}/>
+          <p class="muted small" style=${{ margin: "10px 0" }}>Or publish through GitHub:</p>
           <ol class="req" style=${{ margin: "0 0 12px" }}><li>Press <b>Copy for data.js</b>.</li><li>Open <b>data.js on GitHub</b> and replace the whole <code>LINEUP: { … },</code> block with what you copied.</li><li>Commit — the official Starting XI updates in about a minute.</li></ol>
           <div class="btns"><button class="btn sm mag" onClick=${async () => { try { await navigator.clipboard.writeText(snippet()); toast("Copied — paste it into data.js"); } catch (e) { setShowCode(true); toast("Copy blocked — select the code below", true); } }} disabled=${!filled}>Copy for data.js</button>
             <a class="btn sm o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Open data.js on GitHub</a>
@@ -683,7 +687,7 @@ function Record() {
     <div class="stat" style=${{ "--c": "#ff4d61" }}><${Count} to=${l} c="#ff4d61" max=${RESULTS.length}/><span>Lost</span></div><div class="stat"><b>${gf}:${ga}</b><span>Goals for : against</span></div></div>`;
 }
 function Table({ route }) {
-  const rows = sorted(STANDINGS.map(r => ({ ...r, pts: r.pts != null ? r.pts : (+r.w || 0) * 3 + (+r.d || 0), gd: (+r.gf || 0) - (+r.ga || 0) })), (a, b) => b.pts - a.pts || b.gd - a.gd || (b.gf || 0) - (a.gf || 0));
+  const rows = sorted(STANDINGS.map(r => ({ ...r, pts: r.pts != null ? r.pts : (+r.w || 0) * 3 + (+r.d || 0), gd: (+r.gf || 0) - (+r.ga || 0) })), (a, b) => b.pts - a.pts || b.gd - a.gd || (b.gf || 0) - (a.gf || 0) || (a.pos || 0) - (b.pos || 0));
   const prev = useMemo(() => store.get("cfc:table", {}), []); // positions last time this visitor looked
   useEffect(() => { const o = {}; rows.forEach((r, i) => o[r.team] = i + 1); if (rows.length) store.set("cfc:table", o); }, []);
   return html`<main class="page"><${Hero} sm kick=${TEAM.season || "LEAGUE"} title="LEAGUE TABLE"><p>Standings with points, goal difference and recent form. Arrows show movement since your last visit.</p><//>
@@ -692,7 +696,7 @@ function Table({ route }) {
         <tbody>${rows.map((r, i) => { const was = prev[r.team], mv = was ? was - (i + 1) : 0;
           return html`<tr key=${r.team} class=${(r.team === TEAM.name ? "us " : "") + (mv ? "moved " + (mv > 0 ? "up" : "dn") : "")} style=${{ "--i": i }}><td>${i + 1}${mv ? html`<span class="mv">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</span>` : ""}</td>
           <td class="l"><span class="team"><${Badge} x=${r.team === TEAM.name ? TEAM.logo : (r.badge || r.team)} tip=""/><b>${r.team}</b></span></td>
-          <td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd > 0 ? "+" + r.gd : r.gd}</td><td class="pts">${r.pts}</td><td>${r.form ? html`<${Form} s=${r.form}/>` : "—"}</td></tr>`; })}</tbody></table></div>`
+          <td>${r.p ?? "—"}</td><td>${r.w ?? "—"}</td><td>${r.d ?? "—"}</td><td>${r.l ?? "—"}</td><td>${r.gf ?? "—"}</td><td>${r.ga ?? "—"}</td><td>${r.gf == null ? "—" : r.gd > 0 ? "+" + r.gd : r.gd}</td><td class="pts">${r.pts}</td><td>${r.form ? html`<${Form} s=${r.form}/>` : "—"}</td></tr>`; })}</tbody></table></div>`
         : html`<${Empty} icon="table" title="Table not published yet">League standings appear here once the season table is released.<//>`}<//></main>`;
 }
 
@@ -826,7 +830,7 @@ function Recruitment() {
 
 /* ================= individual player pages (#player-<name>) ================= */
 const slug = n => "player-" + String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const bySlug = () => Object.fromEntries(PLAYERS.map(p => [slug(p.name), p]));
+const bySlug = () => Object.fromEntries([...PLAYERS, ...FORMER].map(p => [slug(p.name), p]));
 const isLeague = k => CLUBS[k] && CLUBS[k].type === "league";
 const aff = p => ({ leagues: p.clubs.filter(isLeague), clubs: p.clubs.filter(k => !isLeague(k)), exLeagues: p.former.filter(isLeague), exClubs: p.former.filter(k => !isLeague(k)) });
 const favs = { get: () => { try { return JSON.parse(localStorage.getItem("cfc:favs")) || []; } catch (e) { return []; } }, set: a => { try { localStorage.setItem("cfc:favs", JSON.stringify(a)); } catch (e) {} } };
@@ -1077,63 +1081,75 @@ function Studio({ setJob }) {
       </div></div><//></main>`;
 }
 
-/* ================= admin sign-in =================
-   Admins are listed in data.js (ADMINS) as username + salted PBKDF2 hash — the password itself is never stored anywhere.
-   shortcut: this locks the admin tools in the browser; it can't stop someone editing the repo. Every real change still goes
-   through GitHub, which has its own login. Move to Supabase Auth when the Supabase project is connected. */
-const ADMINS = Array.isArray(D.ADMINS) ? D.ADMINS.filter(a => a && a.user && a.salt && a.hash) : [];
-const PBKDF2_ITER = 210000;
-const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function hashPw(user, pass, salt) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new Uint8Array([...unb64(salt), ...new TextEncoder().encode(user.toLowerCase())]), iterations: PBKDF2_ITER }, key, 256);
-  return b64(new Uint8Array(bits));
+/* ================= admin sign-in (Supabase Auth) =================
+   Real sign-in happens on Supabase's servers; the database's row-level security decides what each admin may change.
+   No passwords or password hashes live in this public site. Without Supabase, the admin tools still work as
+   LOCAL DRAFTS (this browser only) that you publish by pasting into data.js on GitHub. */
+const adminAuth = (() => {
+  const K = "cfc:sb-session"; let s = null; try { s = JSON.parse(sessionStorage.getItem(K)); } catch (e) {}
+  const save = v => { s = v; try { v ? sessionStorage.setItem(K, JSON.stringify(v)) : sessionStorage.removeItem(K); } catch (e) {} dispatchEvent(new Event("cfc:auth")); };
+  const authFetch = async (path, body) => { const c = sbCfg(); const r = await fetch(`${c.url}/auth/v1/${path}`, { method: "POST", headers: { apikey: c.anonKey, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "Sign-in failed"); return j; };
+  async function role(tok, uid) { const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/ff_admins?select=username,role&user_id=eq.${uid}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + tok } }); const j = r.ok ? await r.json() : []; return j[0] || null; }
+  async function signIn(login, password) {
+    const email = login.includes("@") ? login.trim() : `${login.trim().toLowerCase()}@${(TEAM.footyflow || {}).adminDomain || "admins.chelsea.local"}`;
+    const t = await authFetch("token?grant_type=password", { email, password });
+    const a = await role(t.access_token, t.user.id);
+    if (!a) { authFetch("logout", {}).catch(() => {}); throw new Error("This account isn't a club admin."); }
+    save({ token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000, uid: t.user.id, user: a.username, role: a.role }); return s;
+  }
+  async function fresh() { // refresh the token before it expires
+    if (!s) return null; if (Date.now() < s.exp) return s;
+    try { const t = await authFetch("token?grant_type=refresh_token", { refresh_token: s.refresh }); save({ ...s, token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000 }); return s; } catch (e) { save(null); return null; }
+  }
+  async function rest(method, table, body, query = "") { const ss = await fresh(); if (!ss) throw new Error("Please sign in again.");
+    const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${table}${query}`, { method, headers: { apikey: c.anonKey, Authorization: "Bearer " + ss.token, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 401 || r.status === 403 || /row-level security/.test(j.message || "") ? "Your account isn't allowed to do that." : j.message || "Publishing failed (" + r.status + ")"); } }
+  async function publish(table, row, action) { await rest("POST", table, row); rest("POST", "cfc_audit", { username: s.user, action, details: { table, key: row.key } }).catch(() => {}); ffSync.hash = ""; ffRefresh(); }
+  return { session: () => (s && sbCfg() ? s : null), token: () => (s && sbCfg() && Date.now() < s.exp ? s.token : null), signIn, signOut: () => { if (s) authFetch("logout", {}).catch(() => {}); save(null); }, publish, rest, can: r => !!s && (r === "any" || r.includes(s.role)) };
+})();
+const adminSession = () => adminAuth.session();
+const gated = C => props => !sbCfg() || adminSession() ? html`<${C} ...${props}/>` : html`<${AdminHub} next=${location.hash.slice(1)}/>`;
+/* publish straight to the website (signed-in admins): preview, confirm, then write */
+function PublishBtn({ roles, label, summary, run, disabled }) {
+  const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false), s = adminSession();
+  if (!s) return null;
+  if (!adminAuth.can(roles)) return html`<p class="muted small">Your role (${s.role}) can't publish this.</p>`;
+  const go = async () => { setBusy(true); try { await run(s); toast("Published — live for everyone"); setAsk(false); } catch (e) { toast(e.message, true); } setBusy(false); };
+  return ask ? html`<div class="pubask" role="alertdialog" aria-label="Confirm publish"><b>Publish to the website?</b><p>${summary}</p><p class="muted small">Everyone will see this straight away.</p>
+      <div class="btns"><button class="btn sm mag" disabled=${busy} onClick=${go}>${busy ? "Publishing…" : "Yes, publish"}</button><button class="btn sm o" disabled=${busy} onClick=${() => setAsk(false)}>Cancel</button></div></div>`
+    : html`<button class="btn sm mag" disabled=${disabled} onClick=${() => setAsk(true)}>${label}</button>`;
 }
-const sameHash = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-function adminSession() { try { const s = JSON.parse(sessionStorage.getItem("cfc:admin")); if (s && s.exp > Date.now() && ADMINS.some(a => a.user.toLowerCase() === s.user.toLowerCase())) return s; } catch (e) {} return null; }
-const gated = C => props => adminSession() ? html`<${C} ...${props}/>` : html`<${AdminHub} next=${location.hash.slice(1)}/>`;
+/* banner on admin tools: where does this go? */
+function DraftMode({ what }) {
+  const s = adminSession();
+  return s ? html`<div class="draftbar pub"><b>Signed in as ${s.user} (${s.role})</b> — “Publish to website” makes ${what} public for everyone. <a href="#admin">Admin</a></div>`
+    : html`<div class="draftbar"><b>Local draft</b> — saved in this browser only. ${sbCfg() ? html`<a href="#admin">Sign in</a> to publish directly, or` : "To make it public,"} use <b>Copy for data.js</b> and paste it on GitHub.</div>`;
+}
 function SignIn({ next }) {
-  const [u, setU] = useState(""), [p, setP] = useState(""), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [lock, setLock] = useState(0);
-  const fails = useRef(+(sessionStorage.getItem("cfc:fails") || 0));
-  useEffect(() => { if (!lock) return; const t = setInterval(() => setLock(l => Math.max(0, l - 1)), 1000); return () => clearInterval(t); }, [lock > 0]);
-  const go = async e => {
-    e.preventDefault(); if (busy || lock) return; setErr(""); setBusy(true);
-    const a = ADMINS.find(x => x.user.toLowerCase() === u.trim().toLowerCase());
-    const h = await hashPw(u.trim(), p, a ? a.salt : "AAAAAAAAAAAAAAAAAAAAAA=="); // hash even for unknown users so timing doesn't reveal usernames
-    if (a && sameHash(h, a.hash)) { sessionStorage.setItem("cfc:admin", JSON.stringify({ user: a.user, exp: Date.now() + 8 * 3600e3 })); sessionStorage.removeItem("cfc:fails"); toast("Signed in as " + a.user); location.hash = next && next !== "admin" ? next : "admin"; dispatchEvent(new Event("cfc:auth")); }
-    else { fails.current++; sessionStorage.setItem("cfc:fails", fails.current); setErr("Wrong username or password."); if (fails.current >= 5) setLock(Math.min(300, 15 * 2 ** (fails.current - 5))); setP(""); }
-    setBusy(false);
-  };
+  const [u, setU] = useState(""), [p, setP] = useState(""), [show, setShow] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const go = async e => { e.preventDefault(); if (busy) return; setErr(""); setBusy(true);
+    try { const s = await adminAuth.signIn(u, p); toast("Signed in as " + s.user); location.hash = next && next !== "admin" ? next : "admin"; }
+    catch (x) { setErr(/invalid login|credentials/i.test(x.message) ? "Wrong username or password." : x.message); setP(""); }
+    setBusy(false); };
   return html`<form class="panel pad signin" onSubmit=${go} autocomplete="on">
-    <h3>Admin sign in</h3><p class="muted" style=${{ marginTop: 0 }}>For club management only.</p>
-    <label class="fl"><span>Username</span><input name="username" autocomplete="username" value=${u} onInput=${e => setU(e.target.value)} required/></label>
+    <h3>Admin sign in</h3><p class="muted" style=${{ marginTop: 0 }}>Club management only. Checked by Supabase — no passwords are stored on this site.</p>
+    <label class="fl"><span>Username or email</span><input name="username" autocomplete="username" value=${u} onInput=${e => setU(e.target.value)} required/></label>
     <label class="fl"><span>Password</span><span class="pw"><input name="password" type=${show ? "text" : "password"} autocomplete="current-password" value=${p} onInput=${e => setP(e.target.value)} required/><button type="button" class="btn sm o" onClick=${() => setShow(!show)} aria-label=${show ? "Hide password" : "Show password"}>${show ? "Hide" : "Show"}</button></span></label>
     ${err && html`<p class="formerr" role="alert">${err}</p>`}
-    <button class="btn mag" type="submit" disabled=${busy || lock > 0}>${busy ? "Checking…" : lock ? `Too many tries — wait ${lock}s` : "Sign in"}</button></form>`;
-}
-function AdminSetup() {
-  const [u, setU] = useState(""), [p, setP] = useState(""), [p2, setP2] = useState(""), [out, setOut] = useState(""), [busy, setBusy] = useState(false);
-  const bad = !/^[A-Za-z0-9_.-]{3,24}$/.test(u.trim()) ? "Username: 3–24 letters, numbers, . _ -" : p.length < 10 ? "Password: at least 10 characters" : p !== p2 ? "Passwords don't match" : "";
-  const make = async e => { e.preventDefault(); if (bad) return; setBusy(true); const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-    setOut(`{ user: ${JSON.stringify(u.trim())}, salt: "${salt}", hash: "${await hashPw(u.trim(), p, salt)}" }`); setP(""); setP2(""); setBusy(false); };
-  return html`<form class="panel pad signin" onSubmit=${make}>
-    <h3>Add an admin</h3><p class="muted" style=${{ marginTop: 0 }}>Creates a locked entry for <code>data.js</code>. The password never leaves this page and isn't saved anywhere — only a scrambled fingerprint of it.</p>
-    <label class="fl"><span>Username</span><input autocomplete="off" value=${u} onInput=${e => setU(e.target.value)}/></label>
-    <label class="fl"><span>Password (10+ characters)</span><input type="password" autocomplete="new-password" value=${p} onInput=${e => setP(e.target.value)}/></label>
-    <label class="fl"><span>Confirm password</span><input type="password" autocomplete="new-password" value=${p2} onInput=${e => setP2(e.target.value)}/></label>
-    ${(u || p) && bad && html`<p class="formerr">${bad}</p>`}
-    <button class="btn mag" disabled=${!!bad || busy}>${busy ? "Locking…" : "Create admin entry"}</button>
-    ${out && html`<div class="admout"><p>Add this line inside <code>ADMINS: [ … ]</code> in <code>js/data.js</code> on GitHub, then commit:</p><pre class="code">${out},</pre>
-      <div class="btns"><button type="button" class="btn sm mag" onClick=${() => copyLink(out + ",", "Admin entry")}>Copy</button><a class="btn sm o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Open data.js on GitHub</a></div></div>`}</form>`;
+    <button class="btn mag" type="submit" disabled=${busy}>${busy ? "Checking…" : "Sign in"}</button></form>`;
 }
 function AdminHub({ next }) {
   const [, re] = useState(0); useEffect(() => { const f = () => re(x => x + 1); addEventListener("cfc:auth", f); return () => removeEventListener("cfc:auth", f); }, []);
-  const s = adminSession();
-  const out = () => { sessionStorage.removeItem("cfc:admin"); toast("Signed out"); re(x => x + 1); dispatchEvent(new Event("cfc:auth")); };
-  return html`<main class="page"><${Hero} sm kick="CLUB MANAGEMENT" title="ADMIN"><p>${s ? `Signed in as ${s.user}.` : "Sign in to use the lineup editor and match admin."}</p><//>
-    <${Band} first>${!s ? html`<div class="adm">${ADMINS.length ? html`<${SignIn} next=${next}/>` : html`<div class="panel pad"><h3>No admins yet</h3><p class="muted">Create the first admin entry on the right and add it to data.js. After GitHub updates (about a minute), sign in here.</p></div>`}<${AdminSetup}/></div>`
-      : html`<div class="adm"><div class="panel pad"><h3>Admin tools</h3><div class="btns"><a class="btn mag" href="#lineup-editor">Lineup editor</a><a class="btn o" href="#match-admin">Match admin</a><a class="btn o" href="#studio">Creative studio</a><a class="btn o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Edit data.js</a></div>
-          <p class="muted" style=${{ marginTop: "14px" }}>Changes go live when you commit them on GitHub. Your sign-in lasts 8 hours on this tab.</p><button class="btn sm o" onClick=${out}>Sign out</button></div><${AdminSetup}/></div>`}<//></main>`;
+  const s = adminSession(), tools = html`<div class="btns"><a class="btn mag" href="#lineup-editor">Lineup editor</a><a class="btn o" href="#match-admin">Match admin</a><a class="btn o" href="#studio">Creative studio</a><a class="btn o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Edit data.js on GitHub</a></div>`;
+  return html`<main class="page"><${Hero} sm kick="CLUB MANAGEMENT" title="ADMIN"><p>${s ? `Signed in as ${s.user} (${s.role}).` : sbCfg() ? "Sign in to publish the lineup, live match and broadcasts straight to the site." : "Admin tools for club management."}</p><//>
+    <${Band} first><div class="adm">
+      ${!sbCfg() ? html`<div class="panel pad"><h3>Local draft mode</h3><p class="muted">Secure sign-in isn't set up yet, so the admin tools make <b>local drafts</b> (this browser only). Publish them by pasting the generated code into <code>js/data.js</code> on GitHub — GitHub's own login protects that.</p>${tools}</div>
+        <div class="panel pad"><h3>Turn on secure sign-in</h3><p class="muted">Connect Supabase (free) to sign in with a real account and publish straight from the site. Steps are in <code>SUPABASE-SETUP.md</code> in the repo.</p></div>`
+      : !s ? html`<${SignIn} next=${next}/><div class="panel pad"><h3>No account?</h3><p class="muted">Admin accounts are created by the club owner in the Supabase dashboard (see SUPABASE-SETUP.md). You can still make local drafts and publish them through GitHub.</p>${tools}</div>`
+      : html`<div class="panel pad"><h3>Admin tools</h3>${tools}<p class="muted" style=${{ marginTop: "14px" }}>${s.role === "editor" ? "Editors can publish the live match and broadcasts. Owners and managers can also publish the lineup." : "You can publish the lineup, live match and broadcasts."} Every publish is logged.</p>
+          <button class="btn sm o" onClick=${() => { adminAuth.signOut(); toast("Signed out"); }}>Sign out</button></div>`}
+    </div><//></main>`;
 }
 /* Chelsea Radio page: js/radio.js renders the player (and the RF24 videos) into #cr-pageslot */
 function RadioPage() {
@@ -1332,7 +1348,15 @@ function MatchAdmin() {
         <button class="btn sm mag" onClick=${addEv}>+ Add event</button>
         <label class="fl" style=${{ marginTop: "16px" }}><span>Match report</span><textarea value=${d.live.report} onInput=${e => setL("report", e.target.value)} rows="4"></textarea></label>
         <div class="prevw"><small class="muted">Preview</small><${Scoreboard} L=${L}/></div></div></div>`}
-    ${tab === "p" && html`<div class="panel pad adc">
+    ${tab === "p" && html`<div class="panel pad adc"><${DraftMode} what="the live match and broadcasts"/>
+        <div class="btns" style=${{ marginBottom: "12px" }}><${PublishBtn} roles="any" label="Publish live match" summary=${`${L.active ? "LIVE · " + L.opponent + " " + L.score.join("–") : "No match live"} · ${L.events.length} event(s)`}
+            run=${s => adminAuth.publish("cfc_site", { key: "live", updated_by: s.user, updated_at: new Date().toISOString(), data: cleanLive(d.live) }, "publish live match")}/>
+          <${PublishBtn} roles="any" label="Publish broadcasts" summary=${`${d.b.map(cleanB).filter(Boolean).length} valid broadcast link(s); removed ones are taken down`}
+            run=${async s => { const list = d.b.map(cleanB).filter(Boolean);
+              for (const b of list) await adminAuth.rest("POST", "ff_broadcasts", { key: "site-" + b.id, label: b.title || null, voice_url: b.channelUrl || null, invite: b.invite || null, youtube: b.platform === "youtube" ? b.url || null : null, platform: b.platform === "youtube" ? "YouTube" : "Discord", status: b.status === "live" ? "live" : b.status === "ended" ? "ended" : "scheduled", enabled: b.enabled !== false, home: null, away: null });
+              const keep = list.map(b => "site-" + b.id).join(","); await adminAuth.rest("DELETE", "ff_broadcasts", null, `?key=like.site-*${keep ? `&key=not.in.(${keep})` : ""}`);
+              adminAuth.rest("POST", "cfc_audit", { username: s.user, action: "publish broadcasts", details: { count: list.length } }).catch(() => {}); ffSync.hash = ""; ffRefresh(); }}/></div>
+        <p class="muted small" style=${{ margin: "0 0 10px" }}>Or publish through GitHub:</p>
         <ol class="req"><li>Press <b>Copy for data.js</b>.</li><li>Open <b>data.js on GitHub</b> and replace the whole <code>BROADCASTS: […],</code> and <code>LIVE: {…},</code> blocks with what you copied.</li><li>Commit. Visitors with the site open pick it up within a few minutes.</li></ol>
         ${bad && html`<p style=${{ color: "#ff8a97" }}>Some links are invalid — they will be left out until fixed.</p>`}
         <div class="btns"><button class="btn mag" onClick=${async () => { try { await navigator.clipboard.writeText(code()); toast("Copied — paste it into data.js"); } catch (e) { setShow(true); toast("Copy blocked — select the code below", true); } }}>Copy for data.js</button>
@@ -1397,38 +1421,96 @@ function FFLoader(props) {
   if (err) return html`<main class="page"><${Band} first><p class="muted">FootyFlow couldn't load. Check your connection and refresh.</p><//></main>`;
   return ok ? html`<${window.FootyFlow} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-/* FootyFlow website sync: reads PUBLIC tables with the anon key (read-only by Supabase RLS) and merges them in. */
-const ffSync = { on: false, n: 0, subs: new Set(), err: null };
-(async () => {
-  const cfg = TEAM.footyflow || {};
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(cfg.url || "") || !cfg.anonKey) return;
-  const q = async (t, s) => { const r = await fetch(`${cfg.url}/rest/v1/${t}?${s}`, { headers: { apikey: cfg.anonKey, Authorization: "Bearer " + cfg.anonKey } }); if (!r.ok) throw new Error(t + " " + r.status); return r.json(); };
+/* ================= FootyFlow website sync =================
+   Reads PUBLIC tables with the anon key (read-only by Supabase RLS) every 60 s and whenever the tab comes back.
+   Each refresh rebuilds the merged lists from the original data.js values, so corrections and removals apply cleanly.
+   Rules: data.js stays the source for avatars, positions, numbers and anything typed by hand. FootyFlow only adds
+   official registrations, removes officially released players (they move to former players, history kept), adds
+   affiliation badges, suspensions, standings (if none typed), fixtures/results/transfers/news and broadcasts. */
+const sbCfg = () => { const c = TEAM.footyflow || {}; return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url || "") && c.anonKey ? c : null; };
+const BASE = { PLAYERS: PLAYERS.map(p => ({ ...p, clubs: [...p.clubs], former: [...p.former] })), FIXTURES: [...FIXTURES], RESULTS: [...RESULTS], TRANSFERS: [...TRANSFERS], STANDINGS: [...STANDINGS], NEWS: [...NEWS], B: null, LINEUP: D.LINEUP, LIVE: D.LIVE };
+const FORMER = []; // players FootyFlow saw officially released (profiles still work)
+const NEW_SIGNINGS = []; // official signings not yet given a profile in data.js
+const ffSync = { on: false, n: 0, subs: new Set(), err: null, at: null, hash: "" };
+const replaceAll = (arr, items) => { arr.length = 0; arr.push(...items); };
+async function sbGet(t, q) { const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${t}?${q}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + (adminAuth.token() || c.anonKey) }, cache: "no-store" }); if (!r.ok) throw new Error(`${t} ${r.status}`); return r.json(); }
+function ffMerge(T) {
+  const us = TEAM.name.toLowerCase(), low = s => String(s || "").toLowerCase();
+  const keyOf = n => (Object.entries(CLUBS).find(([k, c]) => k === low(n) || low(c.name) === low(n)) || [null])[0];
+  const side = r => low(r.home) === us ? true : low(r.away) === us ? false : null;
+  // players: start from data.js every time
+  const ps = BASE.PLAYERS.map(p => ({ ...p, clubs: [...p.clubs], former: [...p.former], ffSusp: null, ffLeft: null }));
+  const byLow = Object.fromEntries(ps.map(p => [low(p.name), p]));
+  FORMER.length = 0; NEW_SIGNINGS.length = 0;
+  for (const r of T.players) { const p = byLow[low(r.username)];
+    if (r.on_roster && !p) NEW_SIGNINGS.push({ name: r.username, joined: r.joined_at });
+    if (!r.on_roster && p && !p.keep && r.left_at) p.ffLeft = r.left_at; }
+  for (const a of T.affiliations) { const p = byLow[low(a.player)]; if (!p) continue;
+    for (const k of [keyOf(a.club), keyOf(a.league_id) || keyOf(a.league_name)].filter(k => k && k !== "chelsea")) {
+      if (a.status === "current") { if (!p.clubs.includes(k)) p.clubs.push(k); p.former = p.former.filter(x => x !== k); }
+      else if (!p.clubs.includes(k) && !p.former.includes(k)) p.former.push(k); }
+    if (a.status === "current" && a.previous_club) { const k = keyOf(a.previous_club); if (k && k !== "chelsea" && !p.clubs.includes(k) && !p.former.includes(k)) p.former.push(k); } }
+  for (const s of T.suspensions) { const p = byLow[low(s.player)]; if (p && s.active) p.ffSusp = s.length || "suspended"; }
+  replaceAll(PLAYERS, ps.filter(p => !p.ffLeft)); FORMER.push(...ps.filter(p => p.ffLeft));
+  for (const k in byName) delete byName[k]; ps.forEach(p => byName[p.name] = p);
+  // matches: FootyFlow rows are keyed, so reschedules/corrections replace instead of duplicating
+  const fx = [...BASE.FIXTURES];
+  for (const f of T.fixtures) { const h = side(f); if (h === null || !f.kickoff || f.status === "played") continue; const opp = keyOf(h ? f.away : f.home) || (h ? f.away : f.home);
+    const day = f.kickoff.slice(0, 10); if (fx.some(x => !x.ff && x.opponent === opp && String(x.kickoff).slice(0, 10) === day)) continue;
+    fx.push({ kickoff: f.kickoff, opponent: opp, comp: f.league_name || "", home: h, status: f.status === "postponed" ? "postponed" : "confirmed", ff: f.key }); }
+  const names = new Set(ps.map(p => low(p.name))), rs = [...BASE.RESULTS];
+  for (const r of T.results) { const h = side(r); if (h === null) continue; const opp = keyOf(h ? r.away : r.home) || (h ? r.away : r.home), date = String(r.played_at || "").slice(0, 10);
+    if (rs.some(x => !x.ff && x.opponent === opp && x.date === date)) continue;
+    rs.push({ date, opponent: opp, comp: r.league_name || "", home: h, for: h ? r.home_score : r.away_score, against: h ? r.away_score : r.home_score, goals: (r.goals || []).filter(g => names.has(low(g))).map(g => ({ scorer: g })), ff: r.key }); }
+  const tr = [...BASE.TRANSFERS];
+  for (const t of T.transfers) { const inn = low(t.to_club) === us, out = low(t.from_club) === us; if (!inn && !out) continue; const date = String(t.announced_at || "").slice(0, 10);
+    if (tr.some(x => low(x.player) === low(t.player) && x.date === date)) continue;
+    tr.push({ date, player: t.player, type: inn ? "in" : "out", from: t.from_club ? keyOf(t.from_club) || t.from_club : "", to: t.to_club ? keyOf(t.to_club) || t.to_club : "", note: t.league_name || "", ff: t.key }); }
+  replaceAll(FIXTURES, fx.sort((a, b) => toDate(a.kickoff) - toDate(b.kickoff))); replaceAll(RESULTS, rs.sort((a, b) => String(b.date).localeCompare(a.date))); replaceAll(TRANSFERS, tr);
+  // standings: typed table wins; otherwise the league table that contains us
+  if (!BASE.STANDINGS.length) { const lg = (T.standings.find(r => low(r.team) === us) || {}).league_id;
+    replaceAll(STANDINGS, T.standings.filter(r => r.league_id === lg).map(r => ({ team: r.team, pts: r.pts, pos: r.pos, ff: true }))); } else replaceAll(STANDINGS, BASE.STANDINGS);
+  replaceAll(NEWS, [...BASE.NEWS, ...T.activity.filter(a => ["signing", "release", "transfer", "result", "suspension"].includes(a.kind)).map(a => ({ title: a.title, date: String(a.created_at || "").slice(0, 10), category: { result: "Results", suspension: "Club" }[a.kind] || "Transfers", body: a.body || "", link: a.source_url || "", ff: a.key }))]);
+  // broadcasts: only enabled (RLS), not ended, and not long past kick-off
+  const live = T.broadcasts.filter(x => x.enabled !== false && x.status !== "ended" && !(x.status !== "live" && x.kickoff && Date.now() - new Date(x.kickoff) > 6 * 3600e3));
+  const fb = live.map(x => cleanB({ id: "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: x.label || `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), status: { live: "live" }[x.status] || "upcoming", enabled: true })).filter(Boolean);
+  if (BASE.B === null) BASE.B = liveStore.data.b.filter(b => !String(b.id).startsWith("ff-"));
+  let next = { ...liveStore.data, b: [...BASE.B, ...fb] };
+  // site content published from the website (admins, Supabase)
+  const site = Object.fromEntries(T.site.map(r => [r.key, r]));
+  if (site.lineup && site.lineup.data && site.lineup.data.xi) D.LINEUP = site.lineup.data; else D.LINEUP = BASE.LINEUP;
+  if (site.live && site.live.data) next = { ...next, live: cleanLive(site.live.data) };
+  if (JSON.stringify(next) !== JSON.stringify(liveStore.data)) { const o = liveStore.data.live, n2 = next.live;
+    if (ffSync.at && n2.active && o.status !== n2.status) sfx({ live: o.status === "halftime" ? "restart" : "kickoff", halftime: "halftime", fulltime: "fulltime" }[n2.status] || "score");
+    liveStore.data = next; liveStore.subs.forEach(f => f(next)); }
+  return T.players.length + T.fixtures.length + T.results.length + T.transfers.length + fb.length + T.activity.length;
+}
+async function ffRefresh() {
+  if (!sbCfg()) return;
+  const safe = p => p.catch(e => { ffSync.err = e.message; return []; });
   try {
-    const [fx, rs, tr, bc] = await Promise.all([q("ff_fixtures", "select=*&order=kickoff.asc&limit=50"), q("ff_results", "select=*&order=played_at.desc&limit=50"), q("ff_transfers", "select=*&order=announced_at.desc&limit=50"), q("ff_broadcasts", "select=*&order=kickoff.desc&limit=10")]);
-    const us = TEAM.name.toLowerCase(), keyOf = n => (Object.entries(CLUBS).find(([, c]) => c.name.toLowerCase() === String(n).toLowerCase()) || [n])[0];
-    const side = r => r.home && r.home.toLowerCase() === us ? true : r.away && r.away.toLowerCase() === us ? false : null;
-    let n = 0;
-    for (const f of fx) { const h = side(f); if (h === null || !f.kickoff) continue; const opp = keyOf(h ? f.away : f.home);
-      if (FIXTURES.some(x => x.opponent === opp && String(x.kickoff).slice(0, 10) === f.kickoff.slice(0, 10))) continue;
-      FIXTURES.push({ kickoff: f.kickoff, opponent: opp, comp: f.league_name || "", home: h, status: f.status === "postponed" ? "postponed" : "confirmed", ff: true }); n++; }
-    const names = new Set(PLAYERS.map(p => p.name.toLowerCase()));
-    for (const r of rs) { const h = side(r); if (h === null) continue; const opp = keyOf(h ? r.away : r.home), date = String(r.played_at || "").slice(0, 10);
-      if (RESULTS.some(x => x.opponent === opp && x.date === date)) continue;
-      RESULTS.push({ date, opponent: opp, comp: r.league_name || "", home: h, for: h ? r.home_score : r.away_score, against: h ? r.away_score : r.home_score, goals: (r.goals || []).filter(g => names.has(String(g).toLowerCase())).map(g => ({ scorer: g })), ff: true }); n++; }
-    for (const t of tr) { const inn = String(t.to_club || "").toLowerCase() === us, out = String(t.from_club || "").toLowerCase() === us; if (!inn && !out) continue;
-      const date = String(t.announced_at || "").slice(0, 10); if (TRANSFERS.some(x => x.player === t.player && x.date === date)) continue;
-      TRANSFERS.push({ date, player: t.player, type: inn ? "in" : "out", from: t.from_club ? keyOf(t.from_club) : "", to: t.to_club ? keyOf(t.to_club) : "", note: t.league_name || "", ff: true }); n++; }
-    const b = bc.map(x => cleanB({ id: "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), status: { live: "live", ended: "ended" }[x.status] || "upcoming", enabled: x.enabled !== false })).filter(Boolean);
-    if (b.length) { liveStore.data = { ...liveStore.data, b: [...liveStore.data.b, ...b] }; liveStore.subs.forEach(f => f(liveStore.data)); n += b.length; }
-    FIXTURES.sort((a, b) => toDate(a.kickoff) - toDate(b.kickoff)); RESULTS.sort((a, b) => String(b.date).localeCompare(a.date));
-    ffSync.on = true; ffSync.n = n; ffSync.subs.forEach(f => f(n));
+    ffSync.err = null;
+    const T = { players: await safe(sbGet("ff_players", "select=key,username,on_roster,joined_at,left_at&limit=500")),
+      affiliations: await safe(sbGet("ff_affiliations", "select=player,league_id,league_name,club,previous_club,status,role&limit=1000")),
+      suspensions: await safe(sbGet("ff_suspensions", "select=player,length,active&active=eq.true&limit=200")),
+      standings: await safe(sbGet("ff_standings", "select=league_id,pos,team,pts&order=pos&limit=200")),
+      fixtures: await safe(sbGet("ff_fixtures", "select=key,home,away,kickoff,status,league_name&order=kickoff.asc&limit=100")),
+      results: await safe(sbGet("ff_results", "select=key,home,away,home_score,away_score,goals,played_at,league_name&order=played_at.desc&limit=100")),
+      transfers: await safe(sbGet("ff_transfers", "select=key,player,kind,from_club,to_club,announced_at,league_name&order=announced_at.desc&limit=100")),
+      activity: await safe(sbGet("ff_activity", "select=key,kind,title,body,source_url,created_at&order=created_at.desc&limit=40")),
+      broadcasts: await safe(sbGet("ff_broadcasts", "select=key,label,home,away,kickoff,platform,voice_url,invite,youtube,status,enabled,league_name&order=kickoff.desc&limit=20")),
+      site: await safe(sbGet("cfc_site", "select=key,data,updated_at")) };
+    const h = JSON.stringify(T); ffSync.at = new Date().toISOString();
+    if (h === ffSync.hash) return; // nothing changed: don't re-render
+    ffSync.hash = h; ffSync.n = ffMerge(T); ffSync.on = true; ffSync.subs.forEach(f => f(ffSync.n));
   } catch (e) { ffSync.err = e.message; console.warn("FootyFlow sync failed:", e.message); }
-})();
+}
+if (sbCfg()) { ffRefresh(); setInterval(() => document.visibilityState === "visible" && ffRefresh(), 60000); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && ffRefresh()); }
 function FFCredit() {
   const [, set] = useState(0); useEffect(() => { ffSync.subs.add(set); return () => ffSync.subs.delete(set); }, []);
   return ffSync.on ? html`<a class="ffcredit" href="#ff" title="Some entries are synced automatically from official league announcements"><img src="assets/footyflow/favicon-64.png" alt=""/>Powered by FootyFlow</a>` : null;
 }
-window.CFC = { html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
+window.CFC = { ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
 /* effects settings panel */
 function FxPanel({ fx, setFx }) {
   const [open, setOpen] = useState(false), box = useRef();
@@ -1462,7 +1544,7 @@ function App() {
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
     <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
-    <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin sign in"}</a>
+    <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);

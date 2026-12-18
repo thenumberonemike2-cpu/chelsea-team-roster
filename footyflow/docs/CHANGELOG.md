@@ -4,6 +4,13 @@ All notable changes to FootyFlow are documented here. Versions follow semantic v
 
 ## 0.1.0 — 2026-12-18 · first public pre-release
 
+**Reliability & security update (same day)**
+- Stable match keys: a rescheduled fixture updates its row; a result marks the fixture played. No duplicates.
+- Score corrections and kick-off changes are detected and routed to approval.
+- Duplicate copies of one announcement are processed once (per-fingerprint lock); failed writes are retried.
+- Website admin access moved to Supabase Auth + row-level security (`002_site_admin.sql`). Visitors can't read player Discord IDs.
+- 7 integration tests and a 28-check database security test (`npm run test:sql`).
+
 **Added**
 - Event-driven Discord monitoring of configured league channels (no channel polling).
 - Parsers for signings, releases, transfers, suspensions, fixtures, results (with scorers/assists), standings and broadcasts, plus custom regex formats per league.

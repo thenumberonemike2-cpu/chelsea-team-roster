@@ -19,7 +19,7 @@ window.CLUB_DATA = {
     viceCaptain: "",    // username of the vice-captain
     /* FootyFlow website sync (optional). Paste your Supabase Project URL + the PUBLIC "anon" key.
        NEVER put the service_role key here — this file is public.  e.g. { url: "https://abcd.supabase.co", anonKey: "eyJ..." } */
-    footyflow: { url: "", anonKey: "" }
+    footyflow: { url: "", anonKey: "", adminDomain: "admins.chelsea.local" }
   },
 
   /* About Us page. Leave "" / [] for anything not decided yet. */
@@ -156,10 +156,6 @@ window.CLUB_DATA = {
   },
 
   /* Lineup formations, lines from the goalkeeper upwards. */
-  /* ADMIN SIGN-IN — each admin is { user, salt, hash }. Create entries on the site at #admin ("Add an admin").
-     The password is never stored: only a salted, slow-hashed fingerprint. Remove a line to remove that admin. */
-  ADMINS: [
-  ],
   /* 7-a-side formations (keeper + 6). Lines go from the keeper up. The first one is the default. */
   FORMATIONS: {
     "2-3-1":    [["GK"], ["CB", "CB"], ["LM", "CM", "RM"], ["ST"]],

@@ -149,17 +149,17 @@ Scores and dates are typed in by you; the studio never invents results.
   - Images and libraries come from the cache.
   - If you ever need to force everyone to refresh the cache, change `const V = "cfc-v1"` to `"cfc-v2"` in `sw.js`.
 
-## Admin sign in (`#admin`, footer link "Admin sign in")
-The lineup editor and match admin pages are locked behind a username and password.
+## Admin access (`#admin`, footer link "Admin")
+No passwords or password hashes are stored in this site.
 
-**Adding an admin:**
-1. Open `#admin` and use **Add an admin**. It creates a line like `{ user, salt, hash }`.
-2. Paste that line into `ADMINS: [ … ]` in `js/data.js` on GitHub.
-3. To remove an admin, delete their line.
+**Without Supabase (default):** the Lineup editor and Match admin make **local drafts**, saved in that browser only.
+A banner says so. To publish, press **Copy for data.js** and paste into `js/data.js` on GitHub. GitHub's login is the real protection.
 
-**How safe it is:** passwords are never stored, only a salted, slow-hashed fingerprint (PBKDF2-SHA256, 210,000 rounds). Five wrong tries lock the form, with a wait that gets longer each time. A sign-in lasts 8 hours on that tab.
-
-**Limits:** this is a lock on the admin tools in the browser. Real changes still go through GitHub, which has its own login. When Supabase is connected, this can move to server-side sign-in.
+**With Supabase:** admins sign in with a Supabase account (username or email + password).
+Signed-in admins get **Publish to website** buttons, with a confirm step. The database checks the role on every write:
+owners/managers publish the lineup, live match and broadcasts; editors publish the live match and broadcasts.
+Every publish is written to `cfc_audit`. Setup: see `SUPABASE-SETUP.md`.
+The GitHub/`data.js` route keeps working as a fallback.
 
 ## 7-a-side
 Matches are 7-a-side (keeper + 6). `FORMATIONS` in `js/data.js` lists all 23 possible shapes. The Starting 7 page, the lineup editor and the Tactical lab all use them, and each has a formation dropdown. Tactics plans saved in a browser from the old 11-a-side version reset to the new format.
@@ -271,6 +271,6 @@ Flows tested:
 - Hero animations pause when off-screen.
 
 **Known limitations**
-- The site is static: official changes (lineup, news, fixtures) are published by committing `js/data.js` on GitHub. `#lineup-editor` is not password-protected, but it can't change anything for other visitors.
+- The site is static: official changes (lineup, news, fixtures) are published by committing `js/data.js` on GitHub. `#lineup-editor` drafts are local until published, so it can't change anything for other visitors.
 - Image downloads work on the GitHub site. The claude.ai copy blocks downloads, so there you right-click or long-press the image instead.
 - The 404 redirect only works on GitHub Pages, so it couldn't be tested locally.

@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261218j">
+<link rel="stylesheet" href="css/style.css?v=20261218k">
 <link rel="manifest" href="manifest.webmanifest"/>
 <meta name="theme-color" content="#07080a"/>
 <link rel="apple-touch-icon" href="assets/crest.png"/>
@@ -34,10 +34,19 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
-<script src="js/data.js?v=20261218j"></script>
-<script src="js/app.js?v=20261218j"></script>
-<script src="js/soundtrack.js?v=20261218j"></script>
-<script src="js/radio.js?v=20261218j"></script>
-<script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>/* if a CDN is down or blocked, try a second one; if that fails too, say so instead of a blank page */
+if(!window.React)document.write('<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"><\/script>');
+if(!window.ReactDOM)document.write('<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"><\/script>');
+if(!window.htm)document.write('<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"><\/script>');</script>
+<script>if(!window.React||!window.ReactDOM||!window.htm){var L=document.getElementById("loader");if(L)L.remove();document.getElementById("root").innerHTML='<p style="padding:60px 20px;text-align:center;color:#ddd;font:16px system-ui">The site could not load its components (your network may be blocking cdnjs/jsdelivr).<br>Check your connection and <a href="" style="color:#d6b25e">reload</a>.</p>';}</script>
+<script src="js/data.js?v=20261218k"></script>
+<script src="js/app.js?v=20261218k"></script>
+<script src="js/soundtrack.js?v=20261218k"></script>
+<script src="js/radio.js?v=20261218k"></script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>{var had=!!navigator.serviceWorker.controller;
+navigator.serviceWorker.register("sw.js").then(function(r){setInterval(function(){r.update().catch(function(){})},36e5)}).catch(function(){});
+/* a new version took over while the page was open: offer a reload instead of silently mixing old and new files */
+navigator.serviceWorker.addEventListener("controllerchange",function(){if(!had||document.getElementById("swup"))return;var b=document.createElement("div");b.id="swup";b.setAttribute("role","status");
+b.innerHTML='A new version of the site is ready. <button type="button">Reload</button>';b.querySelector("button").onclick=function(){location.reload()};document.body.appendChild(b)});});</script>
 </body>
 </html>

@@ -52,7 +52,7 @@ export function parseAnnouncement(msg, ctx) {
   if (["fixture", "broadcast"].includes(type)) {
     const d = extractDate(text, config.team.timezone || "UTC");
     data.kickoff = d ? d.iso : null; data.kickoffRaw = d ? d.raw : null;
-    if (!d) issues.push("no kickoff date/time found"); else if (!d.exact) confidence -= 0.05;
+    if (!d && !(type === "broadcast" && data.status === "live")) issues.push("no kickoff date/time found"); else if (d && !d.exact) confidence -= 0.05; // a stream that is already live needs no kick-off time
   }
   if (type === "result") Object.assign(data, matchEvents(text));
   if (links.robloxIds.length === 1 && data.player) data.robloxId = links.robloxIds[0];
