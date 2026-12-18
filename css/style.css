@@ -1864,3 +1864,18 @@ html[data-theme=chelsea] select option{background:#05194a}
 .gimg.easy img{filter:blur(8px);transform:scale(1.05)}
 .gimg.shown img{filter:none;transform:none}
 .gimg img{transition:filter .6s,transform .6s}
+/* Chelsea scrollbar */
+html[data-theme=chelsea]{scrollbar-color:#2a5bd0 #020d2b}
+html[data-theme=chelsea] ::-webkit-scrollbar{width:12px;height:12px}
+html[data-theme=chelsea] ::-webkit-scrollbar-track{background:#020d2b}
+html[data-theme=chelsea] ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2a5bd0,#0a3aa8);border:3px solid #020d2b;border-radius:8px}
+html[data-theme=chelsea] ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--gold2),var(--gold))}
+/* Chelsea nav dropdowns (desktop) */
+@media(min-width:1061px){
+html[data-theme=chelsea] .menu{background:linear-gradient(180deg,rgba(6,34,104,.96),rgba(2,16,56,.97));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(120,160,255,.28);border-top:3px solid var(--gold);border-radius:0 0 10px 10px;box-shadow:0 30px 60px -12px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.3);padding:10px}
+html[data-theme=chelsea] .menu:has(a:nth-child(9)){grid-template-columns:1fr 1fr;min-width:420px;column-gap:4px}
+html[data-theme=chelsea] .menu a{position:relative;border-radius:6px;font-size:15px}
+html[data-theme=chelsea] .menu a:hover,html[data-theme=chelsea] .menu a[aria-current=page]{background:rgba(42,91,208,.35);color:var(--gold2)}
+html[data-theme=chelsea] .menu a::before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:3px;border-radius:2px;background:var(--gold);transform:scaleY(0);transition:transform .2s}
+html[data-theme=chelsea] .menu a:hover::before,html[data-theme=chelsea] .menu a[aria-current=page]::before{transform:none}
+}
