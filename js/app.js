@@ -281,7 +281,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const ROUTES = ["home", "roster", "lineup", "lineup-editor", "tactics", "studio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) ? h : "home"; };
@@ -289,7 +289,7 @@ function useRoute() {
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI", [["lineup", "Official XI"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]]];
 const topOf = r => /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -980,6 +980,97 @@ function TacticsLab({ setJob }) {
       </div></div><//></main>`;
 }
 
+/* ================= creative studio (#studio) — announcement graphics ================= */
+const TPL = [
+  ["herewego", "HERE WE GO", "player"], ["welcome", "Welcome to Chelsea", "player"], ["departure", "Player departure", "player"],
+  ["potm", "Player of the Match", "player"], ["potmonth", "Player of the Month", "player"], ["gotm", "Goal of the Month", "player"], ["award", "Club award", "player"], ["milestone", "Player milestone", "player"],
+  ["matchday", "Matchday", "match"], ["halftime", "Half-time", "match"], ["fulltime", "Full-time result", "match"], ["postponed", "Match postponed", "match"], ["live", "Live broadcast", "match"],
+  ["xi", "Starting XI", "xi"], ["standings", "League standings", "table"], ["recruit", "Recruitment", "text"]
+];
+const SIZES = { portrait: [1080, 1350, "Portrait 4:5 (Instagram/Discord)"], square: [1080, 1080, "Square 1:1"], wide: [1920, 1080, "Wide 16:9 (banner/YouTube)"] };
+const ACC = { gold: "#d6b25e", blue: "#5b8fff", white: "#f3f1ea", red: "#ff4d61" };
+const KICK = { herewego: "TRANSFER NEWS", welcome: "OFFICIAL · NEW SIGNING", departure: "OFFICIAL · DEPARTURE", potm: "PLAYER OF THE MATCH", potmonth: "PLAYER OF THE MONTH", gotm: "GOAL OF THE MONTH", award: "CLUB AWARDS", milestone: "MILESTONE", matchday: "MATCHDAY", halftime: "HALF-TIME", fulltime: "FULL-TIME", postponed: "MATCH UPDATE", live: "LIVE NOW", xi: "STARTING XI", standings: "LEAGUE TABLE", recruit: "RECRUITMENT" };
+const HEAD = { herewego: "HERE WE GO!", welcome: "WELCOME TO " + TEAM.name.toUpperCase(), departure: "THANK YOU", potm: "MAN OF THE MATCH", potmonth: "PLAYER OF THE MONTH", gotm: "GOAL OF THE MONTH", award: "AWARD WINNER", milestone: "MILESTONE", matchday: "MATCHDAY", halftime: "HALF-TIME", fulltime: "FULL-TIME", postponed: "POSTPONED", live: "WE'RE LIVE", standings: "THE TABLE", recruit: "WE'RE RECRUITING" };
+async function studioRender(o) {
+  await fonts(); const [W, H] = SIZES[o.size] || SIZES.portrait, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), A = ACC[o.accent] || ACC.gold;
+  backdrop(ctx, W, H); if (o.bg === "blue") { ctx.fillStyle = "rgba(3,70,148,.35)"; ctx.fillRect(0, 0, W, H); } if (o.bg === "dark") { ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(0, 0, W, H); }
+  const kind = (TPL.find(t => t[0] === o.tpl) || TPL[0])[2], cx = W / 2, sc = Math.min(W, H) / 1080;
+  const head = (o.headline || HEAD[o.tpl] || "").toUpperCase(), kick = (o.kicker || KICK[o.tpl] || "").toUpperCase();
+  if (kind === "xi") { const L = officialL() || store.get("cfc:xi", null); if (L && L.xi && L.xi.some(Boolean)) return lineupCard(L); txt(ctx, "No lineup published yet", cx, H / 2, 60 * sc, "#9a9890", "center"); return cv; }
+  if (kind === "player") {
+    const p = byName[o.player], ph = p && await loadImg(p.photo), wide = W > H;
+    if (ph) { const pw = wide ? W * .45 : W, x0 = wide ? W - pw : 0; cover(ctx, ph, x0, wide ? 0 : H * .12, pw, wide ? H : H * .66, .55, .3);
+      const f = ctx.createLinearGradient(0, wide ? 0 : H * .5, 0, wide ? H : H * .8); f.addColorStop(0, "rgba(7,8,10,0)"); f.addColorStop(1, "#07080a"); ctx.fillStyle = f; ctx.fillRect(x0, wide ? 0 : H * .5, pw, wide ? H : H * .3);
+      if (wide) { const g = ctx.createLinearGradient(x0, 0, x0 + 260, 0); g.addColorStop(0, "#07080a"); g.addColorStop(1, "rgba(7,8,10,0)"); ctx.fillStyle = g; ctx.fillRect(x0, 0, 260, H); } }
+    const tx = wide ? 90 : cx, al = wide ? "left" : "center", yb = wide ? H * .38 : H * .74;
+    txt(ctx, kick, tx, wide ? H * .2 : 120 * sc, 34 * sc, A, al, 800, 8 * sc);
+    const hs = fit(ctx, head, (wide ? W * .5 : W - 120), (o.tpl === "herewego" ? 150 : 110) * sc); goldText(ctx, head, tx, yb, hs, al);
+    const nm = (o.player || "PLAYER").toUpperCase(), ns = fit(ctx, nm, wide ? W * .5 : W - 140, 96 * sc); txt(ctx, nm, tx, yb + ns * 1.05, ns, "#ffffff", al, 800);
+    if (o.sub) txt(ctx, o.sub.toUpperCase(), tx, yb + ns * 1.05 + 56 * sc, 30 * sc, "#cfccc2", al, 700, 3 * sc);
+    if (p && ["herewego", "welcome", "departure"].includes(o.tpl)) { let x = wide ? 90 : cx - (p.clubs.length + p.former.length) * 45 * sc; for (const k of [...p.clubs, ...p.former]) { const im = await loadImg(CLUBS[k].img); if (im) { contain(ctx, im, x, yb + ns * 1.05 + 90 * sc, 70 * sc, 70 * sc); x += 90 * sc; } } }
+  } else if (kind === "match") {
+    const us = await loadImg(TEAM.logo), oc = club(o.opp || "Opponent"), oi = await loadImg(oc.img), home = o.home !== "away";
+    txt(ctx, kick, cx, 140 * sc, 38 * sc, o.tpl === "live" ? "#ff4d61" : A, "center", 800, 10 * sc); goldText(ctx, head, cx, 270 * sc, fit(ctx, head, W - 160, 130 * sc), "center");
+    const sides = home ? [[us, TEAM.name], [oi, clubName(o.opp) || "Opponent"]] : [[oi, clubName(o.opp) || "Opponent"], [us, TEAM.name]], cy = H * .5;
+    sides.forEach(([im, nm], i) => { const x = W * (i ? .75 : .25); if (im) contain(ctx, im, x - 130 * sc, cy - 150 * sc, 260 * sc, 260 * sc); else { ctx.fillStyle = "#1d5fd1"; ctx.fillRect(x - 110 * sc, cy - 130 * sc, 220 * sc, 220 * sc); txt(ctx, initials(nm), x, cy + 20 * sc, 90 * sc, "#fff", "center"); }
+      txt(ctx, String(nm).toUpperCase(), x, cy + 170 * sc, fit(ctx, String(nm).toUpperCase(), W * .38, 56 * sc), "#f3f1ea", "center", 800); });
+    const showScore = ["halftime", "fulltime", "live"].includes(o.tpl) && (o.s1 !== "" || o.s2 !== "");
+    txt(ctx, showScore ? (home ? `${o.s1 || 0} – ${o.s2 || 0}` : `${o.s2 || 0} – ${o.s1 || 0}`) : "VS", cx, cy + 30 * sc, (showScore ? 120 : 90) * sc, A, "center", 800);
+    txt(ctx, [o.comp, o.date].filter(Boolean).join("  ·  ").toUpperCase(), cx, H - 230 * sc, 34 * sc, "#cfccc2", "center", 700, 4 * sc);
+    if (o.sub) txt(ctx, o.sub, cx, H - 180 * sc, 28 * sc, "#9a9890", "center", 600);
+  } else if (kind === "table") {
+    txt(ctx, kick, 80 * sc, 120 * sc, 34 * sc, A, "left", 800, 8 * sc); goldText(ctx, head, 80 * sc, 230 * sc, 110 * sc);
+    const rows = sorted(STANDINGS.map(r => ({ ...r, pts: r.pts != null ? r.pts : (+r.w || 0) * 3 + (+r.d || 0), gd: (+r.gf || 0) - (+r.ga || 0) })), (a, b) => b.pts - a.pts || b.gd - a.gd).slice(0, 10);
+    if (!rows.length) txt(ctx, "Table not published yet", 80 * sc, 360 * sc, 44 * sc, "#9a9890");
+    rows.forEach((r, i) => { const y = 330 * sc + i * 78 * sc, us = r.team === TEAM.name; ctx.fillStyle = us ? "rgba(214,178,94,.18)" : "rgba(255,255,255,.04)"; ctx.fillRect(70 * sc, y - 52 * sc, W - 140 * sc, 66 * sc);
+      txt(ctx, String(i + 1), 110 * sc, y, 38 * sc, us ? A : "#9a9890", "center", 800); txt(ctx, r.team, 170 * sc, y, 38 * sc, "#fff", "left", 800); txt(ctx, `${r.p} P   ${r.gd > 0 ? "+" : ""}${r.gd} GD`, W - 330 * sc, y, 28 * sc, "#9a9890", "right", 700); txt(ctx, String(r.pts), W - 110 * sc, y, 44 * sc, A, "right", 800); });
+  } else {
+    txt(ctx, kick, cx, 160 * sc, 38 * sc, A, "center", 800, 10 * sc); goldText(ctx, head, cx, 320 * sc, fit(ctx, head, W - 140, 130 * sc), "center");
+    const lines = (o.sub || (RECRUITMENT.positions.length ? "Positions: " + RECRUITMENT.positions.map(k => POS[k] ? POS[k].one : k).join(", ") : "Apply in our Discord")).split("\n").slice(0, 6);
+    lines.forEach((l, i) => txt(ctx, l, cx, 470 * sc + i * 60 * sc, 40 * sc, "#f3f1ea", "center", 700));
+    const logo = await loadImg(TEAM.logo); if (logo) ctx.drawImage(logo, cx - 90 * sc, H - 420 * sc, 180 * sc, 180 * sc);
+  }
+  await brandRow(ctx, W, H); return cv;
+}
+function discordText(o) {
+  const t = o.tpl, pl = o.player || "Player", opp = clubName(o.opp) || "Opponent", sc = o.home !== "away" ? `${TEAM.name} ${o.s1 || 0}–${o.s2 || 0} ${opp}` : `${opp} ${o.s2 || 0}–${o.s1 || 0} ${TEAM.name}`, meta = [o.comp, o.date].filter(Boolean).join(" · ");
+  return ({ herewego: `🚨 **HERE WE GO!** ${pl} to ${TEAM.name}! ✍️`, welcome: `🔵 **Welcome to ${TEAM.name}, ${pl}!**`, departure: `👋 **Thank you, ${pl}.** Best of luck for the future.`, potm: `⭐ **Player of the Match:** ${pl}${meta ? " (" + meta + ")" : ""}`, potmonth: `🏅 **Player of the Month:** ${pl}`, gotm: `⚽ **Goal of the Month:** ${pl}`, award: `🏆 **${o.headline || "Award"}:** ${pl}`, milestone: `🎉 **Milestone:** ${pl}${o.sub ? " — " + o.sub : ""}`,
+    matchday: `🏟️ **MATCHDAY** — ${o.home !== "away" ? TEAM.name + " vs " + opp : opp + " vs " + TEAM.name}${meta ? "\n📅 " + meta : ""}`, halftime: `⏸️ **HALF-TIME:** ${sc}`, fulltime: `🔚 **FULL-TIME:** ${sc}${meta ? "\n" + meta : ""}`, postponed: `⚠️ **POSTPONED:** ${TEAM.name} vs ${opp}${o.sub ? "\n" + o.sub : ""}`,
+    live: `🔴 **WE'RE LIVE!** ${TEAM.name} vs ${opp}${o.sub ? "\n📺 " + o.sub : ""}`, xi: `📋 **STARTING XI** is out — see the site.`, standings: `📊 **League table** update.`, recruit: `📣 **${TEAM.name} is recruiting!** ${o.sub || "Apply in our Discord."}` }[t] || "") + (o.extra ? "\n" + o.extra : "");
+}
+function Studio({ setJob }) {
+  const [o, setO] = useState(() => store.get("cfc:studio", { tpl: "herewego", size: "portrait", accent: "gold", bg: "stadium", player: PLAYERS[0] ? PLAYERS[0].name : "", opp: "", home: "home", s1: "", s2: "", comp: TEAM.season || "", date: "", headline: "", kicker: "", sub: "", extra: "" }));
+  const set = (k, v) => setO(s => { const n = { ...s, [k]: v }; store.set("cfc:studio", n); return n; });
+  const [url, setUrl] = useState(null), cvRef = useRef(null);
+  useEffect(() => { let off = false; const t = setTimeout(() => studioRender(o).then(cv => { if (off) return; cvRef.current = cv; cv.toBlob(b => { if (!off && b) setUrl(u => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(b); }); }, "image/png"); }).catch(() => {}), 250); return () => { off = true; clearTimeout(t); }; }, [JSON.stringify(o)]);
+  const kind = (TPL.find(t => t[0] === o.tpl) || TPL[0])[2];
+  const dl = () => { if (!url) return; const a = document.createElement("a"); a.href = url; a.download = `chelsea-${o.tpl}-${o.size}.png`; document.body.appendChild(a); a.click(); a.remove(); toast("Download started"); };
+  const txtOut = discordText(o);
+  return html`<main class="page"><${Hero} sm kick="MEDIA" title="CREATIVE STUDIO"><p>Make announcement graphics in the club style — signings, matchdays, results, awards and more. Download as PNG and copy a Discord-ready message.</p><//>
+    <${Band} first><div class="xi">
+      <div class="stp">${url ? html`<img src=${url} alt="Graphic preview"/>` : html`<div class="skelbox"></div>`}</div>
+      <div class="side">
+        <div class="panel pad"><h3>Template</h3><select class="select" style=${{ width: "100%" }} value=${o.tpl} onChange=${e => set("tpl", e.target.value)} aria-label="Template">${TPL.map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}</select>
+          <div class="fg" style=${{ marginTop: "12px" }}>
+            <${Sel} l="Size" v=${o.size} set=${v => set("size", v)} opts=${Object.entries(SIZES).map(([k, v]) => [k, v[2]])}/>
+            <${Sel} l="Accent" v=${o.accent} set=${v => set("accent", v)} opts=${[["gold", "Gold"], ["blue", "Royal blue"], ["white", "White"], ["red", "Red"]]}/>
+            <${Sel} l="Background" v=${o.bg} set=${v => set("bg", v)} opts=${[["stadium", "Stadium lights"], ["blue", "Blue night"], ["dark", "Dark"]]}/></div></div>
+        <div class="panel pad"><h3>Content</h3><div class="fg">
+          ${kind === "player" && html`<${Sel} l="Player" v=${o.player} set=${v => set("player", v)} opts=${PLAYERS.map(p => [p.name, p.name])}/>`}
+          ${kind === "match" && html`<${Sel} l="Opponent badge" v=${CLUBS[o.opp] ? o.opp : ""} set=${v => set("opp", v)} opts=${[["", "Type a name →"], ...Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c]) => [k, c.name])]}/>
+            <${Fld} l="Opponent name" v=${CLUBS[o.opp] ? CLUBS[o.opp].name : o.opp} set=${v => set("opp", v)}/>
+            <${Sel} l="Home / away" v=${o.home} set=${v => set("home", v)} opts=${[["home", "Home"], ["away", "Away"]]}/>
+            ${["halftime", "fulltime", "live"].includes(o.tpl) && html`<${Fld} l=${TEAM.name + " score"} v=${o.s1} set=${v => set("s1", v.replace(/\D/g, "").slice(0, 2))}/><${Fld} l="Opponent score" v=${o.s2} set=${v => set("s2", v.replace(/\D/g, "").slice(0, 2))}/>`}
+            <${Fld} l="Competition" v=${o.comp} set=${v => set("comp", v)}/><${Fld} l="Date / time text" v=${o.date} set=${v => set("date", v)} ph="Sat 10 Jan · 8 PM ET"/>`}
+          ${kind !== "xi" && html`<${Fld} l="Headline (optional)" v=${o.headline} set=${v => set("headline", v.slice(0, 40))} ph=${HEAD[o.tpl] || ""}/><${Fld} l="Top line (optional)" v=${o.kicker} set=${v => set("kicker", v.slice(0, 40))} ph=${KICK[o.tpl] || ""}/>
+            <label class="fl"><span>Sub text${kind === "text" ? " (one line each)" : ""}</span><textarea rows="2" value=${o.sub} onInput=${e => set("sub", e.target.value.slice(0, 240))}></textarea></label>`}
+          ${kind === "xi" && html`<p class="muted" style=${{ margin: 0 }}>Uses the official Starting XI, or your editor draft if none is published.</p>`}</div></div>
+        <div class="panel pad"><h3>Export</h3><div class="btns"><button class="btn mag" onClick=${dl} disabled=${!url}>Download PNG</button>
+          <button class="btn o" onClick=${() => copyLink(txtOut, "Discord message")}>Copy Discord text</button></div>
+          <pre class="code" style=${{ marginTop: "12px", whiteSpace: "pre-wrap" }}>${txtOut}</pre></div>
+      </div></div><//></main>`;
+}
+
 /* ================= broadcasts + live match centre ================= */
 const RX = {
   channel: /^https:\/\/(?:www\.|ptb\.|canary\.)?discord\.com\/channels\/\d{5,25}\/\d{5,25}\/?$/,
@@ -1218,9 +1309,9 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^player-/.test(shown) ? PlayerPage : Home);
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, tactics: TacticsLab, studio: Studio, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}

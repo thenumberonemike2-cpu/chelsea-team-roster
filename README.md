@@ -123,6 +123,22 @@ An interactive tactics board.
 
 Plans are saved in the browser on the device you use. Private management-only tactics need the Supabase login (coming).
 
+
+## Creative studio (`#studio`, under Club)
+
+The studio makes announcement graphics in the club style. Templates:
+
+- **Player:** HERE WE GO, Welcome to Chelsea, departure, POTM, Player of the Month, Goal of the Month, award, milestone
+- **Match:** matchday, half-time, full-time, postponed, live broadcast
+- **Other:** Starting XI (uses the official XI), league table (from `STANDINGS`), recruitment
+
+Pick a size (portrait 4:5, square or 16:9), an accent and a background. You can override the headline, the top line and the sub text. Then:
+
+- **Download PNG** saves the graphic.
+- **Copy Discord text** copies a ready-to-post announcement.
+
+Scores and dates are typed in by you; the studio never invents results.
+
 ## Player profile pages
 
 Every player has their own page with a shareable link, e.g. `#player-ihkira` or `#player-4-zemn`. Clicking a card opens a quick view, and **Full profile** opens the page.
