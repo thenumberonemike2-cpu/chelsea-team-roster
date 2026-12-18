@@ -206,7 +206,7 @@ const sid = x => String(x || "").replace(/^.*\b(S\d+)\b.*$/i, "$1").toUpperCase(
 function liveSeason() { // the current season, built live from the site's data (never written anywhere)
   const id = sid(C.TEAM.season) || "Current", inS = x => !x.season || sid(x.season) === id;
   return { id, name: C.TEAM.season || "Current season", live: true, squad: C.PLAYERS.map(p => p.name), results: C.RESULTS, fixtures: C.FIXTURES, standings: C.STANDINGS,
-    transfers: C.TRANSFERS, awards: (D.AWARDS || []).filter(inS), trophies: C.TROPHIES.filter(inS), news: C.NEWS, media: (D.MEDIA || []).filter(inS), management: (C.STAFF || []).map(s => ({ name: s.name, role: s.role })),
+    transfers: C.TRANSFERS, awards: (D.AWARDS || []).filter(a => a && AW[a.type] && inS(a)), trophies: C.TROPHIES.filter(inS), news: C.NEWS, media: (D.MEDIA || []).filter(inS), management: (C.STAFF || []).map(s => ({ name: s.name, role: s.role })),
     stats: Object.fromEntries(Object.entries(C.STATS).filter(([, v]) => v && Object.values(v).some(x => x != null))) };
 }
 function SeasonView({ S }) {
@@ -246,6 +246,53 @@ function Seasons() {
       ${S.live ? html`<p class="muted small"><button class="btn sm o" onClick=${snap}>Copy season snapshot</button> For management at the end of a season: copies this season's data to paste into SEASONS.</p>` : ""}<//></main>`;
 }
 PAGES.seasons = Seasons;
+
+/* ================= 24. Season Wrapped ================= */
+function wrapSlides(S, who) { // every slide comes from recorded data; slides without data are skipped
+  const rs = S.results || [], st = S.stats || {}, out = [], w = rs.filter(r => r.for > r.against).length, d = rs.filter(r => r.for === r.against).length;
+  if (who) { const p = st[who] || {}, aw = (S.awards || []).filter(a => a.winner === who || (a.team || []).includes(who)), tr = (S.trophies || []).filter(t => (t.squad || []).includes(who));
+    out.push({ k: "YOUR " + (S.name || S.id).toUpperCase(), big: who, sub: "Season Wrapped" });
+    [["apps", "appearances"], ["goals", "goals"], ["assists", "assists"], ["cleanSheets", "clean sheets"], ["saves", "saves"], ["potm", "Player of the Match awards"]].forEach(([k, t]) => typeof p[k] === "number" && p[k] > 0 && out.push({ k: "YOU RECORDED", big: String(p[k]), sub: t }));
+    if (aw.length) out.push({ k: "AWARDS WON", big: String(aw.length), sub: aw.map(a => AW[a.type] || a.type).join(" · ") });
+    if (tr.length) out.push({ k: "TROPHIES", big: String(tr.length), sub: tr.map(t => t.title).join(" · ") });
+  } else {
+    out.push({ k: "CHELSEA", big: (S.name || S.id).toUpperCase(), sub: "Season Wrapped" });
+    if (rs.length) out.push({ k: "MATCHES PLAYED", big: String(rs.length), sub: `${w} won · ${d} drawn · ${rs.length - w - d} lost` });
+    if (rs.length) out.push({ k: "GOALS SCORED", big: String(rs.reduce((a, r) => a + (+r.for || 0), 0)), sub: `${rs.reduce((a, r) => a + (+r.against || 0), 0)} conceded` });
+    const lead = (k, t) => { const v = Object.entries(st).filter(([, x]) => typeof x[k] === "number" && x[k] > 0).sort((a, b) => b[1][k] - a[1][k]); v[0] && out.push({ k: t, big: v[0][0], sub: `${v[0][1][k]} ${k === "apps" ? "appearances" : k === "potm" ? "POTM awards" : k}`, p: v[0][0] }); };
+    lead("goals", "TOP SCORER"); lead("assists", "ASSIST KING"); lead("potm", "MOST POTM AWARDS");
+    const bw = rs.filter(r => r.for > r.against).sort((a, b) => (b.for - b.against) - (a.for - a.against))[0]; if (bw) out.push({ k: "BIGGEST WIN", big: `${bw.for}–${bw.against}`, sub: "v " + C.clubName(bw.opponent) });
+    if ((S.trophies || []).length) out.push({ k: "TROPHIES WON", big: String(S.trophies.length), sub: S.trophies.map(t => t.title).join(" · ") });
+    if ((S.awards || []).length) out.push({ k: "AWARDS GIVEN", big: String(S.awards.length), sub: "" });
+    const tin = (S.transfers || []).filter(t => t.type === "in").length; if (tin) out.push({ k: "NEW SIGNINGS", big: String(tin), sub: "" });
+  }
+  if (out.length > 1) out.push({ k: "THANK YOU", big: "CHELSEA", sub: "See you next season" });
+  return out;
+}
+async function wrapCard(sl, i, n) {
+  await C.fonts(); const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"); C.backdrop(ctx, W, H);
+  C.txt(ctx, `${i + 1} / ${n}`, W - 80, 120, 30, "#9a9890", "right", 700); C.txt(ctx, sl.k, W / 2, 700, 44, "#5b8fff", "center", 800, 10);
+  C.goldText(ctx, sl.big, W / 2, 900, C.fit(ctx, sl.big, 940, 220), "center"); if (sl.sub) C.txt(ctx, sl.sub, W / 2, 1010, C.fit(ctx, sl.sub, 940, 44), "#f3f1ea", "center", 700);
+  await C.brandRow(ctx, W, H); return cv;
+}
+function Wrapped({ setJob }) {
+  const cur = useMemo(liveSeason, []), all = [cur, ...(D.SEASONS || []).filter(x => x && x.id && sid(x.id) !== cur.id)];
+  const [si, setSi] = useState(0), [who, setWho] = useState(""), S = all[si] || cur, slides = useMemo(() => wrapSlides(S, who), [si, who]);
+  const [i, setI] = useState(0), [play, setPlay] = useState(C.fxOn()); useEffect(() => setI(0), [si, who]);
+  useEffect(() => { if (!play || slides.length < 2) return; const t = setTimeout(() => i < slides.length - 1 ? setI(i + 1) : setPlay(false), 3500); return () => clearTimeout(t); }, [i, play, slides]);
+  const sl = slides[i] || slides[0], ppl = [...new Set([...(S.squad || []), ...Object.keys(S.stats || {})])];
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="SEASON WRAPPED"><p>The season in story slides: built only from recorded results, stats, awards and trophies. Download any slide as a 1080×1920 story.</p><//>
+    <${Band} first><div class="anctl"><label class="fl"><span>Season</span><select value=${si} onChange=${e => setSi(+e.target.value)}>${all.map((x, k) => html`<option key=${x.id} value=${k}>${x.name || x.id}</option>`)}</select></label>
+      <label class="fl"><span>Wrapped for</span><select value=${who} onChange=${e => setWho(e.target.value)}><option value="">The whole club</option>${ppl.map(n => html`<option key=${n}>${n}</option>`)}</select></label></div>
+    ${slides.length < 2 ? html`<${Empty} icon="chart" title="Not enough recorded data yet">Wrapped needs recorded results or stats for ${who || "this season"}. Nothing is made up.<//>` : html`
+      <div class="wrp" aria-live="polite"><div class="wbars">${slides.map((_, k) => html`<span key=${k} class=${k < i ? "done" : k === i ? (play ? "on" : "done") : ""}></span>`)}</div>
+        <div key=${si + who + i} class="wsl"><small>${sl.k}</small><b>${sl.big}</b>${sl.sub ? html`<p>${sl.sub}</p>` : ""}</div>
+        <button class="wnav l" aria-label="Previous slide" onClick=${() => { setPlay(false); setI(Math.max(0, i - 1)); }}></button><button class="wnav r" aria-label="Next slide" onClick=${() => { setPlay(false); setI(Math.min(slides.length - 1, i + 1)); }}></button></div>
+      <div class="btns wbtn"><button class="btn sm o" onClick=${() => { if (i >= slides.length - 1) setI(0); setPlay(!play); }}>${play ? "Pause" : "▶ Play"}</button>
+        <button class="btn sm mag" onClick=${() => setJob({ title: "Wrapped slide", file: `chelsea-wrapped-${S.id}${who ? "-" + who : ""}-${i + 1}.png`.toLowerCase().replace(/[^a-z0-9.-]+/g, "-"), make: () => wrapCard(sl, i, slides.length) })}>Download slide</button></div>`}
+    <//></main>`;
+}
+PAGES.wrapped = Wrapped;
 
 window.CFC_CLUB = { links };
 })();
