@@ -391,5 +391,73 @@ function Scouting() {
 }
 PAGES.scouting = Scouting;
 
+/* ================= 9. Competition tools ================= */
+const left = t => { const ms = +new Date(t) - Date.now(); if (isNaN(ms)) return ""; if (ms <= 0) return "passed"; const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
+function useTick(ms) { const [, s] = useState(0); useEffect(() => { const i = setInterval(() => document.visibilityState === "visible" && s(x => x + 1), ms); return () => clearInterval(i); }, []); }
+function Bracket({ c }) {
+  const rounds = c.rounds || [], [step, setStep] = useState(rounds.length), anim = C.fxOn();
+  const play = () => { setStep(0); let i = 0; const t = setInterval(() => { i++; setStep(i); if (i >= rounds.length) clearInterval(t); }, 900); };
+  if (!rounds.length) return html`<p class="nrc">No bracket recorded for this competition.</p>`;
+  const team = (k, w, sc) => html`<div class=${"bt" + (w ? " win" : "") + ((keyOf(k) || k) === "chelsea" ? " us" : "")}>${CLUBS[keyOf(k)] && CLUBS[keyOf(k)].img ? html`<img src=${CLUBS[keyOf(k)].img} alt=""/>` : html`<i></i>`}<span>${cn(k)}</span><b>${sc ?? ""}</b></div>`;
+  return html`<div class="brk-ctl"><button class="btn sm o" onClick=${play} disabled=${!anim}>▶ Play the tournament</button>${!anim && html`<small class="muted">Animation is off (effects setting)</small>`}</div>
+    <div class="brk" role="list" aria-label="Tournament bracket">${rounds.map((r, i) => html`<div key=${i} role="listitem" class=${"brr" + (i < step ? " on" : "")} style=${{ "--d": i * .15 + "s" }}><h4>${r.name}</h4>
+      ${(r.matches || []).map((m, j) => { const done = m.hs != null && m.as != null, hw = done && m.hs > m.as, aw = done && m.as > m.hs;
+        return html`<div key=${j} class="brm">${team(m.home, hw || (m.winner && m.winner === m.home), m.hs)}${team(m.away, aw || (m.winner && m.winner === m.away), m.as)}<small class="muted">${m.date || ""}${!done ? " · to be played" : ""}</small></div>`; })}</div>`)}</div>`;
+}
+function Calc({ table, spots }) { // qualification calculator — hypothetical, separate from the official table
+  const [n, setN] = useState(3), [pw, setPw] = useState(3);
+  const us = table.find(r => low(r.team) === low(TEAM.name)); if (!us || !spots) return html`<p class="nrc">${!spots ? "No qualification spots set for this competition." : "Chelsea isn't in this table."}</p>`;
+  const rivals = table.filter(r => r !== us), maxR = rivals.map(r => +r.pts + pw * n).sort((a, b) => b - a), curR = rivals.map(r => +r.pts).sort((a, b) => b - a);
+  const safeAt = (maxR[spots - 1] ?? -1) + 1, need = Math.max(0, safeAt - us.pts), ourMax = +us.pts + pw * n;
+  const out = ourMax < (curR[spots - 1] ?? -1), sure = us.pts >= safeAt;
+  return html`<div class="calc"><div class="anctl"><label class="fl"><span>Games left (each team)</span><input type="number" min="0" max="40" value=${n} onInput=${e => setN(Math.max(0, Math.min(40, +e.target.value || 0)))}/></label>
+      <label class="fl"><span>Points for a win</span><input type="number" min="1" max="5" value=${pw} onInput=${e => setPw(Math.max(1, Math.min(5, +e.target.value || 3)))}/></label></div>
+    <p class=${"emready " + (sure ? "ready" : out ? "short" : "thin")}><b>${sure ? "Qualification guaranteed" : out ? "Can no longer reach the top " + spots : need <= pw * n ? `Needs ${need} more point${need === 1 ? "" : "s"} to be certain of the top ${spots}` : `Can't be certain any more — needs results elsewhere`}</b></p>
+    <p class="muted small">Chelsea: ${us.pts} pts now, ${ourMax} at most. Worst case assumes every rival wins all ${n} remaining game${n === 1 ? "" : "s"}. A calculation, not an official standing.</p></div>`;
+}
+function Sim({ table }) {
+  const [add, setAdd] = useState({}), set = (t, k, v) => setAdd({ ...add, [t]: { ...(add[t] || {}), [k]: Math.max(0, Math.min(40, +v || 0)) } });
+  const proj = table.map(r => { const a = add[r.team] || {}; return { ...r, sim: +r.pts + 3 * (a.w || 0) + (a.d || 0) }; }).sort((a, b) => b.sim - a.sim);
+  return html`<div class="sim"><p class="nwnote"><b>Simulation only.</b> Enter imagined wins/draws for the rest of the season. This projection never changes the official table.</p>
+    <table class="ant"><thead><tr><th>Team</th><th>Now</th><th>+W</th><th>+D</th><th>Projected</th></tr></thead><tbody>${table.map(r => html`<tr key=${r.team}><td>${r.team}</td><td>${r.pts}</td>
+      <td><input aria-label=${"Extra wins for " + r.team} class="simin" type="number" min="0" max="40" value=${(add[r.team] || {}).w || 0} onInput=${e => set(r.team, "w", e.target.value)}/></td>
+      <td><input aria-label=${"Extra draws for " + r.team} class="simin" type="number" min="0" max="40" value=${(add[r.team] || {}).d || 0} onInput=${e => set(r.team, "d", e.target.value)}/></td><td><b>${+r.pts + 3 * ((add[r.team] || {}).w || 0) + ((add[r.team] || {}).d || 0)}</b></td></tr>`)}</tbody></table>
+    <h4>Projected order (hypothetical)</h4><ol class="anl">${proj.map(r => html`<li key=${r.team}><span>${r.team}</span><b>${r.sim} pts</b></li>`)}</ol><button class="btn sm o" onClick=${() => setAdd({})}>Reset simulation</button></div>`;
+}
+function Draw({ draw }) {
+  const [n, setN] = useState(0); if (!draw || !draw.length) return html`<p class="nrc">No draw recorded.</p>`;
+  return html`<div class="drw"><div class="btns"><button class="btn sm mag" disabled=${n >= draw.length} onClick=${() => { setN(n + 1); C.sfx && C.sfx("reveal"); }}>Reveal next tie (${n}/${draw.length})</button><button class="btn sm o" onClick=${() => setN(draw.length)}>Show all</button><button class="btn sm o" onClick=${() => setN(0)}>Reset</button></div>
+    <ol class="drl" aria-live="polite">${draw.slice(0, n).map((d, i) => html`<li key=${i} class="drt"><small>${d.round || ""}</small><span>${cn(d.home)}</span><em>vs</em><span>${cn(d.away)}</span></li>`)}</ol></div>`;
+}
+function Competitions() {
+  useTick(30000);
+  const comps = D.COMPETITIONS || [], [ci, setCi] = useState(0), c = comps[ci];
+  const table = C.STANDINGS.slice().sort((a, b) => a.pos - b.pos), spots = c && c.playoff ? +c.playoff.spots : 0;
+  const reg = { registered: ["ready", "Registered"], open: ["thin", "Registration open"], closed: ["short", "Registration closed"], "not-registered": ["short", "Not registered"] };
+  const card = (t, body) => html`<section class="panel pad an"><h3>${t}</h3>${body}</section>`;
+  return html`<main class="page"><${Hero} sm kick="MATCHES" title="COMPETITIONS"><p>Brackets, qualification, registration, rules, draws and transfer windows for every competition Chelsea plays in.</p><//>
+    <${Band} first>
+      ${!comps.length ? html`<${Empty} icon="cal" title="No competitions recorded">Add competitions (bracket, rules, deadlines, transfer window) to COMPETITIONS in js/data.js, or publish them online.<//>` : html`
+      <div class="tabs" role="tablist" aria-label="Competitions">${comps.map((x, i) => html`<button key=${i} role="tab" class="tab" aria-selected=${ci === i} aria-pressed=${ci === i} onClick=${() => setCi(i)}>${x.name}${x.season ? " " + x.season : ""}</button>`)}</div>
+      ${card("Knockout bracket", html`<${Bracket} key=${ci} c=${c}/>`)}
+      <div class="angrid">
+        ${card("Registration", c.registration ? html`<p class=${"emready " + (reg[c.registration.status] || ["thin"])[0]}><b>${(reg[c.registration.status] || ["", c.registration.status])[1]}</b>${c.registration.deadline ? html`<span>Deadline ${fmtD(new Date(c.registration.deadline))} · ${left(c.registration.deadline)}</span>` : ""}</p>${c.registration.note ? html`<p class="muted small">${c.registration.note}</p>` : ""}` : html`<p class="nrc">Not recorded.</p>`)}
+        ${card("Transfer window", c.transferWindow ? (() => { const o = new Date(c.transferWindow.opens), cl = new Date(c.transferWindow.closes), now = Date.now(), st = now < o ? "opens" : now < cl ? "open" : "closed";
+          return html`<p class="twc">${st === "opens" ? html`Opens in <b>${left(o)}</b>` : st === "open" ? html`<b class="okc">Open</b> · closes in <b>${left(cl)}</b>` : html`<b class="warn2">Closed</b>`}</p><p class="muted small">${fmtD(o)} → ${fmtD(cl)}</p>`; })() : html`<p class="nrc">No window recorded.</p>`)}
+        ${card("Deadlines", (c.deadlines || []).length ? html`<ul class="anl">${c.deadlines.map((d, i) => html`<li key=${i}><span>${d.title}</span><b>${fmtD(new Date(d.date))} · ${left(d.date)}</b></li>`)}</ul>` : html`<p class="nrc">None recorded.</p>`)}
+        ${card("Draw", html`<${Draw} key=${ci} draw=${c.draw}/>`)}
+      </div>
+      ${card("Playoff qualification", table.length ? html`<table class="ant"><thead><tr><th>#</th><th>Team</th><th>Pts</th><th></th></tr></thead><tbody>${table.map((r, i) => html`<tr key=${r.team} class=${(i < spots ? "qz" : "") + (low(r.team) === low(TEAM.name) ? " usr" : "")}><td>${r.pos}</td><td>${r.team}</td><td>${r.pts}</td><td>${i < spots ? "Qualifying" : ""}</td></tr>`)}</tbody></table>
+        <h4>Qualification calculator</h4><${Calc} table=${table} spots=${spots}/>` : html`<p class="nrc">No league table recorded.</p>`)}
+      ${table.length ? card("Season simulator", html`<${Sim} table=${table}/>`) : ""}
+      ${card("Rulebook", c.rules ? html`<div class="rules">${String(c.rules).split(/\n\s*\n/).map((p, i) => html`<p key=${i}>${p}</p>`)}</div>` : html`<p class="nrc">No rulebook recorded.</p>`)}`}
+      <div class="angrid">
+        ${card("Transfer shortlist", (D.SHORTLIST || []).length ? html`<ul class="anl">${D.SHORTLIST.map((x, i) => html`<li key=${i}><span>${x.name}${x.note ? html`<br/><small class="muted">${x.note}</small>` : ""}</span><b>${(C.POS[x.pos] || {}).one || x.pos || ""}</b></li>`)}</ul>` : html`<p class="nrc">No public shortlist.</p>`)}
+        ${card("Free agents", (D.FREE_AGENTS || []).length ? html`<ul class="anl">${D.FREE_AGENTS.map((x, i) => html`<li key=${i}><span>${x.name}<br/><small class="muted">${x.source || ""}${x.date ? " · " + x.date : ""}</small></span><b>${(C.POS[x.pos] || {}).one || x.pos || ""}</b></li>`)}</ul>` : html`<p class="nrc">No free agents listed. Only players who are publicly free agents are shown here.</p>`)}
+      </div>
+    <//></main>`;
+}
+PAGES.competitions = Competitions;
+
 window.CFC_MATCH = { buildReport, printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();

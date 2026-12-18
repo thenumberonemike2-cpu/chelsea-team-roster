@@ -1458,3 +1458,13 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .schead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.schead img{width:72px;height:72px;object-fit:contain}.schead h2{margin:0;font:800 34px "Saira Condensed",Impact,sans-serif}.schead .btns{margin-left:auto}
 .scl{margin:0;padding-left:18px}.scl li{margin:3px 0}.scf{font:800 32px "Saira Condensed",Impact,sans-serif;color:var(--gold);margin:0}
 .scpriv{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.scpriv h4{margin:0 0 6px}.scrow{border-left:2px solid var(--gold);padding-left:8px;margin:8px 0}.scpriv textarea{width:100%}
+.brk{display:flex;gap:18px;overflow-x:auto;padding:6px 0 10px}.brr{min-width:230px;display:flex;flex-direction:column;justify-content:space-around;gap:12px;opacity:.15;transform:translateY(8px);transition:opacity .5s var(--d),transform .5s var(--d)}
+.brr.on{opacity:1;transform:none}.brr h4{margin:0;font:800 13px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.brm{border:1px solid var(--line);background:rgba(255,255,255,.02)}.bt{display:flex;align-items:center;gap:8px;padding:6px 8px}.bt+.bt{border-top:1px solid var(--line)}
+.bt img,.bt i{width:22px;height:22px;object-fit:contain;flex:none}.bt span{flex:1}.bt b{font:800 18px "Saira Condensed",Impact,sans-serif}.bt.win span,.bt.win b{color:var(--gold)}.bt.us span{font-weight:800}.brm small{display:block;padding:2px 8px 6px}
+.brk-ctl{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+tr.qz td{background:rgba(34,201,138,.08)}tr.usr td{font-weight:800;color:var(--gold)}.simin{width:56px}.twc{font-size:18px}
+.drl{list-style:none;padding:0;margin:10px 0}.drt{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);margin:6px 0;animation:drin .5s ease-out}
+.drt small{grid-column:1/-1;color:var(--mut)}.drt span{font:800 20px "Saira Condensed",Impact,sans-serif}.drt span:last-of-type{text-align:right}.drt em{color:var(--gold);font-style:normal}
+@keyframes drin{from{opacity:0;transform:scale(.95)}}.rules p{max-width:70ch}
+@media(prefers-reduced-motion:reduce){html:not([data-fx=full]) .brr{transition:none}html:not([data-fx=full]) .drt{animation:none}}
