@@ -3,7 +3,7 @@
 (() => {
 const { html, useState, useEffect, useRef, useMemo, toast, copyLink, store, fxOn, TEAM, ffSync } = window.CFC;
 const BASE = new URL("footyflow/", location.href).href;
-const REL = { version: "0.1.0", date: "2026-12-18", channel: "Beta pre-release", file: "footyflow-v0.1.0.zip", size: "1.8 MB", sha: "d31244f5ae828e79522cc28fac43c3693bdecaab6cc29aed97bae68c107d013c", node: "20+" };
+const REL = { version: "0.1.0", date: "2026-12-18", channel: "Beta pre-release", file: "footyflow-v0.1.0.zip", size: "1.8 MB", sha: "bf50f8b794b5848b73961beaa318186417a909bec16a929c9ecc1d0ab030ece1", node: "20+" };
 const DEV = "Rayisfake12/xmisex";
 const INVITE = "https://discord.com/oauth2/authorize?client_id=1583341763656155178&scope=bot%20applications.commands&permissions=84992";
 const AddBot = ({ big }) => html`<a class=${"ffbtn ffadd" + (big ? " ffbig" : "")} href=${INVITE} target="_blank" rel="noopener">${ICONS.discord}Add bot</a>`;
@@ -413,7 +413,7 @@ function Status() {
 function Studio() {
   const c = sbCfg(), st = useStatus(), [d, setD] = useState(null), [err, setErr] = useState(null);
   useEffect(() => { if (!c) return; Promise.all([sbq("ff_activity", "select=*&order=created_at.desc&limit=15"), sbq("ff_broadcasts", "select=*&order=kickoff.desc&limit=8"), sbq("ff_standings", "select=*&order=league_id,pos")]).then(([a, b, s]) => setD({ a, b, s })).catch(e => setErr(e.message)); }, []);
-  const cmds = [["Review pending", "/pending"], ["Approve / reject", "/approve id:… · /reject id:…"], ["Undo an update", "/history → /undo history_id:…"], ["Pause / resume", "/pause · /resume"], ["Publishing mode", "/settings mode:smart"], ["Broadcast links", "/broadcast add|list|disable|remove"], ["Channel access", "/channels · /diagnostics"]];
+  const cmds = [["Sign / release (your roster)", "/sign player:@… · /release player:@…"], ["Review pending", "/pending"], ["Approve / reject", "/approve id:… · /reject id:…"], ["Undo an update", "/history → /undo history_id:…"], ["Pause / resume", "/pause · /resume"], ["Publishing mode", "/settings mode:smart"], ["Broadcast links", "/broadcast add|list|disable|remove"], ["Channel access", "/channels · /diagnostics"]];
   return html`<${Shell} route="ff-studio"><${Sec} kick="FOOTYFLOW STUDIO" title="Management dashboard">
     <div class="ffcard ffr"><${Badge} k="partial"/> <b>Read-only today.</b> <span class="muted">Studio shows your live FootyFlow data. Changes (approve, undo, settings) are made with FootyFlow's slash commands in your staff server — they're permission-checked on the bot's server. A web admin with Discord sign-in is on the <a class="fflink2" href="#ff-roadmap">roadmap</a>; it isn't offered here because a static website can't keep admin actions secure.</span></div>
     ${!c ? html`<div class="ffcard ffr"><b>Not connected</b><p class="muted">Connect this site to your FootyFlow database to see live activity: add <code>footyflow: { url: "https://YOUR.supabase.co", anonKey: "…" }</code> to <code>TEAM</code> in <code>js/data.js</code>. The anon key is public by design — never paste the service_role key.</p></div>`
