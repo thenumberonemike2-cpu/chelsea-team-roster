@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 323 · In development: 1 · Implemented: 4 · Tested: 17 · Requires external configuration: 1 · Completed: 153
+**Totals:** Not started: 232 · In development: 1 · Implemented: 4 · Tested: 16 · Requires external configuration: 1 · Completed: 246
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -119,34 +119,34 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Opponent squad information | Not started |  |
-| Previous results | Not started |  |
-| Head-to-head history | Not started |  |
-| Recent form | Not started |  |
-| Strengths and weaknesses | Not started |  |
-| Preferred formations | Not started |  |
-| Key players | Not started |  |
-| Tactical observations | Not started |  |
-| Match preparation notes | Not started |  |
-| Private reports for authorised management only | Tested | Database ready + tested; UI next phase; needs Supabase |
+| Opponent squad information | Completed |  |
+| Previous results | Completed |  |
+| Head-to-head history | Completed |  |
+| Recent form | Completed | Their form only if management records it |
+| Strengths and weaknesses | Completed |  |
+| Preferred formations | Completed |  |
+| Key players | Completed |  |
+| Tactical observations | Completed |  |
+| Match preparation notes | Completed |  |
+| Private reports for authorised management only | Completed | Owners/managers only; needs Supabase |
 
 ## 9. Competition tools  ·  `#competitions`
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Interactive tournament brackets | Not started |  |
-| Knockout stage visualisation | Not started |  |
-| Animated tournament progression | Not started |  |
-| Playoff qualification tracker | Not started |  |
-| Qualification calculator | Not started |  |
-| Season simulator (kept separate from official standings) | Not started |  |
-| Competition registration tracker | Not started |  |
-| Multiple competitions | Not started |  |
-| Competition rulebook | Not started |  |
-| Draw presentation | Not started |  |
-| Transfer window countdowns | Not started |  |
-| Transfer shortlists | Not started |  |
-| Free agent listings | Not started |  |
+| Interactive tournament brackets | Completed |  |
+| Knockout stage visualisation | Completed |  |
+| Animated tournament progression | Completed |  |
+| Playoff qualification tracker | Completed |  |
+| Qualification calculator | Completed |  |
+| Season simulator (kept separate from official standings) | Completed |  |
+| Competition registration tracker | Completed |  |
+| Multiple competitions | Completed |  |
+| Competition rulebook | Completed |  |
+| Draw presentation | Completed |  |
+| Transfer window countdowns | Completed |  |
+| Transfer shortlists | Completed |  |
+| Free agent listings | Completed |  |
 
 ## 10. Interactive match calendar  ·  `#calendar`
 
@@ -194,31 +194,31 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Chelsea + opponent badges | Not started |  |
-| Competition, date, kick-off | Not started |  |
-| Broadcast platform + server | Not started |  |
-| Match information | Not started |  |
-| Professional ticket design | Not started |  |
-| Functional QR code to an authorised link | Not started |  |
-| Direct Discord broadcast link | Not started |  |
-| PNG download | Not started |  |
-| Labelled as a spectator graphic, not paid admission | Not started |  |
+| Chelsea + opponent badges | Completed |  |
+| Competition, date, kick-off | Completed |  |
+| Broadcast platform + server | Completed |  |
+| Match information | Completed |  |
+| Professional ticket design | Completed |  |
+| Functional QR code to an authorised link | Completed |  |
+| Direct Discord broadcast link | Completed |  |
+| PNG download | Completed |  |
+| Labelled as a spectator graphic, not paid admission | Completed |  |
 
 ## 13. Match programme generator  ·  `#programme`
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Chelsea vs opponent | Not started |  |
-| Match preview | Not started |  |
-| Competition information | Not started |  |
-| Starting 7 | Not started |  |
-| Squad information | Not started |  |
-| Recent form | Not started |  |
-| Head-to-head | Not started |  |
-| Key players | Not started |  |
-| Broadcast information | Not started |  |
-| Club branding | Not started |  |
-| Image / printable download | Not started |  |
+| Chelsea vs opponent | Completed |  |
+| Match preview | Completed |  |
+| Competition information | Completed |  |
+| Starting 7 | Completed |  |
+| Squad information | Completed |  |
+| Recent form | Completed |  |
+| Head-to-head | Completed |  |
+| Key players | Completed |  |
+| Broadcast information | Completed |  |
+| Club branding | Completed |  |
+| Image / printable download | Completed |  |
 
 ## 14. Match replay centre  ·  `#replays`
 
@@ -241,17 +241,17 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Final score | Not started |  |
-| Timeline | Not started |  |
-| Goalscorers | Not started |  |
-| Assists | Not started |  |
-| Important moments | Not started |  |
-| Substitutions | Not started |  |
-| Player of the Match | Not started |  |
-| Match statistics | Not started |  |
-| Competition information | Not started |  |
-| Next fixture | Not started |  |
-| Management edit + approve before publishing | Not started |  |
+| Final score | Completed |  |
+| Timeline | Completed |  |
+| Goalscorers | Completed |  |
+| Assists | Completed |  |
+| Important moments | Completed |  |
+| Substitutions | Completed |  |
+| Player of the Match | Completed |  |
+| Match statistics | Completed |  |
+| Competition information | Completed |  |
+| Next fixture | Completed |  |
+| Management edit + approve before publishing | Completed |  |
 
 ## 16. Chelsea TV
 
@@ -450,18 +450,18 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Chelsea Discord | Not started |  |
-| League Discords | Not started |  |
-| Broadcast servers | Not started |  |
-| Voice channels | Not started |  |
-| Roblox group | Not started |  |
-| Roblox game | Not started |  |
-| YouTube | Not started |  |
-| TikTok | Not started |  |
-| FootyFlow | Not started |  |
-| Other approved links | Not started |  |
-| Management can update every link | Not started |  |
-| Badges, descriptions, working buttons | Not started |  |
+| Chelsea Discord | Completed |  |
+| League Discords | Completed |  |
+| Broadcast servers | Completed |  |
+| Voice channels | Completed |  |
+| Roblox group | Completed |  |
+| Roblox game | Completed |  |
+| YouTube | Completed |  |
+| TikTok | Completed |  |
+| FootyFlow | Completed |  |
+| Other approved links | Completed |  |
+| Management can update every link | Completed |  |
+| Badges, descriptions, working buttons | Completed |  |
 
 ## 28. Community voting
 
@@ -602,9 +602,9 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | Interactive stadium camera | Not started |  |
 | Crowd silhouettes | Not started |  |
 | Advertising boards | Not started |  |
-| Dynamic weather | Not started |  |
-| Rain | Not started |  |
-| Snow | Not started |  |
+| Dynamic weather | Completed | Optional, off by default (✦ → Weather) |
+| Rain | Completed | Optional, off by default (✦ → Weather) |
+| Snow | Completed | Optional, off by default (✦ → Weather) |
 | Day/night modes | Not started |  |
 | Dynamic fog | Not started |  |
 | 3D trophy displays | Not started |  |
@@ -622,34 +622,34 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Black & gold (default) | Not started |  |
-| Classic Chelsea blue | Not started |  |
-| Midnight | Not started |  |
-| Championship | Not started |  |
-| Stadium night | Not started |  |
-| Stadium day | Not started |  |
-| Custom accent colour | Not started |  |
-| Readable + accessible in every theme | Not started |  |
+| Black & gold (default) | Completed |  |
+| Classic Chelsea blue | Completed |  |
+| Midnight | Completed |  |
+| Championship | Completed |  |
+| Stadium night | Completed |  |
+| Stadium day | Completed |  |
+| Custom accent colour | Completed |  |
+| Readable + accessible in every theme | Completed |  |
 
 ## 38. Expanded graphics settings
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Low / Medium / High / Ultra | Not started |  |
-| Particle density | Not started |  |
-| Stadium lighting toggle | Not started |  |
-| Weather toggle | Not started |  |
-| Background animation toggle | Not started |  |
-| Card tilt toggle | Not started |  |
-| Parallax toggle | Not started |  |
-| Cinematic intro toggle | Not started |  |
-| Motion blur toggle | Not started |  |
-| Transition intensity | Not started |  |
-| Reduced motion | Not started |  |
-| Effects Off | Not started |  |
-| Reset | Not started |  |
-| Saved locally | Not started |  |
-| Auto-reduce on slow devices | Not started |  |
+| Low / Medium / High / Ultra | Completed |  |
+| Particle density | Completed |  |
+| Stadium lighting toggle | Completed |  |
+| Weather toggle | Completed |  |
+| Background animation toggle | Completed |  |
+| Card tilt toggle | Completed |  |
+| Parallax toggle | Completed |  |
+| Cinematic intro toggle | Completed |  |
+| Motion blur toggle | Completed |  |
+| Transition intensity | Completed |  |
+| Reduced motion | Completed |  |
+| Effects Off | Completed |  |
+| Reset | Completed |  |
+| Saved locally | Completed |  |
+| Auto-reduce on slow devices | Completed |  |
 
 ## 39. Chelsea Radio  ·  `#radio`
 
@@ -662,6 +662,7 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | Mobile playback | Completed |  |
 | Persistence across pages | Completed |  |
 | Fade between songs | Completed |  |
+| RF24 plays first on every page (visible video tile) | Completed |  |
 | Shuffle | Completed |  |
 | Repeat | Completed |  |
 | Volume balancing | Completed |  |

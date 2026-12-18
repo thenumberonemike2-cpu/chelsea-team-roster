@@ -1,5 +1,22 @@
 # Test report — 2026-12-18
 
+## Phase 4 — Easy standalone features (desktop 1440 px + phone 390 px)
+
+| Feature | What was tested | Result |
+| --- | --- | --- |
+| Social hub | Cards from TEAM, SOCIAL and broadcasts; external links open safely (noopener); a `javascript:` link is rejected | pass |
+| Matchday pass | PNG generated; **QR code decoded with OpenCV → the configured Discord invite**; only configured links selectable | pass |
+| Match programme | All 8 sections from data; preview facts checked; PNG download; print → real 2-page PDF with content | pass |
+| Report generator | Draft from result (timeline, scorers, subs, POTM, stats, next fixture); approval required; data.js snippet; signed-in publish sends `cfc_content` with the admin token | pass |
+| Scouting centre | Opponents from fixtures/results/notes; H2H; per-opponent link; private reports visible + savable only for a signed-in manager | pass |
+| Competitions | Bracket winners; qualification calculator checked by hand (needs 4 pts / guaranteed); simulator doesn't change the official table; draw reveal | pass |
+| Themes | 6 themes: text 13–19:1, muted 6.9–9.5:1, accent 9.5–14:1 contrast (WCAG AA ≥ 4.5); dark custom accent auto-lightened | pass |
+| Graphics settings | Low/Ultra presets change effects + particles; snow canvas on/off; settings persist; reset; 2-core device auto-switched to Low | pass |
+| Radio | RF24 plays first: one tap on the homepage → RF24 playing in the visible tile (checked on the live site in a real browser) | pass |
+| Regression | t8, t10, t11, tcmdk, tradio, tpage, ttile, tauto, tsync2, tsync3 | pass |
+
+Bugs found and fixed during this phase: the programme's `.prog` class collided with the page progress bar (caught before deploying; renamed); printing used to come out blank (fixed by printing an isolated copy).
+
 ## Phase 3 — Foundations (data architecture + security)
 
 | Area | What was tested | Result |
