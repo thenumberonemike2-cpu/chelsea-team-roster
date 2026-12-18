@@ -154,7 +154,15 @@ function Hof() {
 PAGES["hall-of-fame"] = Hof;
 
 /* ================= 19. Trophy cabinet (cup model made in Blender: assets/blender/trophy-cup.webp) ================= */
-const CUP = "assets/blender/trophy-cup.webp";
+const CUP = "assets/blender/trophy-cup.webp", SPIN = "assets/blender/trophy-turntable.webp", SPN = 24;
+function Turntable() { // 24 frames rendered in Blender; drag or use arrow keys to rotate
+  const [f, setF] = useState(0), drag = useRef(null);
+  useEffect(() => { if (!C.fxOn()) return; const t = setInterval(() => !drag.current && setF(x => (x + 1) % SPN), 120); return () => clearInterval(t); }, []);
+  const move = e => { if (drag.current == null) return; const dx = e.clientX - drag.current; if (Math.abs(dx) > 8) { setF(x => (x + (dx > 0 ? 1 : SPN - 1)) % SPN); drag.current = e.clientX; } };
+  return html`<div class="ttb" role="img" tabindex="0" aria-label="3D trophy preview: drag or use arrow keys to rotate" style=${{ backgroundImage: `url(${SPIN})`, backgroundPosition: `${f * 100 / (SPN - 1)}% 0` }}
+    onPointerDown=${e => { drag.current = e.clientX; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove=${move} onPointerUp=${() => drag.current = null} onPointerCancel=${() => drag.current = null}
+    onKeyDown=${e => { if (e.key === "ArrowRight") setF(x => (x + 1) % SPN); if (e.key === "ArrowLeft") setF(x => (x + SPN - 1) % SPN); }}></div>`;
+}
 function Trophies() {
   const won = (C.TROPHIES || []).filter(t => t && t.title), obj = (D.OBJECTIVES || []).filter(o => o && o.title);
   const comps = [...new Set(won.map(t => t.competition).filter(Boolean))], [f, setF] = useState("all"), [open, setOpen] = useState(null);
@@ -165,8 +173,9 @@ function Trophies() {
       <div class="cab" role="list" aria-label="Trophy cabinet">${shelves.map((sh, i) => html`<div key=${i} class="shelf">${sh.map((t, j) => html`<button key=${j} role="listitem" class="tro" onClick=${() => setOpen(t)} aria-label=${t.title + (t.season ? ", " + t.season : "")}><img src=${img(t)} alt="" loading="lazy"/><b>${t.title}</b><small>${[t.season, t.date && C.fmtDate(t.date)].filter(Boolean).join(" · ")}</small></button>`)}
         ${!sh.length && html`<p class="cabe">The cabinet is empty for now. Trophies appear here only once Chelsea actually wins them.</p>`}</div>`)}</div>
       ${won.length ? html`<p class="muted small">${won.length} ${won.length > 1 ? "trophies" : "trophy"} won.</p>` : ""}<//>
+    ${(D.AWARDS || []).some(a => AW[a.type]) ? html`<${Band}><h3>Award displays</h3><div class="cab"><div class="shelf">${Object.keys(AW).map(k => (D.AWARDS || []).filter(a => a.type === k && (a.winner || (a.team || []).length)).pop()).filter(Boolean).map(a => html`<a key=${a.type} class="tro awd" href="#awards"><span class="medal">🏅</span><b>${AW[a.type]}</b><small>${a.winner || (a.team || []).length + " players"}${a.period ? " · " + a.period : ""}</small></a>`)}</div></div><//>` : ""}
     ${obj.length ? html`<${Band}><h3>Objectives (not won yet)</h3><div class="cab"><div class="shelf">${obj.map((o, i) => html`<div key=${i} class="tro lock" role="note"><img src=${CUP} alt=""/><b>${o.title}</b><small>${[o.season, "Objective"].filter(Boolean).join(" · ")}</small></div>`)}</div></div><//>` : ""}
-    ${open && html`<${C.Modal} onClose=${() => setOpen(null)} label=${open.title} render=${cl => html`<div class="hofm trm"><button class="x" onClick=${cl} aria-label="Close">✕</button><img src=${img(open)} alt=""/><div>
+    ${open && html`<${C.Modal} onClose=${() => setOpen(null)} label=${open.title} render=${cl => html`<div class="hofm trm"><button class="x" onClick=${cl} aria-label="Close">✕</button>${open.image && img(open) !== CUP ? html`<img class="trv" src=${img(open)} alt=""/>` : html`<div class="trv"><${Turntable}/></div>`}${C.fxOn() ? html`<div class="gpart" aria-hidden="true">${Array.from({ length: 18 }, (_, k) => html`<i key=${k} style=${{ left: (k * 37 % 100) + "%", animationDelay: (k % 6) * .35 + "s" }}></i>`)}</div>` : ""}<div>
       <p class="ckick">${open.competition || "Honour"}</p><h2>${open.title}</h2><p class="muted">${[open.season, open.date && C.fmtDate(open.date)].filter(Boolean).join(" · ")}</p>
       ${open.note ? html`<p>${open.note}</p>` : ""}${(open.squad || []).length ? html`<h3>Winning squad</h3><p>${open.squad.map((n, i) => html`<span key=${n}>${i ? ", " : ""}${C.byName[n] ? html`<a href=${"#" + C.slug(n)}>${n}</a>` : n}</span>`)}</p>` : ""}</div></div>`}/>`}</main>`;
 }
