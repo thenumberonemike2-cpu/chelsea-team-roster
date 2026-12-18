@@ -83,5 +83,45 @@ function TV() {
 }
 PAGES.tv = TV;
 
+/* ================= 21. Player awards centre ================= */
+const AW = { potm: "Player of the Match", potw: "Player of the Week", potmonth: "Player of the Month", golden_boot: "Golden Boot", golden_glove: "Golden Glove", best_def: "Best Defender", best_mid: "Best Midfielder",
+  best_att: "Best Attacker", goal_month: "Goal of the Month", totw: "Team of the Week", mvp: "Season MVP", loyalty: "Loyalty Award", milestone: "Milestone Award" };
+const awards = () => (D.AWARDS || []).filter(a => AW[a.type] && (a.winner || (a.team || []).length)).map((a, i) => ({ ...a, i, sort: a.date || "" })).sort((a, b) => String(b.sort).localeCompare(a.sort) || b.i - a.i);
+async function awardCard(a) {
+  await C.fonts(); const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"); C.backdrop(ctx, W, H);
+  const p = C.byName[a.winner]; C.txt(ctx, "CHELSEA AWARDS", W / 2, 110, 32, "#5b8fff", "center", 800, 10);
+  C.goldText(ctx, AW[a.type].toUpperCase(), W / 2, 210, C.fit(ctx, AW[a.type].toUpperCase(), 900, 84), "center");
+  C.txt(ctx, [a.period, a.season].filter(Boolean).join(" · "), W / 2, 270, 32, "#f3f1ea", "center", 700);
+  if (a.type === "totw") { let y = 380; (a.team || []).forEach(n => { C.txt(ctx, n, W / 2, y, 48, "#f3f1ea", "center", 800); y += 66; }); }
+  else { const im = p && p.photo ? await C.loadImg(p.photo) : null; ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 620, 250, 0, 7); ctx.fillStyle = "#000"; ctx.fill(); ctx.clip(); if (im) C.cover(ctx, im, W / 2 - 250, 370, 500, 500, .5, .25); ctx.restore();
+    ctx.strokeStyle = "#d6b25e"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(W / 2, 620, 254, 0, 7); ctx.stroke();
+    C.goldText(ctx, String(a.winner).toUpperCase(), W / 2, 980, C.fit(ctx, String(a.winner).toUpperCase(), 900, 110), "center"); if (p) C.txt(ctx, C.POS[p.pos] ? C.POS[p.pos].one.toUpperCase() : "", W / 2, 1040, 30, "#d6b25e", "center", 800, 6); }
+  if (a.note) C.txt(ctx, a.note, W / 2, 1120, 30, "#cfccc2", "center", 600);
+  await C.brandRow(ctx, W, H); return cv;
+}
+function Reveal({ a, close }) {
+  const [st, setSt] = useState(C.fxOn() ? 0 : 2); useEffect(() => { if (st >= 2) return; C.sfx("reveal"); const t = setTimeout(() => setSt(st + 1), st ? 1400 : 900); return () => clearTimeout(t); }, [st]);
+  const p = C.byName[a.winner];
+  return html`<${C.Modal} onClose=${close} label=${AW[a.type] + " reveal"} cls="awmd" render=${cl => html`<div class=${"awrv s" + st}><button class="x" onClick=${cl} aria-label="Close">✕</button>
+    <p class="ckick">${[a.period, a.season].filter(Boolean).join(" · ")}</p><h2>${AW[a.type]}</h2>
+    <div class="awenv" aria-hidden=${st > 1}>${st < 2 ? html`<span>And the winner is…</span>` : ""}</div>
+    ${st >= 2 && html`<div class="awwin">${a.type === "totw" ? html`<ol>${(a.team || []).map(n => html`<li key=${n}>${n}</li>`)}</ol>` : html`${p ? html`<${C.Disc} p=${p}/>` : ""}<b>${a.winner}</b>${a.note ? html`<p class="muted">${a.note}</p>` : ""}${p ? html`<a class="btn sm o" href=${"#" + C.slug(p.name)}>Player profile</a>` : ""}`}</div>`}</div>`}/>`;
+}
+function Awards({ setJob }) {
+  const all = useMemo(awards, []), [rv, setRv] = useState(null), [f, setF] = useState("all");
+  const latest = Object.keys(AW).map(k => all.find(a => a.type === k)).filter(Boolean), hist = all.filter(a => f === "all" || a.type === f);
+  const counts = {}; all.forEach(a => (a.type === "totw" ? a.team : [a.winner]).forEach(n => n && (counts[n] = (counts[n] || 0) + 1)));
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="AWARDS"><p>Player of the Match, Week and Month, Golden Boot and Glove, Best by position, Goal of the Month, Team of the Week, Season MVP, loyalty and milestones: real winners only.</p><//>
+    <${Band} first>${!all.length ? html`<${Empty} icon="cup" title="No awards given yet">Management adds winners to AWARDS in js/data.js (or publishes them online). Categories: ${Object.values(AW).join(", ")}.<//>` : html`
+      <h3>Latest winners</h3><div class="awgrid">${latest.map(a => { const p = C.byName[a.winner];
+        return html`<article key=${a.type} class="panel awc"><small>${AW[a.type]}</small>${a.type === "totw" ? html`<b>${(a.team || []).length} players</b>` : html`${p ? html`<${C.Av} p=${p}/>` : ""}<b>${a.winner}</b>`}<span class="muted small">${[a.period, a.season].filter(Boolean).join(" · ")}</span>
+          <div class="btns"><button class="btn sm mag" onClick=${() => setRv(a)}>Reveal</button><button class="btn sm o" onClick=${() => setJob({ title: AW[a.type], file: `chelsea-${a.type}-${(a.period || a.season || "award").toString().toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, make: () => awardCard(a) })}>Graphic</button></div></article>`; })}</div>
+      <h3>Most decorated</h3><ol class="anl">${Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, k]) => html`<li key=${n}><span>${C.byName[n] ? html`<a href=${"#" + C.slug(n)}>${n}</a>` : n}</span><b>${k} award${k > 1 ? "s" : ""}</b></li>`)}</ol>
+      <h3>History</h3><div class="anctl"><label class="fl"><span>Award</span><select value=${f} onChange=${e => setF(e.target.value)}><option value="all">All awards</option>${Object.entries(AW).filter(([k]) => all.some(a => a.type === k)).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}</select></label></div>
+      <table class="ant"><thead><tr><th>Award</th><th>Period</th><th>Winner</th></tr></thead><tbody>${hist.map(a => html`<tr key=${a.i}><td>${AW[a.type]}</td><td>${[a.period, a.season].filter(Boolean).join(" · ") || "—"}</td><td>${a.type === "totw" ? (a.team || []).join(", ") : a.winner}</td></tr>`)}</tbody></table>`}
+    <//>${rv && html`<${Reveal} a=${rv} close=${() => setRv(null)}/>`}</main>`;
+}
+PAGES.awards = Awards;
+
 window.CFC_CLUB = { links };
 })();
