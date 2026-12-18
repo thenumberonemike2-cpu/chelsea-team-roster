@@ -149,6 +149,12 @@ Scores and dates are typed in by you; the studio never invents results.
   - Images and libraries come from the cache.
   - If you ever need to force everyone to refresh the cache, change `const V = "cfc-v1"` to `"cfc-v2"` in `sw.js`.
 
+## Chelsea Radio (music + sound)
+The persistent music player lives bottom-right and keeps playing across pages. The site also has original synthesized sound effects for the interface, cinematic moments and matchday.
+- Songs are set in `js/soundtrack.js`.
+- The engine is `js/radio.js`.
+- Full instructions for adding songs, licensed files and sound effects are in **AUDIO-GUIDE.md**.
+
 ## FootyFlow (`#ff`, nav "FootyFlow ▾")
 FootyFlow is the Discord automation bot by Rayisfake12/xmisex. Its product section lives in `js/footyflow.js` and `footyflow/` and only loads when someone opens a FootyFlow page. It has:
 - overview, features, getting started, docs and tutorial, downloads with a real ZIP and SHA-256, and an interactive demo using the real parser with fictional data

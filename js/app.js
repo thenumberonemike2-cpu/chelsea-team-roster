@@ -64,7 +64,9 @@ const STATS = (() => {
 const statsKnown = PLAYERS.some(p => KEYS.some(([k]) => STATS[p.name][k] != null));
 
 let toastFn = null;
-const toast = (m, err) => toastFn && toastFn(m, err);
+/* sound hooks: Chelsea Radio (js/radio.js) listens and plays them only if the visitor has audio on */
+const sfx = n => { try { dispatchEvent(new CustomEvent("cfc:sfx", { detail: n })); } catch (e) {} };
+const toast = (m, err) => { sfx(err ? "error" : /download/i.test(m) ? "download" : "success"); toastFn && toastFn(m, err); };
 
 /* ================= effects engine ================= */
 const FX_KEY = "cfc:fx";
@@ -452,6 +454,7 @@ function Roster({ open }) {
     </div></main>`;
 }
 function Profile({ p, close, step, setJob }) {
+  useEffect(() => { sfx("profile-open"); return () => sfx("profile-close"); }, []);
   useEffect(() => { const f = e => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   const ref = useRef(); useEffect(() => { ref.current && ref.current.focus(); }, [p]);
   const chip = (k, ex) => html`<span key=${k + ex} class="chip"><${Badge} k=${k} ex=${ex}/>${ex ? "Ex-" : ""}${CLUBS[k].name}</span>`;
@@ -543,12 +546,12 @@ function LineupEditor({ setJob }) {
   useEffect(() => {
     const move = e => { const d = drag.current; if (!d) return;
       if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
-      d.on = true; e.preventDefault(); setGhost({ name: d.name, x: e.clientX, y: e.clientY });
+      if (!d.on) sfx("drag"); d.on = true; e.preventDefault(); setGhost({ name: d.name, x: e.clientX, y: e.clientY });
       const t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest("[data-drop]"); setHot(z ? z.dataset.drop : null); };
     const up = e => { const d = drag.current; drag.current = null; if (!d || !d.on) return;
       setGhost(null); setHot(null); suppress.current = Date.now();
       const t = document.elementFromPoint(e.clientX, e.clientY), z = t && t.closest("[data-drop]"); if (!z) return;
-      const [to, i] = z.dataset.drop.split(":"); place(d.name, to, +i); };
+      const [to, i] = z.dataset.drop.split(":"); sfx("drop"); place(d.name, to, +i); };
     addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up);
     return () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
   }, [L]);
@@ -570,7 +573,7 @@ function LineupEditor({ setJob }) {
       </div>
       <div class="side">
         <div class="panel pad"><h3>Formation</h3>
-          <div class="tabs">${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" aria-pressed=${L.f === f} onClick=${() => changeF(f)}>${f}</button>`)}</div>
+          <div class="tabs">${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" aria-pressed=${L.f === f} onClick=${() => { sfx("formation"); changeF(f); }}>${f}</button>`)}</div>
           <p class="muted" style=${{ margin: "14px 0" }}>${filled}/11 picked · Captain: ${L.cap || "—"} · Vice: ${L.vc || "—"}</p>
           <div class="btns"><button class="btn sm g mag" onClick=${() => setReveal(true)} disabled=${!filled}>▶ Reveal lineup</button>
             <button class="btn sm mag" onClick=${() => setJob({ title: "Starting XI announcement", file: "chelsea-starting-xi.png", make: () => lineupCard(L) })} disabled=${!filled}>Export image</button>
@@ -613,6 +616,7 @@ function Picker({ L, pick, slots, close, assign, clear, setArm }) {
 }
 /* cinematic lineup reveal: one starter at a time, then the full XI */
 function LineupReveal({ L, slots, close }) {
+  useEffect(() => sfx("lineup"), []);
   const xi = slots.map((s, i) => ({ s, p: byName[L.xi[i]] })).filter(o => o.p), n = xi.length;
   const [k, setK] = useState(0), [out, setOut] = useState(false);
   const shut = () => { setOut(true); setTimeout(close, fxOn() ? 380 : 0); };
@@ -737,6 +741,7 @@ function Transfers({ setJob }) {
 }
 /* cinematic signing reveal (replayable) */
 function SigningReveal({ t, close, download }) {
+  useEffect(() => sfx("signing"), []);
   const [n, setN] = useState(0), [out, setOut] = useState(false), p = byName[t.player] || {}, ph = t.photo || p.photo;
   const shut = () => { setOut(true); setTimeout(close, fxOn() ? 380 : 0); };
   useEffect(() => { const f = e => e.key === "Escape" && shut(); addEventListener("keydown", f); document.body.style.overflow = "hidden"; return () => { removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, []);
@@ -974,7 +979,7 @@ function TacticsLab({ setJob }) {
             <button class="btn sm o" disabled=${P.steps.length < 2} onClick=${() => { commit(pl => pl.steps.splice(st, 1)); setStep(Math.max(0, st - 1)); }}>Delete step</button></div></div>
         <div class="panel pad"><h3>Plans</h3><select class="select" style=${{ width: "100%" }} value=${P.id} onChange=${e => { setS(s => ({ ...s, cur: e.target.value })); setStep(0); setSel(null); }} aria-label="Choose plan">${S.plans.map(p => html`<option key=${p.id} value=${p.id}>${p.name}</option>`)}</select>
           <label class="fl" style=${{ marginTop: "10px" }}><span>Plan name</span><input value=${P.name} maxlength="40" onInput=${e => commit(pl => { pl.name = e.target.value; }, true)}/></label>
-          <div class="tabs" style=${{ margin: "10px 0" }}>${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" onClick=${() => commit(pl => { const sl = layout(f); pl.formation = f; pl.tokens.filter(t => t.team === "us").forEach((t, i) => { if (sl[i]) pl.steps[st][t.id] = [sl[i].x / 100 * TW, sl[i].y / 100 * TH]; }); })}>${f}</button>`)}</div>
+          <div class="tabs" style=${{ margin: "10px 0" }}>${Object.keys(FORMATIONS).map(f => html`<button key=${f} class="tab" onClick=${() => sfx("formation") || commit(pl => { const sl = layout(f); pl.formation = f; pl.tokens.filter(t => t.team === "us").forEach((t, i) => { if (sl[i]) pl.steps[st][t.id] = [sl[i].x / 100 * TW, sl[i].y / 100 * TH]; }); })}>${f}</button>`)}</div>
           <div class="btns"><button class="btn sm" onClick=${() => { const p = newPlan("Plan " + (S.plans.length + 1)); commit((_, n) => { n.plans.push(p); n.cur = p.id; }); setStep(0); }}>+ New plan</button>
             <button class="btn sm o" onClick=${exportPng}>Download PNG</button>
             <button class="btn sm o" onClick=${() => { if (S.plans.length > 1 && confirm("Delete the plan \"" + P.name + "\"?")) { commit((_, n) => { n.plans = n.plans.filter(x => x.id !== P.id); n.cur = n.plans[0].id; }); setStep(0); } }} disabled=${S.plans.length < 2}>Delete plan</button></div></div>
@@ -1110,7 +1115,10 @@ function useLive() { const [s, setS] = useState(liveStore.data); useEffect(() =>
     if (document.visibilityState === "visible" && (s.live.active || s.b.some(b => b.enabled && !["ended", "offline"].includes(b.status)))) {
       try { const txt = await (await fetch("js/data.js?t=" + Date.now(), { cache: "no-store" })).text(); const w = {}; new Function("window", txt)(w);
         const N = w.CLUB_DATA; if (N) { const nd = { b: (N.BROADCASTS || []).map(cleanB).filter(Boolean), live: cleanLive(N.LIVE) };
-          if (JSON.stringify(nd) !== JSON.stringify(liveStore.data)) { liveStore.data = nd; liveStore.subs.forEach(f => f(nd)); } } } catch (e) {}
+          if (JSON.stringify(nd) !== JSON.stringify(liveStore.data)) { const o = liveStore.data.live, n2 = nd.live;
+            if (n2.active && o.status !== n2.status) sfx({ live: o.status === "halftime" ? "restart" : "kickoff", halftime: "halftime", fulltime: "fulltime" }[n2.status] || "score");
+            else if (n2.active && (o.score[0] !== n2.score[0] || o.score[1] !== n2.score[1]) && n2.score[0] <= o.score[0]) sfx("score");
+            liveStore.data = nd; liveStore.subs.forEach(f => f(nd)); } } } catch (e) {}
     }
     setTimeout(tick, 30000); };
   setTimeout(tick, 30000); })();
@@ -1190,7 +1198,7 @@ function LiveBanner() {
 }
 function GoalWatch() {
   const s = useLive(), prev = useRef(s.live.score[0]), [g, setG] = useState(null);
-  useEffect(() => { const L = s.live; if (L.active && L.score[0] > prev.current) { const e = sorted(L.events.filter(x => x.team === "us" && isGoal(x)), (a, b) => b.min - a.min)[0]; setG({ e, L, k: Date.now() }); setTimeout(() => setG(null), fxOn() ? 4200 : 2500); } prev.current = L.score[0]; }, [s]);
+  useEffect(() => { const L = s.live; if (L.active && L.score[0] > prev.current) { sfx("goal"); const e = sorted(L.events.filter(x => x.team === "us" && isGoal(x)), (a, b) => b.min - a.min)[0]; setG({ e, L, k: Date.now() }); setTimeout(() => setG(null), fxOn() ? 4200 : 2500); } prev.current = L.score[0]; }, [s]);
   if (!g) return null;
   return html`<${Portal}><div class="goal" key=${g.k} onClick=${() => setG(null)} role="alert"><div class="gf"></div><b class="split">${splitTitle("GOAL!")}</b>
     ${g.e && g.e.player && html`<span class="gs">${g.e.player}${g.e.min ? " " + g.e.min + "'" : ""}${g.e.assist ? " · assist " + g.e.assist : ""}</span>`}<div class="gsc">${TEAM.name} ${g.L.score[0]} – ${g.L.score[1]} ${clubName(g.L.opponent)}</div></div><//>`;
@@ -1278,6 +1286,7 @@ function Toast() {
 }
 /* once-per-session cinematic intro (skippable) */
 function Intro({ done }) {
+  useEffect(() => sfx("intro"), []);
   const [out, setOut] = useState(false), fin = useRef(false);
   const finish = () => { if (fin.current) return; fin.current = true; try { sessionStorage.setItem("cfc:intro", "1"); } catch (e) {} setOut(true); document.documentElement.classList.remove("intro-on"); setTimeout(done, 700); };
   useEffect(() => { const t = setTimeout(finish, 3000); const k = e => ["Escape", "Enter", " "].includes(e.key) && finish(); addEventListener("keydown", k); return () => { clearTimeout(t); removeEventListener("keydown", k); }; }, []);
@@ -1365,6 +1374,7 @@ function FxPanel({ fx, setFx }) {
   return html`<div class="fxw" ref=${box}><button class="fxbtn" aria-label="Visual effects settings" aria-expanded=${open} onClick=${() => setOpen(!open)}>✦</button>
     ${open && html`<div class="fxp" role="group" aria-label="Visual effects"><b>Visual effects</b>
       ${[["full", "Full effects", "Cinematic motion, 3D cards, parallax"], ["reduced", "Reduced effects", "Simple fades, lighter on battery"], ["off", "Effects off", "No animation"]].map(([k, t, d]) => html`<button key=${k} aria-pressed=${fx === k} onClick=${() => { setFx(k); setOpen(false); }}><span>${t}</span><small>${d}</small></button>`)}
+      <button class="fxaudio" onClick=${() => { setOpen(false); dispatchEvent(new Event("cfc:audio-open")); }}><span>🎧 Audio & music settings</span><small>Volumes, sound effects, Chelsea Radio</small></button>
       <small class="muted">Saved on this device</small></div>`}</div>`;
 }
 function App() {
@@ -1372,7 +1382,7 @@ function App() {
   useEffect(() => { const f = n => setFfv(v => v + 1); ffSync.subs.add(f); return () => ffSync.subs.delete(f); }, []);
   const [sel, setSel] = useState(null), [job, setJob] = useState(null), [fx, setFxS] = useState(getFx);
   const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn(); if (on) document.documentElement.classList.add("intro-on"); return on; });
-  const setFx = v => { try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
+  const setFx = v => { sfx("settings"); try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
   const step = d => setSel(p => PLAYERS[(PLAYERS.indexOf(p) + d + PLAYERS.length) % PLAYERS.length]);
   const go = k => { store.set("cfc:roster", { ...store.get("cfc:roster", { q: "", view: "grid" }), pos: k, q: "" }); location.hash = "roster"; };
   useEffect(() => { const l = document.getElementById("loader"); if (l) setTimeout(() => l.classList.add("done"), intro ? 0 : 400); }, []);
