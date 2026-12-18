@@ -234,10 +234,11 @@ async function transferCard(t) {
   const logo = await loadImg(TEAM.logo); if (logo) { ctx.globalAlpha = .9; ctx.drawImage(logo, W - 140, 40, 84, 84); ctx.globalAlpha = 1; }
   return cv;
 }
-async function lineupCard(L) {
+async function lineupCard(L, o = {}) {
   await fonts(); const W = 1600, H = 1000, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
   backdrop(ctx, W, H); const slots = layout(L.f);
-  txt(ctx, "MATCHDAY", 70, 150, 34, "#5b8fff", "left", 800, 8); goldText(ctx, "STARTING 7", 70, 270, 120); txt(ctx, "FORMATION " + L.f, 70, 330, 36, "#d6b25e", "left", 800, 4);
+  txt(ctx, o.kick || "MATCHDAY", 70, 150, 34, "#5b8fff", "left", 800, 8); goldText(ctx, o.title || "STARTING 7", 70, 270, fit(ctx, o.title || "STARTING 7", 700, 120));
+  if (o.note) txt(ctx, o.note, 70, 960, 22, "#9a9890", "left", 700, 2); txt(ctx, "FORMATION " + L.f, 70, 330, 36, "#d6b25e", "left", 800, 4);
   let y = 400; slots.forEach((s, i) => { const n = L.xi[i]; if (!n) return; txt(ctx, s.r, 70, y, 26, POS[ROLE(s.r)].hex, "left", 800, 2); txt(ctx, n + (L.cap === n ? "  (C)" : L.vc === n ? "  (VC)" : ""), 160, y, 30, "#f3f1ea", "left", 700); y += 40; });
   const subs = L.subs.filter(Boolean); if (subs.length) { y += 14; txt(ctx, "SUBS", 70, y, 26, "#9a9890", "left", 800, 3); y += 36; ctx.font = '600 22px Barlow'; ctx.fillStyle = "#cfccc2"; ctx.textAlign = "left";
     const line = subs.join("  ·  "); ctx.fillText(line.length > 70 ? line.slice(0, 68) + "…" : line, 70, y); }
@@ -286,15 +287,17 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const HUBS = { squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
+const HUB_OF = Object.fromEntries(Object.entries(HUBS).flatMap(([f, rs]) => rs.map(r => [r, f])));
+const ROUTES = [...Object.keys(HUB_OF), "home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
-  const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) || /^ff(-[a-z0-9-]+)?$/.test(h) ? h : "home"; };
+  const get = () => { let h = decodeURIComponent(location.hash.slice(1)).split("~")[0]; h = ALIAS[h] || h; return ROUTES.includes(h) || /^player-[a-z0-9-]+$/.test(h) || /^ff(-[a-z0-9-]+)?$/.test(h) ? h : "home"; };
   const [r, setR] = useState(get);
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7", [["lineup", "Official lineup"], ["tactics", "Tactical lab"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Squad", [["lineup", "Official Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["tactics", "Tactical lab"], ["chemistry", "Chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
 const topOf = r => /^ff(-|$)/.test(r) ? "ff" : /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -1389,7 +1392,7 @@ function Intro({ done }) {
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
 /* Ctrl+K quick search + back to top */
-const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
+const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["chemistry", "Squad chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
 function CmdK() {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0), inp = useRef(), ret = useRef(null);
   useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(o => { if (!o) ret.current = document.activeElement; return !o; }); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ret.current = document.activeElement; setOpen(true); } };
@@ -1415,6 +1418,17 @@ function ToTop() {
   return html`<button class=${"totop" + (on ? " on" : "")} aria-label="Back to top" tabIndex=${on ? 0 : -1} onClick=${() => scrollTo({ top: 0, behavior: fxOn() ? "smooth" : "auto" })}>↑</button>`;
 }
 /* ================= FootyFlow (lazy-loaded product section, js/footyflow.js) ================= */
+window.CFC_PAGES = window.CFC_PAGES || {};
+function HubLoader(props) { // loads js/hub-<name>.js the first time one of its pages opens
+  const file = HUB_OF[props.route], [ok, setOk] = useState(!!window.CFC_PAGES[props.route]), [err, setErr] = useState(false);
+  useEffect(() => { if (ok) return; const id = "hub-" + file; let s = document.getElementById(id);
+    if (!s) { s = document.createElement("script"); s.id = id; s.src = `js/hub-${file}.js?v=${HUB_V}`; document.body.appendChild(s); }
+    const done = () => window.CFC_PAGES[props.route] ? setOk(true) : setErr(true); s.addEventListener("load", done); s.addEventListener("error", () => setErr(true));
+    if (window.CFC_PAGES[props.route]) setOk(true); return () => s.removeEventListener("load", done); }, [props.route]);
+  if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
+  const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
+}
+const HUB_V = "202612181106";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1552,7 +1566,9 @@ function FFCredit() {
   const [, set] = useState(0); useEffect(() => { ffSync.subs.add(set); return () => ffSync.subs.delete(set); }, []);
   return ffSync.on ? html`<a class="ffcredit" href="#ff" title="Some entries are synced automatically from official league announcements"><img src="assets/footyflow/favicon-64.png" alt=""/>Powered by FootyFlow</a>` : null;
 }
-window.CFC = { ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
+window.CFC = { D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
+  Hero, Band, H2, Empty, Badge, Disc, Av, Tags, Radar, Modal, Ico, I, Img, fonts, loadImg, cover, backdrop, goldText, txt, fit, brandRow, lineupCard, playerCard, sfx, adminSession, adminAuth, sbCfg, gated, useLayoutEffect,
+  ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
 /* effects settings panel */
 function FxPanel({ fx, setFx }) {
   const [open, setOpen] = useState(false), box = useRef();
@@ -1577,9 +1593,9 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { depth: "Depth chart", emergency: "Emergency lineup", chemistry: "Chemistry", network: "Club & league network", compare: "Compare players", analytics: "Analytics", fantasy: "Fantasy Chelsea", roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
+  const P = { ...Object.fromEntries(Object.keys(HUB_OF).map(r => [r, HubLoader])), home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}

@@ -56,6 +56,7 @@ window.CLUB_DATA = {
                style "Box-to-box", strengths ["..."], weaknesses ["..."], scouting "written report",
                attributes { pace: 80, shooting: 70, passing: 75, dribbling: 72, defending: 50, physical: 65 }
                  (only real management evaluations, 0–100 — leave out to show "not evaluated")
+               available false + availabilityNote "Exams until Friday" (management-confirmed only; default = available)
      Badges: a CLUBS entry with type: "league" (RFL, IFA) counts as a league, everything else as a club,
      so "clubs" can hold active leagues and "former" former leagues / previous clubs.            */
   PLAYERS: [
@@ -88,8 +89,18 @@ window.CLUB_DATA = {
 
   /* Results.
      e.g. { date: "2027-01-03", opponent: "Opponent FC", comp: "RFL S6", home: true, for: 2, against: 1,
-            goals: [{ scorer: "Ihkira", assist: "nemaxfv", min: 12 }], potm: "Ihkira", notes: "" } */
+            goals: [{ scorer: "Ihkira", assist: "nemaxfv", min: 12 }], potm: "Ihkira", notes: "" }
+     Optional recorded match data (powers Analytics, Compare and replays — leave out if not recorded):
+       formation "2-3-1", captain "vivid", lineup ["names", …starters], subs [{ on: "name", off: "name", min: 20 }],
+       positions { name: "CB" }, ratings { name: 7.5 }, saves { name: 4 },
+       goals[i].x / .y = where the shot was taken (0–100 across / 0–100 up the pitch),
+       heat { name: [[x, y], …] } recorded touch positions (0–100), cards [{ player, type: "yellow" | "red", min }] */
   RESULTS: [],
+
+  /* Confirmed player relationships for the Chemistry map (never guesses).
+     type: "teammates" (played together before Chelsea) | "attack" | "defence" (management-confirmed partnerships)
+     e.g. { a: "vivid", b: "form", type: "teammates", note: "Both at Metz in RFL S5" } */
+  RELATIONSHIPS: [],
 
   /* League table. badge = CLUBS key or image path. form = last results, newest last, e.g. "WWDLW"
      e.g. { team: "Chelsea", badge: "chelsea", p: 3, w: 2, d: 1, l: 0, gf: 6, ga: 2, form: "WDW" }  (points calculated) */
