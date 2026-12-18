@@ -375,7 +375,7 @@ async function cardPng(c) {
 function Card({ c, have, onClick }) {
   const ref = useRef(null), tilt = e => { if (!C.fxOn() || !ref.current) return; const b = ref.current.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
     ref.current.style.setProperty("--rx", (-y * 14) + "deg"); ref.current.style.setProperty("--ry", (x * 14) + "deg"); ref.current.style.setProperty("--hx", (x + .5) * 100 + "%"); };
-  if (!have) return html`<div class="ccard locked" aria-label="Not collected yet"><span>?</span></div>`;
+  if (!have) return html`<div class="ccard locked" aria-label="Not collected yet"><img class="cbk" src=${TEAM.logo} alt=""/><span>?</span></div>`;
   return html`<button ref=${ref} class=${"ccard r-" + c.r} onMouseMove=${tilt} onMouseLeave=${() => { if (ref.current) { ref.current.style.setProperty("--rx", "0deg"); ref.current.style.setProperty("--ry", "0deg"); } }} onClick=${onClick} aria-label=${`${c.p.name}, ${c.ed || RAR[c.r][0]} card`}>
     <span class="cph">${c.p.photo ? html`<img src=${c.p.photo} alt="" loading="lazy"/>` : c.p.name[0]}</span><small>${c.ed || RAR[c.r][0]}</small><b>${c.p.name}</b><em>${c.why}</em>${affil(c.p) ? html`<em class="caf">${affil(c.p)}</em>` : ""}${have > 1 ? html`<i>×${have}</i>` : ""}</button>`;
 }
@@ -553,12 +553,14 @@ const ROOMS = [["dressing-room", "Dressing room", "Lockers for every player", "�
   ["live", "Match tunnel", "Match centre and live scores", "🏟️"], ["broadcast-studio", "Broadcast studio", "Overlays and commentary", "📺"], ["trophies", "Trophy vault", "The trophy cabinet", "🏆"],
   ["history", "Club museum", "History and timeline", "🏛️"], ["lineup", "Virtual dugout", "The official Starting 7", "🪑"], ["tactics", "Training ground", "Tactical lab and formations", "⚽"],
   ["kits", "Kit showroom", "Kits and jersey previews", "🧥"], ["tv", "Stadium jumbotron", "Chelsea TV", "📡"], ["stadium", "Stadium tour", "Fly around the ground in 3D", "🚁"], ["games", "Members lounge", "Minigames, cards and the quiz", "🛋️"]];
-const HQART = { kits: "assets/blender/hq-kit.webp", "dressing-room": "assets/blender/dressing-room.webp", live: "assets/blender/hq-stadium.webp", trophies: "assets/blender/trophy-cup.webp", tv: "assets/blender/hq-stadium.webp" };
+const HQART = { kits: "assets/blender/hq-kit.webp", "dressing-room": "assets/blender/dressing-room.webp", live: "assets/blender/hq-stadium.webp", trophies: "assets/blender/trophy-cup.webp", tv: "assets/blender/hq-stadium.webp", stadium: "assets/blender/hq-stadium.webp" };
+const HQOBJ = { management: "office", news: "press", "broadcast-studio": "broadcast", history: "museum", lineup: "dugout", tactics: "training", games: "lounge" };
+for (const k in HQOBJ) HQART[k] = "assets/blender/hq-" + HQOBJ[k] + ".webp";
 function HQ() {
   const [hover, setHover] = useState(null);
   return html`<main class="page"><${Hero} sm kick="CLUB" title="CLUB HQ"><p>Walk the Chelsea headquarters. Every room opens a real part of the site.</p><//>
     <${Band} first><div class="hqmap" role="list">${ROOMS.map(([r, t, d, ic], i) => html`<a key=${r} role="listitem" href=${"#" + r} class=${"hqroom" + (hover === r ? " on" : "")} style=${{ "--i": i }} onMouseEnter=${() => setHover(r)} onMouseLeave=${() => setHover(null)} onFocus=${() => setHover(r)} onBlur=${() => setHover(null)}>
-      <span class="hqart" aria-hidden="true" style=${HQART[r] ? { backgroundImage: `url(${HQART[r]})` } : null}>${HQART[r] ? "" : html`<i>${ic}</i>`}</span><b>${t}</b><small>${d}</small></a>`)}</div><//></main>`;
+      <span class=${"hqart" + (HQOBJ[r] || r === "trophies" ? " obj" : "")} aria-hidden="true" style=${HQART[r] ? (HQOBJ[r] || r === "trophies" ? { backgroundImage: `url(${HQART[r]}),radial-gradient(55% 70% at 50% 60%,rgba(80,130,255,.45),transparent 70%),linear-gradient(180deg,#06215f,#020d2b)` } : { backgroundImage: `url(${HQART[r]})` }) : null}>${HQART[r] ? "" : html`<i>${ic}</i>`}</span><b>${t}</b><small>${d}</small></a>`)}</div><//></main>`;
 }
 PAGES.hq = HQ;
 

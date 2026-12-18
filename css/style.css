@@ -1885,3 +1885,13 @@ html[data-theme=chelsea] .menu a:hover::before,html[data-theme=chelsea] .menu a[
   html[data-theme=chelsea] .links a{border-bottom-color:rgba(120,160,255,.14)}
   html[data-theme=chelsea] .links [aria-current=page]{background:linear-gradient(90deg,rgba(var(--gold-rgb),.14),transparent);border-left:3px solid var(--gold);padding-left:10px}
 }
+/* locked card backs */
+html[data-theme=chelsea] .ccard.locked{position:relative;overflow:hidden;border:2px solid rgba(var(--gold-rgb),.35);border-radius:10px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 8px,transparent 8px 16px),radial-gradient(80% 60% at 50% 40%,#0a3aa8,#031650 70%,#020d2b);box-shadow:inset 0 0 0 5px rgba(2,13,43,.8),inset 0 0 0 6px rgba(var(--gold-rgb),.3)}
+html[data-theme=chelsea] .ccard.locked .cbk{width:52%;opacity:.28;filter:grayscale(1) brightness(1.8)}
+html[data-theme=chelsea] .ccard.locked span{position:absolute;bottom:8%;left:0;right:0;text-align:center;font-size:30px;color:rgba(var(--gold-rgb),.6)}
+html[data-theme=chelsea] .ccard.locked::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.12) 50%,transparent 65%);transform:translateX(-100%);transition:transform .8s}
+html[data-theme=chelsea] .ccard.locked:hover::after{transform:translateX(100%)}
+/* HQ object art (Blender renders on a spotlight) */
+.hqart.obj{background-position:center 58%,center,center;background-size:auto 82%,auto,auto;background-repeat:no-repeat;transition:background-size .4s}
+a:hover>.hqart.obj{background-size:auto 92%,auto,auto}
+html[data-theme=chelsea] .ccard.locked .cbk{border-radius:50%}
