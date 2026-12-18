@@ -58,6 +58,7 @@ a{color:inherit}
 @media(max-width:1060px){
   .burger{display:block}.ind{display:none}
   .links{position:fixed;top:68px;left:0;right:0;bottom:0;flex-direction:column;align-items:stretch;gap:0;background:rgba(7,8,10,.98);padding:10px 20px 30px;overflow:auto;transform:translateY(-10px);opacity:0;visibility:hidden;transition:transform .3s cubic-bezier(.2,.7,.2,1),opacity .3s,visibility .3s}
+  .links:not(.open){pointer-events:none}.links:not(.open) *{visibility:hidden!important}
   .links.open{transform:none;opacity:1;visibility:visible}
   /* .nav has backdrop-filter, which makes it the containing block for this fixed panel — so give it an explicit height */
   .links{bottom:auto;height:calc(100vh - 68px);height:calc(100dvh - 68px);overscroll-behavior:contain}
@@ -65,7 +66,7 @@ a{color:inherit}
   body:has(.links.open){overflow:hidden}body:has(.links.open) .fxw,body:has(.links.open) .totop{display:none}
   .links a{font-size:21px;padding:13px 4px;border-bottom:1px solid var(--line)}
   .links [aria-current=page]{color:var(--gold2)}
-  .dd>button{display:none}.menu{position:static;opacity:1;visibility:visible;transform:none;padding:0;border:0;background:none;box-shadow:none;min-width:0}
+  .dd>button{display:none}.menu{position:static;opacity:1;visibility:inherit;transform:none;padding:0;border:0;background:none;box-shadow:none;min-width:0}
   .menu a{padding:13px 4px}
   .links a.cta{margin:16px 0 0;text-align:center}
 }

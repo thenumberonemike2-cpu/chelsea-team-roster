@@ -205,7 +205,8 @@ function genEngine(name, startAt = 0) {
   function loop() { if (!alive) return; while (next < ctx.currentTime + .12) { if (s >= bars * 16) { alive = false; break; } sched(next); next += step; s++; } timer = setTimeout(loop, 25); }
   if (startAt === 0) out.gain.value = 1; loop();
   const t0 = ctx.currentTime - startAt;
-  return { dur: bars * spb * 4, time: () => Math.min(bars * spb * 4, ctx.currentTime - t0), ended: () => !alive && ctx.currentTime > next, stop(f = .4) { alive = false; clearTimeout(timer); out.gain.setTargetAtTime(0, ctx.currentTime, f / 3); setTimeout(() => out.disconnect(), f * 1000 + 300); }, pause() { this.stop(.15); } };
+  genEngine.live = (genEngine.live || 0) + 1; let counted = true;
+  return { dur: bars * spb * 4, time: () => Math.min(bars * spb * 4, ctx.currentTime - t0), ended: () => !alive && ctx.currentTime > next, stop(f = .4) { alive = false; if (counted) { counted = false; genEngine.live--; } clearTimeout(timer); out.gain.setTargetAtTime(0, ctx.currentTime, f / 3); setTimeout(() => out.disconnect(), f * 1000 + 300); }, pause() { this.stop(.15); } };
 }
 /* ---------------- playback controller ---------------- */
 const tracks = pl => ((ST.playlists.find(p => p.id === pl) || {}).tracks || []).filter(t => !t.disabled);
@@ -503,5 +504,5 @@ function Radio() {
 }
 const el = document.createElement("div"); el.id = "cr-root"; document.body.appendChild(el);
 ReactDOM.createRoot(el).render(html`<${Radio}/>`);
-window.ChelseaRadio = { play, setS, applyPreset, state: st, settings: () => S, debug: () => ({ ps: yt && yt.getPlayerState ? yt.getPlayerState() : null, kind: st.kind, playing: st.playing }) };
+window.ChelseaRadio = { play, setS, applyPreset, state: st, settings: () => S, debug: () => ({ engines: genEngine.live || 0, voices, ps: yt && yt.getPlayerState ? yt.getPlayerState() : null, kind: st.kind, playing: st.playing }) };
 })();
