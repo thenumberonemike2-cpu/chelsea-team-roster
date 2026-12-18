@@ -287,7 +287,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const HUBS = { squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
+const HUBS = { match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
 const HUB_OF = Object.fromEntries(Object.entries(HUBS).flatMap(([f, rs]) => rs.map(r => [r, f])));
 const ROUTES = [...Object.keys(HUB_OF), "home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
@@ -297,7 +297,7 @@ function useRoute() {
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Squad", [["lineup", "Official Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["tactics", "Tactical lab"], ["chemistry", "Chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"]]], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Squad", [["lineup", "Official Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["tactics", "Tactical lab"], ["chemistry", "Chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"]]], ["matches", "Matches", [["live", "Match centre"], ["calendar", "Calendar"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["competitions", "Competitions"], ["conflicts", "Schedule conflicts"], ["scouting", "Scouting centre"], ["watch", "Watch live"], ["broadcast-studio", "Broadcast studio"], ["matchpass", "Matchday pass"], ["programme", "Match programme"], ["replays", "Replay centre"], ["reports", "Match reports"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["radio", "Chelsea Radio"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"]]], ["ff", "FootyFlow", [["ff", "Overview"], ["ff-features", "Features"], ["ff-docs", "Docs & tutorial"], ["ff-downloads", "Downloads"], ["ff-demo", "Interactive demo"], ["ff-config", "Config generator"], ["ff-status", "Status"]]]];
 const topOf = r => /^ff(-|$)/.test(r) ? "ff" : /^player-/.test(r) ? "roster" : (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -1178,7 +1178,7 @@ function cleanB(b, i) {
   if (!b || typeof b !== "object") return null;
   const s = k => String(b[k] == null ? "" : b[k]).slice(0, 200);
   const o = { id: s("id") || "b" + (i + 1), platform: ["discord", "youtube", "other"].includes(b.platform) ? b.platform : "other", title: s("title"), server: s("server"), icon: s("icon"), channel: s("channel"),
-    channelUrl: s("channelUrl"), invite: s("invite"), url: s("url"), match: s("match"), status: BST.includes(b.status) ? b.status : "upcoming", enabled: b.enabled !== false };
+    channelUrl: s("channelUrl"), invite: s("invite"), url: s("url"), match: s("match"), status: BST.includes(b.status) ? b.status : "upcoming", enabled: b.enabled !== false, kickoff: b.kickoff && !isNaN(new Date(b.kickoff)) ? new Date(b.kickoff).toISOString() : "" };
   [["channelUrl", "channel"], ["invite", "invite"], ["url", "https"]].forEach(([k, r]) => { if (!okUrl(o[k], r)) { console.warn(`data.js: broadcast ${o.id} has an invalid ${k}`, o[k]); o[k] = ""; } });
   if (o.icon && !/^(assets\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(o.icon)) o.icon = "";
   return o;
@@ -1392,7 +1392,7 @@ function Intro({ done }) {
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
 /* Ctrl+K quick search + back to top */
-const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["chemistry", "Squad chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
+const PAGES = [["calendar", "Match calendar"], ["conflicts", "Schedule conflicts"], ["scouting", "Scouting centre"], ["competitions", "Competitions"], ["broadcast-studio", "Broadcast studio"], ["matchpass", "Matchday pass"], ["programme", "Match programme"], ["replays", "Replay centre"], ["reports", "Match reports"], ["home", "Home"], ["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["emergency", "Emergency lineup"], ["chemistry", "Squad chemistry"], ["network", "Club & league network"], ["compare", "Compare players"], ["analytics", "Analytics"], ["fantasy", "Fantasy Chelsea"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["radio", "Chelsea Radio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
 function CmdK() {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0), inp = useRef(), ret = useRef(null);
   useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(o => { if (!o) ret.current = document.activeElement; return !o; }); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ret.current = document.activeElement; setOpen(true); } };
@@ -1428,7 +1428,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181117";
+const HUB_V = "202612181120";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1496,7 +1496,7 @@ function ffMerge(T) {
   replaceAll(NEWS, [...BASE.NEWS, ...T.activity.filter(a => ["signing", "release", "transfer", "result", "suspension"].includes(a.kind)).map(a => ({ title: a.title, date: String(a.created_at || "").slice(0, 10), category: { result: "Results", suspension: "Club" }[a.kind] || "Transfers", body: a.body || "", link: a.source_url || "", ff: a.key }))]);
   // broadcasts: only enabled (RLS), not ended, and not long past kick-off
   const live = T.broadcasts.filter(x => x.enabled !== false && !["ended", "offline", "cancelled"].includes(x.status) && !(x.status !== "live" && x.kickoff && Date.now() - new Date(x.kickoff) > 6 * 3600e3));
-  const fb = live.map(x => cleanB({ id: String(x.key).startsWith("site-") ? String(x.key).slice(5) : "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: x.label || `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), status: { live: "live" }[x.status] || "upcoming", enabled: true })).filter(Boolean);
+  const fb = live.map(x => cleanB({ id: String(x.key).startsWith("site-") ? String(x.key).slice(5) : "ff-" + x.key, platform: x.youtube ? "youtube" : "discord", title: x.label || `${x.home || "?"} vs ${x.away || "?"}`, channelUrl: x.voice_url || "", invite: x.invite || "", url: x.youtube || "", match: [x.home && x.away ? `${x.home} vs ${x.away}` : "", x.league_name].filter(Boolean).join(" · "), kickoff: x.kickoff || "", status: { live: "live" }[x.status] || "upcoming", enabled: true })).filter(Boolean);
   if (BASE.B === null) BASE.B = liveStore.data.b.filter(b => !String(b.id).startsWith("ff-"));
   // once admins publish broadcasts from the site, the database list is the official one (removals included)
   const sitePub = T.broadcastsAll.some(x => String(x.key).startsWith("site-"));
@@ -1568,6 +1568,7 @@ function FFCredit() {
 }
 window.CFC = { D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
   Hero, Band, H2, Empty, Badge, Disc, Av, Tags, Radar, Modal, Ico, I, Img, fonts, loadImg, cover, backdrop, goldText, txt, fit, brandRow, lineupCard, playerCard, sfx, adminSession, adminAuth, sbCfg, gated, useLayoutEffect,
+  liveStore, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
   ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
 /* effects settings panel */
 function FxPanel({ fx, setFx }) {
@@ -1593,7 +1594,7 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { depth: "Depth chart", emergency: "Emergency lineup", chemistry: "Chemistry", network: "Club & league network", compare: "Compare players", analytics: "Analytics", fantasy: "Fantasy Chelsea", roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { calendar: "Calendar", conflicts: "Schedule conflicts", scouting: "Scouting centre", competitions: "Competitions", "broadcast-studio": "Broadcast studio", commentator: "Commentator panel", overlay: "Overlay", matchpass: "Matchday pass", programme: "Match programme", replays: "Replay centre", reports: "Match reports", depth: "Depth chart", emergency: "Emergency lineup", chemistry: "Chemistry", network: "Club & league network", compare: "Compare players", analytics: "Analytics", fantasy: "Fantasy Chelsea", roster: "Roster", lineup: "Starting 7", "lineup-editor": "Lineup Editor", tactics: "Tactical Lab", studio: "Creative Studio", radio: "Chelsea Radio", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
   const P = { ...Object.fromEntries(Object.keys(HUB_OF).map(r => [r, HubLoader])), home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>

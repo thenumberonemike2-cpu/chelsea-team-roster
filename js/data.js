@@ -97,6 +97,36 @@ window.CLUB_DATA = {
        heat { name: [[x, y], …] } recorded touch positions (0–100), cards [{ player, type: "yellow" | "red", min }] */
   RESULTS: [],
 
+  /* Training sessions (calendar). start = ISO time WITH timezone.
+     e.g. { start: "2027-01-05T19:00:00-05:00", minutes: 60, title: "Team training", where: "Chelsea training server", note: "" } */
+  TRAINING: [],
+
+  /* Other teams' fixtures that involve Chelsea players' clubs — for the schedule-conflict tracker.
+     Only real, announced fixtures. home/away = CLUBS keys or names.
+     e.g. { kickoff: "2027-01-10T20:30:00-05:00", comp: "RFL S6", home: "murcia", away: "valla" } */
+  OTHER_FIXTURES: [],
+
+  /* Competitions (brackets, registration, rules, deadlines, transfer windows). Leave out what isn't confirmed.
+     e.g. { id: "ifa-cup", name: "IFA Cup", season: "S6", type: "cup",
+            registration: { status: "registered" | "open" | "closed" | "not-registered", deadline: "2027-01-01T23:59:00-05:00", note: "" },
+            deadlines: [{ date: "2027-01-08T20:00:00-05:00", title: "Squad lists due" }],
+            transferWindow: { opens: "2027-01-01T00:00:00-05:00", closes: "2027-01-14T23:59:00-05:00" },
+            playoff: { spots: 4 },                          // top N of STANDINGS qualify
+            rounds: [{ name: "Quarter-final", matches: [{ home: "chelsea", away: "metz", hs: 2, as: 1, date: "2027-01-10" }] }],
+            draw: [{ round: "Quarter-final", home: "chelsea", away: "metz" }],
+            rules: "Plain-text rulebook (blank lines start new paragraphs)" } */
+  COMPETITIONS: [],
+
+  /* Public scouting notes per opponent (private reports live in Supabase and only show to signed-in managers).
+     e.g. { opponent: "metz", formation: "2-3-1", keyPlayers: ["name"], strengths: ["Fast counters"], weaknesses: ["Set pieces"],
+            squad: ["name", …], notes: "Observed v Murcia, 3 Jan" } */
+  SCOUTING: [],
+
+  /* Transfer shortlist and free agents — only players who agreed to be listed / are publicly free agents.
+     e.g. SHORTLIST: [{ name: "user", pos: "MID", note: "" }]   FREE_AGENTS: [{ name: "user", pos: "GK", source: "RFL free-agent channel", date: "2027-01-02" }] */
+  SHORTLIST: [],
+  FREE_AGENTS: [],
+
   /* Confirmed player relationships for the Chemistry map (never guesses).
      type: "teammates" (played together before Chelsea) | "attack" | "defence" (management-confirmed partnerships)
      e.g. { a: "vivid", b: "form", type: "teammates", note: "Both at Metz in RFL S5" } */
