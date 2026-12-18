@@ -1720,3 +1720,40 @@ html[data-theme=chelsea] .lamps i{background:#fff;box-shadow:0 0 18px 6px rgba(2
 html[data-theme=chelsea] .beam.b{background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 65%)}
 html[data-theme=chelsea] .fxsw.sw-chelsea i,.fxsw.sw-chelsea i{background:linear-gradient(135deg,#034694 55%,#e3bf5f 55%)}
 html[data-theme=chelsea] ::selection{background:#034694;color:#fff}
+/* ===== Decoration pass: side art on wide screens + richer cards (all pages; motion respects effects settings) ===== */
+#root::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.55;
+  background:
+    radial-gradient(40vw 60vh at 0% 30%,rgba(3,70,148,.45),transparent 70%),
+    radial-gradient(40vw 60vh at 100% 70%,rgba(3,70,148,.45),transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='640' viewBox='0 0 420 640' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2'%3E%3Crect x='10' y='10' width='400' height='620'/%3E%3Cline x1='10' y1='320' x2='410' y2='320'/%3E%3Ccircle cx='210' cy='320' r='70'/%3E%3Crect x='110' y='10' width='200' height='110'/%3E%3Crect x='160' y='10' width='100' height='40'/%3E%3Crect x='110' y='520' width='200' height='110'/%3E%3Crect x='160' y='590' width='100' height='40'/%3E%3Cpath d='M160 120a60 60 0 0 0 100 0M160 520a60 60 0 0 1 100 0'/%3E%3C/svg%3E") left -140px top 120px/420px 640px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='640' viewBox='0 0 420 640' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2'%3E%3Crect x='10' y='10' width='400' height='620'/%3E%3Cline x1='10' y1='320' x2='410' y2='320'/%3E%3Ccircle cx='210' cy='320' r='70'/%3E%3Crect x='110' y='10' width='200' height='110'/%3E%3Crect x='110' y='520' width='200' height='110'/%3E%3C/svg%3E") right -140px bottom 60px/420px 640px no-repeat}
+@media(max-width:1300px){#root::before{background-size:auto,auto,0 0,0 0}}
+.band>.wrap{position:relative}
+/* depth chart */
+.dsum>div{position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.06),transparent 60%),var(--panel);border-color:rgba(var(--gold-rgb),.35);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.dsum>div::after{content:"";position:absolute;right:-18px;bottom:-18px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(var(--gold-rgb),.35),transparent 70%)}
+.dsum b{text-shadow:0 0 18px rgba(var(--gold-rgb),.45)}
+.dgrid .dcol{position:relative;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 65%),linear-gradient(180deg,rgba(255,255,255,.04),transparent 40%),var(--panel);
+  box-shadow:0 14px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);animation:dcolIn .6s var(--ease) backwards}
+.dgrid .dcol:nth-child(2){animation-delay:.08s}.dgrid .dcol:nth-child(3){animation-delay:.16s}.dgrid .dcol:nth-child(4){animation-delay:.24s}
+@keyframes dcolIn{from{opacity:0;transform:translateY(18px)}}
+.dgrid .dcol::before{content:"";position:absolute;top:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--c),transparent);box-shadow:0 0 16px var(--c)}
+.dgrid .dcol h3{text-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.dbar{position:relative;height:6px;background:rgba(255,255,255,.08);overflow:hidden}.dbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 40%,#fff));box-shadow:0 0 10px var(--c)}
+.dp{position:relative;overflow:hidden;transition:transform .2s var(--ease),border-color .2s,background .2s;border-left:3px solid color-mix(in srgb,var(--c) 70%,transparent)}
+.dp span{text-align:left}
+.dp .av{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent)}
+.dp:hover,.dp:focus-visible{transform:translateX(4px);border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.dp::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s}
+.dp:hover::after{transform:translateX(120%)}
+.dp.st em{background:linear-gradient(90deg,#d6ae4c,#f6dc95,#d6ae4c);background-size:200% 100%;color:#021235;animation:shine 3s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+html[data-fx=off] .dgrid .dcol,html[data-fx=off] .dp.st em{animation:none}html[data-fx=off] .dp::after{display:none}
+@media (prefers-reduced-motion:reduce){.dgrid .dcol,.dp.st em{animation:none}.dp,.dp::after{transition:none}}
+/* Chelsea crest in the middle of the badge ring */
+.orbit .obc{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;z-index:1;
+  box-shadow:0 0 0 4px rgba(var(--gold-rgb),.8),0 0 0 10px rgba(3,70,148,.55),0 0 60px 10px rgba(var(--gold-rgb),.35),0 20px 40px rgba(0,0,0,.6);animation:obcPulse 4s ease-in-out infinite alternate}
+.orbit .obc img{width:100%;height:100%;object-fit:cover;transform:scale(1.12)}
+@keyframes obcPulse{to{box-shadow:0 0 0 4px rgba(var(--gold-rgb),1),0 0 0 12px rgba(3,70,148,.65),0 0 90px 18px rgba(var(--gold-rgb),.5),0 20px 40px rgba(0,0,0,.6)}}
+.hero:has(.orbit)::after{display:none}
+html[data-fx=off] .orbit .obc{animation:none}@media (prefers-reduced-motion:reduce){.orbit .obc{animation:none}}

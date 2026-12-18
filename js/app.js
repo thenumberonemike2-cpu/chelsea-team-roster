@@ -443,7 +443,7 @@ function PositionCards({ go }) {
 function Home({ go, setJob }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
   return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><${LiveBanner}/>
-    <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true">${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
+    <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true"><span class="obc"><img src=${TEAM.logo} alt=""/></span>${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
       <p>${PLAYERS.length} players. Seven a side. One shirt. Browse the roster, build the starting 7 and follow every match.</p>
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting 7</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
@@ -1485,7 +1485,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181336";
+const HUB_V = "202612181350";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
