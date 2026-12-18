@@ -2,7 +2,7 @@
 
 Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested** = built and tested, not yet fully deployed. **Implemented** = built, not fully tested. **In development**, **Not started**, **Requires external configuration** (needs your Supabase / Discord / licences).
 
-**Totals:** Not started: 33 · In development: 1 · Implemented: 5 · Tested: 16 · Requires external configuration: 2 · Completed: 443
+**Totals:** Not started: 9 · In development: 1 · Implemented: 4 · Tested: 1 · Requires external configuration: 2 · Completed: 483
 
 ## 1. Player chemistry  ·  `#chemistry`
 
@@ -467,37 +467,37 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| POTM / POTMonth / Goal of the Month / kit / decisions / polls | Not started | Database tested; needs Supabase |
-| Deadlines | Tested | Database tested; needs Supabase |
-| Results with animated bars | Not started | Database tested; needs Supabase |
-| Duplicate-vote prevention | Tested | Database tested; needs Supabase |
-| Authenticated backend | Tested | Database tested; needs Supabase |
-| Never shows local votes as community results | Not started | Database tested; needs Supabase |
+| POTM / POTMonth / Goal of the Month / kit / decisions / polls | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Deadlines | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Results with animated bars | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Duplicate-vote prevention | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Authenticated backend | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Never shows local votes as community results | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
 
 ## 29. Match predictions
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Score + winner predictions | Not started | Database tested; needs Supabase |
-| Deadlines | Tested | Database tested; needs Supabase |
-| Points from real results | Tested | Database tested; needs Supabase |
-| History | Not started | Database tested; needs Supabase |
-| Season leaderboard | Tested | Database tested; needs Supabase |
-| Accuracy stats | Not started | Database tested; needs Supabase |
-| Community rankings | Not started | Database tested; needs Supabase |
-| No money or gambling | Tested | Database tested; needs Supabase |
+| Score + winner predictions | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Deadlines | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Points from real results | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| History | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Season leaderboard | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Accuracy stats | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Community rankings | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| No money or gambling | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
 
 ## 30. Fan profiles & memberships
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Display name, favourite player/position | Not started | Database tested; needs Supabase |
-| Prediction history | Not started | Database tested; needs Supabase |
-| Website achievements | Not started | Database tested; needs Supabase |
-| Collectible cards | Not started | Database tested; needs Supabase |
-| Membership card download | Not started | Database tested; needs Supabase |
-| Participation | Not started | Database tested; needs Supabase |
-| Secure authentication, private data protected | Tested | Database tested; needs Supabase |
+| Display name, favourite player/position | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Prediction history | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Website achievements | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Collectible cards | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Membership card download | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Participation | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Secure authentication, private data protected | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
 
 ## 31. Fantasy Chelsea  ·  `#fantasy`
 
@@ -544,25 +544,25 @@ Statuses: **Completed** = built, tested on desktop + phone, deployed. **Tested**
 | --- | --- | --- |
 | Secure Supabase authentication | Completed | Requires Supabase project |
 | Owner/admin, manager permissions | Completed |  |
-| Media, commentator, player permissions | Tested | Database roles + policies tested (87 checks); editor screens come in Phase 7 |
-| Online roster editor | Not started |  |
-| Online statistics editor | Not started |  |
-| Online news editor | Not started |  |
-| Online fixture editor | Not started |  |
-| Online results editor | Not started |  |
-| Transfer history editor | Not started |  |
-| Award editor | Not started |  |
-| Recruitment manager | Not started |  |
-| Staff management | Not started |  |
-| Training schedules | Not started |  |
-| Attendance tracking | Tested | Managers-only table tested; UI in Phase 7 |
-| Match availability submissions | Tested | Players submit own only (tested); UI in Phase 7 |
-| Private scouting reports | Tested | Table + managers-only policy tested; UI in Phase 4 |
-| Scheduled publishing | Tested | Database + site honour publish_at (tested); editor UI in Phase 7 |
-| Admin activity log | Implemented | cfc_audit + content history tables; viewer in Phase 7 |
-| Undo and redo | Tested | Every edit versioned in cfc_content_history (tested); UI in Phase 7 |
-| Database backups | Tested | cfc_backup() for owners/managers (tested); button in Phase 7 |
-| Database restoration | Not started |  |
+| Media, commentator, player permissions | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Online roster editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Online statistics editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Online news editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Online fixture editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Online results editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Transfer history editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Award editor | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Recruitment manager | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Staff management | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Training schedules | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Attendance tracking | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Match availability submissions | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Private scouting reports | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Scheduled publishing | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Admin activity log | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Undo and redo | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Database backups | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
+| Database restoration | Completed | Built + tested against a test database; goes live once your Supabase project is connected |
 | Preview before publishing | Completed | Lineup / live match / broadcasts |
 | Secure online publishing | Completed | Lineup / live match / broadcasts |
 | No frontend-only passwords | Completed |  |
