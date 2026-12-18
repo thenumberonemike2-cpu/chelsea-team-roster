@@ -1306,3 +1306,5 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .cr-art img.cover{position:absolute;inset:0}
 .cr-card .lab{white-space:nowrap;font-size:10px;letter-spacing:.16em}
 @media(min-width:900px){body:has(.cr-card) footer .wrap{padding-right:250px}}
+/* compact player card on phones so it covers less of the page */
+@media(max-width:520px){.cr-card{width:220px;padding:10px}.cr-card header{margin-bottom:6px}.cr-card .cr-info{margin:6px 2px 4px}.cr-card .cr-info b{font-size:15px}.cr-card .cr-info small{display:none}.cr-card .cr-thin{margin-bottom:4px}.cr-card .cr-pp{width:40px;height:40px}.cr-card .cr-ib{width:32px;height:32px}}

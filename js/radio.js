@@ -11,7 +11,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 
 /* ---------------- settings & presets ---------------- */
-const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, preset: "cinematic" };
+const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, autoSource: "radio", preset: "cinematic" };
 const PRESETS = {
   cinematic: { label: "Cinematic", d: "Everything on — the full game-menu feel", s: { music: .7, ui: .45, cine: .8, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true } },
   matchday: { label: "Matchday", d: "Crowd and whistles up, music lower", s: { music: .45, ui: .35, cine: .6, amb: .85, match: .9, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: false } },
@@ -326,8 +326,10 @@ const unlock = e => {
   ensureCtx(); updateAmbience();
   if (autoTried || st.started || !S.autoplay || S.muted || !S.on.music) return;
   if (e && e.target && e.target.closest && e.target.closest(".cr")) { autoTried = true; return; } // they're using the player themselves
-  autoTried = true; const L = tracks("originals"); if (!L.length) return;
-  start("originals", Math.floor(Math.random() * L.length), 0, true);
+  autoTried = true; const pl = S.autoSource === "originals" || S.adFree ? "originals" : "radio", L = tracks(pl); if (!L.length) return;
+  if (pl === "radio") set({ mode: "card" }); // YouTube's video must be visible while it plays, so it shows inside the player card
+  start(pl, st.shuffle ? Math.floor(Math.random() * L.length) : 0, 0, true);
+  if (pl === "radio") setTimeout(() => { if (!st.playing && st.kind === "yt") notice("Tap ▶ on the video to start the music — iPhones need one tap on it"); }, 3500);
 };
 addEventListener("pointerdown", unlock, { capture: true }); addEventListener("keydown", unlock, { capture: true }); addEventListener("touchend", unlock, { capture: true }); addEventListener("click", unlock, { capture: true }); // iOS only unlocks audio on touchend/click
 addEventListener("cfc:sfx", e => {
@@ -411,7 +413,7 @@ function Settings() {
     <div class="cr-presets">${[...Object.entries(PRESETS).map(([k, p]) => [k, p.label, p.d]), ["custom", "Custom", "Your own mix"]].map(([k, l, d]) => html`<button key=${k} class=${S.preset === k ? "on" : ""} aria-pressed=${S.preset === k} onClick=${() => { applyPreset(k); play("settings"); }}><b>${l}</b><small>${d}</small></button>`)}</div>
     <div class="cr-sl"><label><span>Master volume</span><input type="range" min="0" max="1" step="0.01" value=${S.master} onInput=${e => setS({ master: +e.target.value })} style=${{ "--p": S.master * 100 + "%" }}/></label></div>
     ${ch.map(([k, l]) => html`<div key=${k} class=${"cr-sl" + (S.on[k] ? "" : " off")}><label class="sw"><input type="checkbox" checked=${S.on[k]} onChange=${e => { setS({ on: { [k]: e.target.checked } }); updateAmbience(); }} aria-label=${l + " on/off"}/><i></i></label><label><span>${l}</span><input type="range" min="0" max="1" step="0.01" value=${S[k]} disabled=${!S.on[k]} onInput=${e => setS({ [k]: +e.target.value })} onChange=${() => play(k === "cine" ? "shimmer" : k === "match" ? "score" : k === "ui" ? "success" : "settings")} style=${{ "--p": S[k] * 100 + "%" }}/></label></div>`)}
-    <div class="cr-tgs">${tg("muted", "Mute all")}${tg("hover", "Hover sounds", "Soft tick when pointing at buttons")}${tg("crossfade", "Crossfade between songs")}${tg("duck", "Lower music for announcements")}${tg("pauseOnVideo", "Pause music when opening a video or broadcast")}${tg("adFree", "Ad-free sources only", "Skips YouTube tracks")}${tg("autoplay", "Start music automatically", "Plays Chelsea Originals on your first tap")}${tg("remember", "Remember playback position")}
+    <div class="cr-tgs">${tg("muted", "Mute all")}${tg("hover", "Hover sounds", "Soft tick when pointing at buttons")}${tg("crossfade", "Crossfade between songs")}${tg("duck", "Lower music for announcements")}${tg("pauseOnVideo", "Pause music when opening a video or broadcast")}${tg("adFree", "Ad-free sources only", "Skips YouTube tracks")}${tg("autoplay", "Start music automatically", "Starts on your first tap")}<label class="cr-tg"><span><b>Auto-start plays</b><select value=${S.autoSource} onChange=${e => setS({ autoSource: e.target.value })} style=${{ marginTop: "6px", background: "#111", color: "#fff", border: "1px solid rgba(255,255,255,.15)", borderRadius: "6px", minHeight: "32px" }}><option value="radio">RF24 soundtrack</option><option value="originals">Chelsea Originals (no video, no ads)</option></select></span></label>${tg("remember", "Remember playback position")}
       <label class="cr-tg"><input type="checkbox" checked=${st.shuffle} onChange=${e => { set({ shuffle: e.target.checked }); persistP(); }}/><span><b>Shuffle by default</b></span></label></div>
     <div class="cr-test"><span>Preview:</span>${[["click", "Interface"], ["lineup", "Cinematic"], ["kickoff", "Whistle"], ["goal", "Goal"]].map(([n, l]) => html`<button key=${n} onClick=${() => { ensureCtx(); setTimeout(() => play(n), 30); }}>${l}</button>`)}</div>
     <div class="cr-foot"><button class="cr-txt" onClick=${() => { S = { ...DEF }; persist(); applyLevels(); emit(); play("settings"); }}>Reset audio settings</button><small>Sound never starts until you interact with the page. All effects are original and generated in your browser. Settings are saved on this device.</small></div></div>`;
