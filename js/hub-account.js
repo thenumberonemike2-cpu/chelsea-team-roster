@@ -9,6 +9,7 @@ const toast = (m, e) => C.toast(m, e), sfx = n => C.sfx && C.sfx(n);
 const useAuth = () => { const [, re] = useState(0); useEffect(() => A.sub(() => re(x => x + 1)), []); return [A.session(), A.me()]; };
 const go = h => { location.hash = h; };
 const fmt = d => d ? new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—";
+const avatarOf = me => me.avatar_url || (me.roster_key && C.byName[me.roster_key] && C.byName[me.roster_key].photo) || null;
 const NAME_RE = /^[A-Za-z0-9 _.-]{2,24}$/, ROBLOX_RE = /^[A-Za-z0-9_]{3,20}$/, ROBLOX_URL_RE = /^https:\/\/(www\.)?roblox\.com\/users\/[0-9]{1,15}\/profile\/?$/;
 
 /* ---------- shared bits ---------- */
@@ -100,11 +101,11 @@ function Account() {
   if (!ss) return html`<${AuthShell} title="My account" sub="Sign in to see your account."><a class="btn mag" href="#login">Sign in</a><a class="btn o" href="#register" style=${{ marginTop: "10px" }}>Create account</a><//>`;
   if (!me) return html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
   const pick = t => { setTab(t); history.replaceState(null, "", "#account" + (t === "profile" ? "" : "~" + t)); sfx("click"); };
-  const P = { profile: Profile, dashboard: window.CFC_ACCT_DASH || Soon, notifications: Notifications, schedule: window.CFC_ACCT_SCHED || Soon, achievements: window.CFC_ACCT_ACH || Soon, settings: Settings, security: Security }[tab];
+  const P = { profile: Profile, dashboard: Dashboard, notifications: Notifications, schedule: Schedule, achievements: Achievements, settings: Settings, security: Security }[tab];
   return html`<main class="page acctpg"><section class="accthero"><div class="wrap">
-      <div class="acctav">${me.avatar_url ? html`<img src=${me.avatar_url} alt="" referrerpolicy="no-referrer"/>` : html`<b>${me.display_name.slice(0, 1).toUpperCase()}</b>`}</div>
+      <div class="acctav">${avatarOf(me) ? html`<img src=${avatarOf(me)} alt="" referrerpolicy="no-referrer"/>` : html`<b>${me.display_name.slice(0, 1).toUpperCase()}</b>`}</div>
       <div><small class="kk">${me.roleLabel}${me.roster_key ? " · linked to " + me.roster_key : ""}</small><h1>${me.display_name}</h1>
-        <div class="acctbadges"><span class=${"rb r-" + me.role}>${me.roleLabel}</span>${me.roster_key && ["verified_player", "captain", "vice_captain"].includes(me.role) ? html`<span class="rb ver">✔ Verified player</span>` : ""}${me.suspended ? html`<span class="rb sus">Suspended</span>` : ""}</div></div></div></section>
+        <div class="acctbadges">${me.role !== "verified_player" ? html`<span class=${"rb r-" + me.role}>${me.roleLabel}</span>` : ""}${me.roster_key && ["verified_player", "captain", "vice_captain"].includes(me.role) ? html`<span class="rb ver">✔ Verified player</span>` : ""}${me.suspended ? html`<span class="rb sus">Suspended</span>` : ""}</div></div></div></section>
     <div class="wrap accttabs" role="tablist">${TABS.map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${tab === k} class=${"tab" + (tab === k ? " on" : "")} onClick=${() => pick(k)}>${t}</button>`)}</div>
     <${Band} first><${P} me=${me}/><//></main>`;
 }
@@ -234,6 +235,83 @@ function Security({ me }) {
       <${Field} label='Type DELETE to confirm'><input value=${del} onInput=${e => setDel(e.target.value)}/><//>
       <button class="btn sm danger" disabled=${del !== "DELETE" || busy === "del"} onClick=${() => run("del", async () => { await A.deleteAccount(); go("#home"); }, "Your account was deleted")}>Delete my account</button></section></div>`;
 }
+
+/* ---------- dashboard: players get their club hub, supporters their fan hub ---------- */
+const AV = [["available", "Available", "✔"], ["unavailable", "Unavailable", "✖"], ["unsure", "Unsure", "?"], ["conflict", "Primary-team conflict", "⚠"]];
+const inTz = (d, tz) => { try { return new Date(d).toLocaleString([], { timeZone: tz || undefined, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return new Date(d).toLocaleString(); } };
+function useAvail(me) {
+  const [reqs, setReqs] = useState(null), [mine, setMine] = useState({});
+  const load = () => Promise.all([A.req("GET", "cfc_avail_requests?select=key,kind,title,starts_at,deadline&order=starts_at.asc"), A.req("GET", `cfc_avail?select=request_key,status,note,updated_at&user_id=eq.${me.user_id}`)])
+    .then(([r, m]) => { setReqs((r || []).filter(x => new Date(x.starts_at) > Date.now() - 3 * 3600e3)); setMine(Object.fromEntries((m || []).map(x => [x.request_key, x]))); }).catch(() => setReqs([]));
+  useEffect(() => { if (me.roster_key) load(); else setReqs([]); }, [me.user_id]);
+  const answer = async (key, status, note) => { try { await A.req("POST", "cfc_avail?on_conflict=request_key,user_id", { request_key: key, status, note: note || null, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal");
+    setMine({ ...mine, [key]: { status, note, updated_at: new Date().toISOString() } }); toast("Availability saved"); } catch (x) { toast(/allowed/.test(x.message) ? "The deadline for this one has passed." : x.message, true); } };
+  return { reqs, mine, answer };
+}
+function AvailRow({ r, mine, answer, tz }) {
+  const [note, setNote] = useState(mine ? mine.note || "" : ""), closed = new Date(r.deadline) <= Date.now(), cur = mine && mine.status;
+  return html`<li class=${"avr" + (closed ? " closed" : "")}><div class="avh"><b>${r.title}</b><small>${r.kind === "training" ? "Training" : "Match"} · ${inTz(r.starts_at, tz)} · answer by ${inTz(r.deadline, tz)}</small></div>
+    <div class="avb" role="group" aria-label=${"Availability for " + r.title}>${AV.map(([k, t, ic]) => html`<button key=${k} class=${"avbtn a-" + k + (cur === k ? " on" : "")} aria-pressed=${cur === k} disabled=${closed} onClick=${() => answer(r.key, k, note)}><span>${ic}</span>${t}</button>`)}</div>
+    ${(cur === "conflict" || cur === "unavailable" || cur === "unsure") && !closed ? html`<input class="avnote" maxlength="300" placeholder=${cur === "conflict" ? "Which team / match? (e.g. RFL fixture at 8pm)" : "Optional note for management"} value=${note} onInput=${e => setNote(e.target.value)} onBlur=${() => note !== ((mine && mine.note) || "") && answer(r.key, cur, note)}/>` : ""}
+    ${closed ? html`<small class="muted">${cur ? "Your answer: " + AV.find(a => a[0] === cur)[1] : "No answer given"} · deadline passed</small>` : ""}</li>`;
+}
+function Dashboard({ me }) {
+  const p = me.roster_key && C.byName[me.roster_key], av = useAvail(me), L = useMemo(() => C.officialL(), []);
+  if (!p) return html`<div class="acctgrid">
+    <section class="panel pad dashfan"><h3>Your supporter hub</h3><p class="muted">Everything you can do as a Chelsea supporter.</p>
+      <div class="fanlinks">${[["#fan", "Membership card", "Your digital card — download it as an image"], ["#predict", "Predictions", "Call the score before kick-off"], ["#vote", "Fan votes", "Player of the Match and more"], ["#cards", "Collectible cards", "Open a free pack every day"], ["#games", "Minigames", "Penalties, free kicks, the quiz"], ["#rules", "Team rules", "How Chelsea plays"]].map(([h, t, d], i) => html`<a key=${h} href=${h} style=${{ "--i": i }}><b>${t}</b><small>${d}</small></a>`)}</div></section>
+    <section class="panel pad"><h3>Play for Chelsea?</h3><p class="muted">Verified players get a private dashboard: availability, lineup selection, stats and club messages. Ask for verification on your profile.</p><button class="btn sm mag" onClick=${() => go("#account")}>Request verification</button></section></div>`;
+  const st = C.STATS[p.name] || {}, log = C.matchLog(p.name).slice(0, 5), a = C.aff(p), pos = POS[p.pos] || {};
+  const slot = L && L.xi.indexOf(p.name), role = L && slot >= 0 ? C.layout(L.f)[slot].r : null, bench = L && L.subs.includes(p.name);
+  const up = (C.FIXTURES || []).map(f => ({ ...f, d: C.toDate(f.kickoff) })).filter(f => f.d && f.d > Date.now()).sort((x, y) => x.d - y.d).slice(0, 3);
+  const awards = (C.D.AWARDS || []).filter(x => x.winner === p.name || (x.team || []).includes(p.name)), stat = (k, t) => html`<div class="dst"><b>${st[k] != null && (C.RESULTS || []).length ? st[k] : "—"}</b><small>${t}</small></div>`;
+  return html`<div class="acctgrid dash">
+    <section class="panel pad dashme" style=${{ "--c": pos.c }}><div class="dashph">${p.photo ? html`<img src=${p.photo} alt=""/>` : ""}</div>
+      <div><small class="kk">${pos.one || p.pos}${p.number ? " · #" + p.number : ""}</small><h3>${p.name}</h3>
+        <div class="dashaff">${[...a.clubs, ...a.leagues].map(k => html`<span key=${k}>${C.CLUBS[k] && C.CLUBS[k].img ? html`<img src=${C.CLUBS[k].img} alt=""/>` : ""}${C.clubName(k)}</span>`)}</div>
+        <p class=${role ? "ok" : "muted"}>${role ? `Official Starting 7: you're in at ${role}.` : bench ? "Official Starting 7: you're on the bench." : L ? "Not in the current official Starting 7." : "No official Starting 7 published yet."}</p>
+        <div class="btns"><a class="btn sm o" href=${"#player-" + C.slug(p.name)}>My roster profile</a><a class="btn sm o" href="#lineup">Starting 7</a></div></div></section>
+    <section class="panel pad"><h3>Availability</h3>${av.reqs === null ? html`<div class="ffspin"></div>` : !av.reqs.length ? html`<p class="muted">No availability requests right now. Management will ask here before matches and training.</p>`
+      : html`<ul class="avl">${av.reqs.map(r => html`<${AvailRow} key=${r.key} r=${r} mine=${av.mine[r.key]} answer=${av.answer} tz=${me.timezone}/>`)}</ul>`}
+      <p class="muted small">Playing for your primary team (RFL or another league)? Choose "Primary-team conflict" — it's never held against you.</p></section>
+    <section class="panel pad"><h3>My stats</h3><div class="dstats">${stat("apps", "Appearances")}${stat("goals", "Goals")}${stat("assists", "Assists")}${p.pos === "GK" ? stat("saves", "Saves") : ""}${p.pos === "GK" || p.pos === "DEF" ? stat("cleanSheets", "Clean sheets") : ""}${stat("potm", "Player of the Match")}</div>
+      <p class="muted small">Counted from recorded matches only. "—" means not recorded yet.</p>
+      ${log.length ? html`<h4>Recent performances</h4><ul class="anl">${log.map(({ r, g, a: as, potm }, i) => html`<li key=${i}><span>${C.fmtDate(r.date)} · vs ${C.clubName(r.opponent)} (${r.for}–${r.against})</span><b>${[g && g + "G", as && as + "A", potm && "POTM"].filter(Boolean).join(" · ") || "Played"}</b></li>`)}</ul>` : ""}</section>
+    <section class="panel pad"><h3>Upcoming</h3>${up.length ? html`<ul class="anl">${up.map((f, i) => html`<li key=${i}><span>vs ${C.clubName(f.opponent)} · ${f.comp || ""}</span><b>${inTz(f.d, me.timezone)}</b></li>`)}</ul>` : html`<p class="muted">No confirmed fixtures yet.</p>`}
+      <button class="linkish" onClick=${() => go("#account~schedule")}>Full schedule →</button></section>
+    <section class="panel pad"><h3>Awards & achievements</h3>${awards.length || (p.achievements || []).length ? html`<ul class="anl">${awards.map((x, i) => html`<li key=${"a" + i}><span>${x.type}</span><b>${x.period || x.season || ""}</b></li>`)}${(p.achievements || []).map((x, i) => html`<li key=${"c" + i}><span>${x}</span></li>`)}</ul>` : html`<p class="muted">Nothing recorded yet.</p>`}</section>
+    <${ClubFeed} me=${me}/></div>`;
+}
+function ClubFeed({ me }) {
+  const [n, setN] = useState(null);
+  useEffect(() => { A.req("GET", "cfc_notifications?select=id,kind,title,publish_at,link&order=publish_at.desc&limit=5").then(r => setN((r || []).filter(x => x.publish_at <= new Date().toISOString()))).catch(() => setN([])); }, []);
+  const news = (C.NEWS || []).slice(0, 3);
+  return html`<section class="panel pad"><h3>Club messages</h3>${n && n.length ? html`<ul class="anl">${n.map(x => html`<li key=${x.id}><span>${x.title}</span><b>${C.fmtDate(x.publish_at)}</b></li>`)}</ul>` : html`<p class="muted">No messages yet.</p>`}
+    ${news.length ? html`<h4>Latest news</h4><ul class="anl">${news.map((x, i) => html`<li key=${i}><span>${x.title}</span><b>${C.fmtDate(x.date)}</b></li>`)}</ul>` : ""}<button class="linkish" onClick=${() => go("#account~notifications")}>All notifications →</button></section>`;
+}
+function Schedule({ me }) {
+  const av = useAvail(me), tz = me.timezone;
+  const ev = [...(C.FIXTURES || []).map(f => ({ d: C.toDate(f.kickoff), t: "vs " + C.clubName(f.opponent), k: "Match", s: f.comp || "" })), ...((C.D.TRAINING) || []).map(x => ({ d: C.toDate(x.start), t: x.title || "Training", k: "Training", s: x.where || "" })),
+    ...((av.reqs) || []).map(r => ({ d: new Date(r.starts_at), t: r.title, k: r.kind === "training" ? "Training" : "Match", s: "Availability: " + ((av.mine[r.key] && AV.find(a => a[0] === av.mine[r.key].status)[1]) || "not answered"), key: r.key }))]
+    .filter(e => e.d && e.d > Date.now() - 3600e3).sort((a, b) => a.d - b.d);
+  return html`<section class="panel pad"><div class="nhead"><h3>My schedule</h3><a class="btn sm o" href="#calendar">Open the club calendar</a></div>
+    <p class="muted small">Times shown in ${tz || Intl.DateTimeFormat().resolvedOptions().timeZone}${tz ? "" : " (set your timezone in Settings)"}.</p>
+    ${!ev.length ? html`<${Empty} icon="cal" title="Nothing scheduled">Fixtures, training and availability requests appear here as soon as they're announced.<//>` : html`<ul class="sched">${ev.map((e, i) => html`<li key=${i} style=${{ "--i": Math.min(i, 12) }}><time><b>${new Date(e.d).toLocaleDateString([], { timeZone: tz || undefined, day: "numeric" })}</b>${new Date(e.d).toLocaleDateString([], { timeZone: tz || undefined, month: "short" })}</time><div><span class="nk">${e.k}</span><b>${e.t}</b><small>${inTz(e.d, tz)}${e.s ? " · " + e.s : ""}</small></div></li>`)}</ul>`}</section>`;
+}
+function Achievements({ me }) {
+  const [counts, setCounts] = useState(null);
+  useEffect(() => { Promise.all([A.req("GET", "cfc_votes?select=poll_id").catch(() => []), A.req("GET", "cfc_predictions?select=match_key").catch(() => [])]).then(([v, p]) => setCounts({ votes: (v || []).length, preds: (p || []).length })); }, []);
+  const cards = Object.keys((C.store.get("cfc:cards", { owned: {} }).owned) || {}).length, games = C.store.get("cfc:games", {});
+  const list = [["Joined the club", true, "Created your account"], ["Verified player", !!me.roster_key, "Linked to a roster profile"], ["Rules acknowledged", !!me.rules_version, "Read and accepted the team rules"],
+    ["First vote", counts && counts.votes > 0, "Voted in a fan poll"], ["5 votes cast", counts && counts.votes >= 5, ""], ["First prediction", counts && counts.preds > 0, "Predicted a score"], ["10 predictions", counts && counts.preds >= 10, ""],
+    ["Card collector", cards >= 5, `5+ collectible cards (${cards} on this device)`], ["Penalty perfect", Object.entries(games).some(([k, v]) => k.startsWith("pens_") && v >= 5), "5/5 in the penalty shootout"],
+    ["Quiz master", Object.entries(games).some(([k, v]) => k.startsWith("quiz_") && v >= 8), "8+ in the Chelsea quiz"], ["Two-step security", me.aal === "aal2", "Signed in with two-step verification"]];
+  const got = list.filter(x => x[1]).length;
+  return html`<section class="panel pad"><div class="nhead"><h3>Achievements</h3><b class="achn">${got} / ${list.length}</b></div><div class="achbar"><i style=${{ width: got / list.length * 100 + "%" }}></i></div>
+    <div class="achs">${list.map(([t, ok, d], i) => html`<div key=${t} class=${"ach" + (ok ? " got" : "")} style=${{ "--i": i }}><span>${ok ? "🏆" : "🔒"}</span><b>${t}</b><small>${d}</small></div>`)}</div>
+    <p class="muted small">Website achievements only — nothing here affects selection or league registration. Cards and minigame scores are counted on this device.</p></section>`;
+}
+window.CFC_ACCT_DASH = Dashboard; window.CFC_ACCT_SCHED = Schedule; window.CFC_ACCT_ACH = Achievements;
 
 /* ---------- team rules (public) ---------- */
 function Rules() {

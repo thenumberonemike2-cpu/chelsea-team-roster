@@ -368,7 +368,7 @@ function AccountNav({ route }) { // top-right account button: sign in / create a
   useEffect(() => { if (!open) return; const f = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }; const k = e => e.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", f); addEventListener("keydown", k); return () => { document.removeEventListener("pointerdown", f); removeEventListener("keydown", k); }; }, [open]);
   useEffect(() => setOpen(false), [route]);
-  const name = ss ? (m ? m.display_name : "My account") : "Sign in", av = m && m.avatar_url;
+  const name = ss ? (m ? m.display_name : "My account") : "Sign in", av = m && (m.avatar_url || (m.roster_key && byName[m.roster_key] && byName[m.roster_key].photo));
   const items = !ss ? [["login", "Sign in", "user"], ["register", "Create account", "cog"]] : [["account", "My profile", "user"], ["account~dashboard", "My dashboard", "grid"], ["account~notifications", "Notifications", "bell", unread], ["account~schedule", "My schedule", "cal"],
     ["account~achievements", "Achievements", "cup"], ["account~settings", "Account settings", "cog"], ...(A.has("view_dashboard") ? [["control", "Management dashboard", "shield"]] : [])];
   return html`<div class=${"acn " + (ss ? "in" : "out") + (open ? " open" : "")} ref=${box}>
@@ -971,7 +971,10 @@ const slug = n => "player-" + String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-"
 const bySlug = () => Object.fromEntries([...PLAYERS, ...FORMER].map(p => [slug(p.name), p]));
 const isLeague = k => CLUBS[k] && CLUBS[k].type === "league";
 const aff = p => ({ leagues: p.clubs.filter(isLeague), clubs: p.clubs.filter(k => !isLeague(k)), exLeagues: p.former.filter(isLeague), exClubs: p.former.filter(k => !isLeague(k)) });
-const favs = { get: () => { try { return JSON.parse(localStorage.getItem("cfc:favs")) || []; } catch (e) { return []; } }, set: a => { try { localStorage.setItem("cfc:favs", JSON.stringify(a)); } catch (e) {} } };
+const favs = { get: () => { try { return JSON.parse(localStorage.getItem("cfc:favs")) || []; } catch (e) { return []; } },
+  set: (a, local) => { try { localStorage.setItem("cfc:favs", JSON.stringify(a)); } catch (e) {} // signed in: also saved to the account ("saved content")
+    const A = window.CFC_AUTH, m = A && A.me(); if (!local && m) { clearTimeout(favs.t); favs.t = setTimeout(() => A.req("PATCH", `cfc_profiles?user_id=eq.${m.user_id}`, { prefs: { ...m.prefs, favs: a.slice(0, 50) } }, "return=minimal").then(() => { m.prefs = { ...m.prefs, favs: a }; }).catch(() => {}), 800); } } };
+if (window.CFC_AUTH) window.CFC_AUTH.sub((ss, m) => { if (m && Array.isArray(m.prefs && m.prefs.favs)) { const cur = favs.get(), all = [...new Set([...cur, ...m.prefs.favs])]; if (all.length !== cur.length) favs.set(all, true); } });
 const recent = { get: () => { try { return JSON.parse(localStorage.getItem("cfc:recent")) || []; } catch (e) { return []; } }, add: n => { try { localStorage.setItem("cfc:recent", JSON.stringify([n, ...recent.get().filter(x => x !== n)].slice(0, 6))); } catch (e) {} } };
 /* per-match involvement worked out from RESULTS (only what was recorded) */
 function matchLog(n) {
@@ -1557,7 +1560,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181815";
+const HUB_V = "202612181825";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");

@@ -2,7 +2,7 @@
 
 Every item from the two prompts. Statuses: **Completed** = built, tested desktop + phone, deployed · **Tested** = built + tested · **Implemented** = built, testing pending · **In development** · **Not started** · **Requires external configuration** = works once your Supabase / Discord settings are in place.
 
-**Totals:** Not started: 253 · In development: 148 · Tested: 73 · Requires external configuration: 2 · Completed: 6
+**Totals:** Not started: 219 · In development: 145 · Tested: 110 · Requires external configuration: 2 · Completed: 6
 
 # Part A — Account & membership system
 
@@ -32,10 +32,10 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Signed in: avatar + username | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Animated dropdown | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | My Profile | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
-| My Dashboard | Not started |  |
+| My Dashboard | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Notifications | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
-| My Schedule | Not started |  |
-| Achievements | Not started |  |
+| My Schedule | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Achievements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Account Settings | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Management Dashboard (if authorised) | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Sign Out | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
@@ -79,31 +79,31 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Personal player profile | Not started |  |
-| Roblox avatar | Not started |  |
-| Playing position | Not started |  |
-| Club and league affiliations | Not started |  |
-| Upcoming matches | Not started |  |
-| Training schedule | Not started |  |
-| Match availability submissions | Not started |  |
-| Official lineup selection | Not started |  |
-| Personal statistics (goals, assists, saves, clean sheets, appearances, PT) | Not started |  |
-| Recent performances | Not started |  |
-| Awards | Not started |  |
-| Achievements | Not started |  |
-| Club announcements | Not started |  |
-| Management notifications | Not started |  |
-| Primary-team conflict reporting (RFL etc.) | Not started |  |
+| Personal player profile | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Roblox avatar | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Playing position | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Club and league affiliations | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Upcoming matches | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Training schedule | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Match availability submissions | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Official lineup selection | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Personal statistics (goals, assists, saves, clean sheets, appearances, PT) | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected. PT shown once recorded; nothing invented |
+| Recent performances | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Awards | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Achievements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Club announcements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Management notifications | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Primary-team conflict reporting (RFL etc.) | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A6. Availability system
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Available / Unavailable / Unsure / Primary-team conflict | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Change before the deadline | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Management overview (available, unavailable, pending, readiness) | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Integrated with the Starting 7 | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Private to the player + management | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Available / Unavailable / Unsure / Primary-team conflict | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Change before the deadline | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Management overview (available, unavailable, pending, readiness) | In development | Database function done + tested; Control Centre screen next |
+| Integrated with the Starting 7 | In development | Dashboard shows the player's Starting 7 status; builder integration in the Control Centre |
+| Private to the player + management | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A7. Supporter accounts  ·  `#fan`
 
@@ -111,30 +111,30 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | --- | --- | --- |
 | Display name | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Profile picture | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
-| Favourite player | Not started |  |
-| Favourite position | Not started |  |
-| Match predictions | Not started |  |
-| Community voting | Not started |  |
-| Collectible cards | Not started |  |
-| Website achievements | Not started |  |
-| Minigame scores | Not started |  |
-| Saved content | Not started |  |
-| Digital membership card | Not started |  |
-| Membership card download | Not started |  |
-| No private team info for supporters | Not started |  |
+| Favourite player | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Favourite position | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Match predictions | Tested | Existing fan features, now on the same account (fan e2e tests pass) |
+| Community voting | Tested | Existing fan features, now on the same account (fan e2e tests pass) |
+| Collectible cards | Tested | Existing fan features, now on the same account (fan e2e tests pass) |
+| Website achievements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Minigame scores | Tested | Existing fan features, now on the same account (fan e2e tests pass) |
+| Saved content | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Digital membership card | Tested | Existing fan features, now on the same account (fan e2e tests pass) |
+| Membership card download | Tested | Existing fan features, now on the same account (fan e2e tests pass) |
+| No private team info for supporters | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A8. Notifications
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Upcoming matches | Not started |  |
+| Upcoming matches | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Schedule changes | Not started |  |
 | Lineup announcements | Not started |  |
 | Live broadcasts | Not started |  |
-| Club announcements | Not started |  |
+| Club announcements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Availability requests | Not started |  |
 | Verification updates | Not started |  |
-| Awards | Not started |  |
+| Awards | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Management messages | Not started |  |
 | Website updates | Not started |  |
 | Unread counter | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
@@ -214,7 +214,7 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Animated input borders | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Smooth login/register transitions | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Animated profile badges | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
-| Premium dashboard cards | Not started |  |
+| Premium dashboard cards | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Loading animations | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Success + error notifications | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Mobile layouts | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
@@ -315,7 +315,7 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Availability | Not started |  |
 | Archive + restore | Not started |  |
 | Career history | Not started |  |
-| Achievements | Not started |  |
+| Achievements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Biographies | Not started |  |
 | No league registration from the website | Not started |  |
 
