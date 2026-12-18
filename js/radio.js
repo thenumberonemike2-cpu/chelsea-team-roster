@@ -267,9 +267,12 @@ async function start(pl, idx, offset = 0, user = true) {
   } catch (e) { set({ loading: false, playing: false }); notice("Couldn't start playback — " + e.message); return; }
   if (user) nowPlaying(t); mediaSession(t); persistP(); artGlow(t);
 }
-function tickYT() { if (!yt || !yt.getCurrentTime) return; const t = yt.getCurrentTime() || 0, d = yt.getDuration() || 0; st.t = t; st.dur = d;
+function tickYT() { tickYT.still = tickYT.still || 0; if (!yt || !yt.getCurrentTime) return; const t = yt.getCurrentTime() || 0, d = yt.getDuration() || 0; st.t = t; st.dur = d;
   // poll the real player state too: state events can be dropped, and this keeps the UI honest
-  const ps = yt.getPlayerState ? yt.getPlayerState() : -1; if (ps === 1 || ps === 2) { st.playing = ps === 1; st.loading = false; } else if (ps === 3) st.loading = true;
+  // YouTube's reported state can lag or stay -1 (e.g. around ads), so also trust whether time is moving
+  const ps = yt.getPlayerState ? yt.getPlayerState() : -1, moving = Math.abs(t - (tickYT.lt ?? t)) > .15; tickYT.lt = t;
+  if (ps === 2) st.playing = false; else if (ps === 1 || moving) { st.playing = true; st.loading = false; } else if (ps === 3) st.loading = true; else if (++tickYT.still > 3) st.playing = false;
+  if (moving || ps === 1) tickYT.still = 0;
   if (ps === 0 && !tickYT.ended) { tickYT.ended = true; return next(true); } if (ps !== 0) tickYT.ended = false; crossfadeCheck(t, d); pemit(); if (Math.floor(t) % 5 === 0) persistP(); }
 function tickGen() { if (!gen) return; st.t = gen.time(); crossfadeCheck(st.t, gen.dur); pemit(); if (gen.ended()) next(true); }
 function tickFile() { if (!audio) return; st.t = audio.currentTime; st.dur = audio.duration || 0; crossfadeCheck(st.t, st.dur); pemit(); }
