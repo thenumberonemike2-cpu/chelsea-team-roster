@@ -116,7 +116,7 @@ function Calendar() {
         <div class="tabs" role="group" aria-label="View">${[["month", "Month"], ["week", "Week"]].map(([k, t]) => html`<button key=${k} class="tab" aria-pressed=${view === k} onClick=${() => setV(k)}>${t}</button>`)}</div>
         <button class="btn sm mag" disabled=${!all.some(e => e.start >= today)} onClick=${() => dl("chelsea-calendar.ics", ics(all.filter(e => e.start >= today && e.type !== "result"), 30))}>Download calendar (.ics)</button></div>
       <div class="chk" role="group" aria-label="Show">${Object.entries(TYPES).map(([k, [t, c]]) => html`<label key=${k} class="chkk" style=${{ "--c": c }}><input type="checkbox" checked=${show[k]} onChange=${e => setShow({ ...show, [k]: e.target.checked })}/><i></i>${t} <small>(${all.filter(e => e.type === k).length})</small></label>`)}</div>
-      ${!all.length && html`<${Empty} icon="cal" title="Nothing scheduled yet">Fixtures, training sessions, broadcasts with a kick-off time and competition deadlines appear here as soon as they're added (in js/data.js or by FootyFlow).<//>`}
+      ${!all.length && html`<${Empty} icon="cal" title="Nothing scheduled yet">Fixtures, training sessions, broadcasts with a kick-off time and competition deadlines appear here as soon as they're announced.<//>`}
       <div class=${"cal " + view} role="grid" aria-label=${title} tabindex="0" onKeyDown=${keyNav}>
         ${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => html`<div key=${d} class="calh" role="columnheader">${d}</div>`)}
         ${days.map(d => { const ev = on(d), out = view === "month" && d.getMonth() !== cur.getMonth();
@@ -148,7 +148,7 @@ function Conflicts() {
       <p class="nwnote"><b>A clash is a heads-up, not a verdict.</b> Nobody is marked unavailable automatically. Only management-confirmed availability (in the squad data) counts.</p>
       <div class="anctl"><label class="fl"><span>Show times in</span><select value=${zone} onChange=${e => { setZone(e.target.value); ls.set("cfc:tz", e.target.value); }}>${ZONES.map(z => html`<option key=${z} value=${z}>${z === TZ ? z + " (yours)" : z}</option>`)}</select></label><a class="btn sm o" href="#calendar">Open the calendar →</a></div>
       <h3>Clashes (${upcomingX.length} upcoming)</h3>
-      ${!X.length ? html`<${Empty} icon="cal" title="No clashes found">${!(D.OTHER_FIXTURES || []).length ? "No other-league fixtures have been added yet. Add RFL and other fixtures that involve our players' clubs to OTHER_FIXTURES in js/data.js." : "No other-league match starts within " + WINDOW_H + " hours of a Chelsea fixture."}<//>` :
+      ${!X.length ? html`<${Empty} icon="cal" title="No clashes found">${!(D.OTHER_FIXTURES || []).length ? "No other-league fixtures have been added yet." : "No other-league match starts within " + WINDOW_H + " hours of a Chelsea fixture."}<//>` :
         X.map((x, i) => html`<section key=${i} class=${"panel pad cfx" + (+x.t + 2 * 3600e3 < now ? " past" : "")}>
           <div class="cfrow"><div><small class="muted">Chelsea</small><b>${vs(x.f)}</b><span>${x.f.comp || ""}</span><time>${inZone(x.t, zone)}</time></div>
             <div class="cfgap">${x.gap < .01 ? "same time" : (Math.round(x.gap * 10) / 10) + "h apart"}</div>
@@ -213,7 +213,7 @@ function MatchPass({ setJob }) {
   const m = ms.find(x => x.key === mk), L = LS.find(x => x.id === lk), cvRef = useRef(), [busy, setBusy] = useState(false);
   useEffect(() => { if (!m) return; let off = false; setBusy(true); passCard(m, L).then(cv => { if (off || !cvRef.current) return; const c = cvRef.current; c.width = cv.width; c.height = cv.height; c.getContext("2d").drawImage(cv, 0, 0); setBusy(false); }).catch(() => setBusy(false)); return () => { off = true; }; }, [mk, lk]);
   return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCHDAY PASS"><p>A free digital spectator pass for an upcoming Chelsea match, with a QR code that opens the official broadcast. It's a graphic to share, not a paid admission ticket.</p><//>
-    <${Band} first>${!ms.length ? html`<${Empty} icon="cal" title="No upcoming match">Passes are made from announced fixtures (js/data.js or FootyFlow). Add a fixture with a kick-off time and it appears here.<//>` : html`
+    <${Band} first>${!ms.length ? html`<${Empty} icon="cal" title="No upcoming match">A matchday pass appears here as soon as the next fixture is announced.<//>` : html`
       <div class="anctl"><label class="fl"><span>Match</span><select value=${mk} onChange=${e => setMk(e.target.value)}>${ms.map(x => html`<option key=${x.key} value=${x.key}>${vs(x)} — ${x.t ? fmtD(x.t) : "TBC"}</option>`)}</select></label>
         <label class="fl"><span>QR code opens</span><select value=${lk} onChange=${e => setLk(e.target.value)}>${LS.map(x => html`<option key=${x.id} value=${x.id}>${x.label}</option>`)}</select></label></div>
       <p class="muted small">The QR code can only point to a broadcast or invite link that's configured on this site (broadcasts or the club Discord), never a typed-in address.</p>
@@ -271,7 +271,7 @@ function Programme({ setJob }) {
   const [mk, setMk] = useState(ms[0] ? ms[0].key : ""), m = ms.find(x => x.key === mk), F = useMemo(() => m ? facts(m.opponent) : null, [mk]);
   const L = C.officialL(), bc = (C.liveStore.data.b || []).filter(b => b.enabled);
   const H3 = ({ t }) => html`<h3 class="pgh">${t}</h3>`, none = t => html`<p class="nrc">${t}</p>`;
-  if (!m) return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCH PROGRAMME"><p>An automatic match programme built from the site's real data.</p><//><${Band} first><${Empty} icon="cal" title="No upcoming match">Add an announced fixture (js/data.js or FootyFlow) and its programme is generated here automatically.<//><//></main>`;
+  if (!m) return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCH PROGRAMME"><p>An automatic match programme built from the site's real data.</p><//><${Band} first><${Empty} icon="cal" title="No upcoming match">The programme is generated automatically once the next fixture is announced.<//><//></main>`;
   return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCH PROGRAMME"><p>Generated automatically from fixtures, results, the official Starting 7, the squad and broadcasts. Every line comes from recorded data.</p><//>
     <${Band} first>
       <div class="anctl noprint"><label class="fl"><span>Match</span><select value=${mk} onChange=${e => setMk(e.target.value)}>${ms.map(x => html`<option key=${x.key} value=${x.key}>${vs(x)} — ${fmtD(x.t)}</option>`)}</select></label>
@@ -335,7 +335,7 @@ function Reports() {
     <${Band} first>
       <h3>Published reports</h3>${pub.length ? pub.map((p, i) => html`<details key=${i} class="panel pad rpt" open=${i === 0}><summary><b>${p.title || vs(p)}</b> <small class="muted">${p.date}${p.approvedBy ? " · approved by " + p.approvedBy : ""}</small></summary><pre class="rptx">${p.text}</pre></details>`) : html`<p class="nrc">No reports published yet.</p>`}
       <h3 style=${{ marginTop: "24px" }}>Write a report</h3>
-      ${!rs.length ? html`<${Empty} icon="cal" title="No results recorded">Reports are generated from results (js/data.js or FootyFlow).<//>` : html`
+      ${!rs.length ? html`<${Empty} icon="cal" title="No results recorded">Match reports appear here once results are recorded.<//>` : html`
       <${DraftNote}/>
       <div class="anctl"><label class="fl"><span>Result</span><select value=${sel} onChange=${e => setSel(e.target.value)}>${rs.map(x => html`<option key=${x.date + x.opponent} value=${x.date + "|" + x.opponent}>${x.date} · ${vs(x)} ${x.for}–${x.against}</option>`)}</select></label>
         <button class="btn sm o" onClick=${() => { setDraft(buildReport(r).text); setApproved(false); }}>Regenerate</button></div>
@@ -368,7 +368,7 @@ function Scouting() {
   const fromHash = () => decodeURIComponent((location.hash.split("~")[1] || ""));
   const [o, setO] = useState(() => { const h = fromHash(); return opps.some(([k]) => k === h) ? h : (C.upcoming()[0] ? keyOf(C.upcoming()[0].opponent) || C.upcoming()[0].opponent : (opps[0] || [])[0]); });
   const pick = k => { setO(k); history.replaceState(null, "", "#scouting~" + encodeURIComponent(k)); };
-  if (!opps.length) return html`<main class="page"><${Hero} sm kick="MATCHES" title="SCOUTING CENTRE"><p>Opposition analysis built from recorded matches and management's scouting notes.</p><//><${Band} first><${Empty} icon="users" title="No opponents yet">Opponents appear from fixtures, results and SCOUTING notes in js/data.js.<//><//></main>`;
+  if (!opps.length) return html`<main class="page"><${Hero} sm kick="MATCHES" title="SCOUTING CENTRE"><p>Opposition analysis built from recorded matches and management's scouting notes.</p><//><${Band} first><${Empty} icon="users" title="No opponents yet">Opponents appear here from fixtures, results and scouting notes.<//><//></main>`;
   const F = facts(o), S = F.scout || {}, nx = C.upcoming().find(f => (keyOf(f.opponent) || f.opponent) === o);
   const list = (a, t) => a && a.length ? html`<ul class="scl">${a.map((x, i) => html`<li key=${i}>${x}</li>`)}</ul>` : html`<p class="nrc">${t}</p>`;
   const card = (t, body) => html`<section class="panel pad an"><h3>${t}</h3>${body}</section>`;
@@ -438,7 +438,7 @@ function Competitions() {
   const card = (t, body) => html`<section class="panel pad an"><h3>${t}</h3>${body}</section>`;
   return html`<main class="page"><${Hero} sm kick="MATCHES" title="COMPETITIONS"><p>Brackets, qualification, registration, rules, draws and transfer windows for every competition Chelsea plays in.</p><//>
     <${Band} first>
-      ${!comps.length ? html`<${Empty} icon="cal" title="No competitions recorded">Add competitions (bracket, rules, deadlines, transfer window) to COMPETITIONS in js/data.js, or publish them online.<//>` : html`
+      ${!comps.length ? html`<${Empty} icon="cal" title="No competitions recorded">Competitions, brackets, rules and deadlines appear here once Chelsea enters one.<//>` : html`
       <div class="tabs" role="tablist" aria-label="Competitions">${comps.map((x, i) => html`<button key=${i} role="tab" class="tab" aria-selected=${ci === i} aria-pressed=${ci === i} onClick=${() => setCi(i)}>${x.name}${x.season ? " " + x.season : ""}</button>`)}</div>
       ${card("Knockout bracket", html`<${Bracket} key=${ci} c=${c}/>`)}
       <div class="angrid">

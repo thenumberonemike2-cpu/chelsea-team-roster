@@ -50,7 +50,7 @@ function Depth() {
     <${Band} first>
       <div class="dsum"><div><b>${avail}</b><span>available of ${PLAYERS.length}</span></div><div><b>${start.size}</b><span>starters ${L ? "" : "(no official lineup yet)"}</span></div><div><b>${bench.size}</b><span>substitutes</span></div><div><b>${PLAYERS.length - avail}</b><span>unavailable</span></div>
         <a class="btn sm o" href="#emergency">Emergency lineup →</a><a class="btn sm o" href="#lineup">Official Starting 7 →</a></div>
-      ${!PLAYERS.some(p => sec(p).length) && html`<p class="muted small">No secondary positions are recorded yet, so backups only come from primary positions. Add <code>secondary: ["DEF"]</code> to a player in <code>js/data.js</code>.</p>`}
+      ${!PLAYERS.some(p => sec(p).length) && html`<p class="muted small">No secondary positions are recorded yet, so backups only come from primary positions.</p>`}
       <div class="dgrid">${ORDER.map(col)}</div>
       ${tbc.length ? html`<section class="dcol" style=${{ "--c": "var(--gold)" }}><header><h3>Position not set yet</h3></header><div class="dl">${tbc.map(p => html`<a key=${p.name} class="dp ok" href=${pLink(p)}><${Av} p=${p}/><span><b>${p.name}</b><small>Officially signed · profile coming soon</small></span></a>`)}</div></section>` : ""}
     <//></main>`;
@@ -139,7 +139,7 @@ function Chemistry() {
   return html`<main class="page"><${Hero} sm kick="SQUAD" title="CHEMISTRY"><p>How Chelsea players are connected — through leagues, clubs, confirmed history and recorded partnerships. Only real, recorded links are shown; there are no made-up chemistry scores.</p><//>
     <${Band} first>
       <div class="chk" role="group" aria-label="Connection types">${Object.entries(REL).map(([k, r]) => html`<label key=${k} class="chkk" style=${{ "--c": r.c }}><input type="checkbox" checked=${on[k]} onChange=${e => setOn({ ...on, [k]: e.target.checked })}/><i></i>${r.t} <small>(${counts[k]})</small></label>`)}</div>
-      ${!counts.teammates && !counts.attack && !counts.defence && html`<p class="muted small">No confirmed former teammates or recorded partnerships yet. They appear when results include scorers/assists and clean-sheet lineups, or when management adds <code>RELATIONSHIPS</code> in <code>js/data.js</code>.</p>`}
+      ${!counts.teammates && !counts.attack && !counts.defence && html`<p class="muted small">No confirmed former teammates or recorded partnerships yet. They appear when results include scorers/assists and clean-sheet lineups.</p>`}
       <div class="chw"><div class="chs"><svg viewBox="0 0 720 720" class=${"chem" + (anim ? " anim" : "")} role="img" aria-label=${`Chemistry map: ${shown.length} connections between ${ps.length} players`}>
         <defs><clipPath id="chc"><circle r="26"/></clipPath></defs>
         ${shown.map(e => { const [x1, y1] = pos[e.a], [x2, y2] = pos[e.b], t = e.why[0].type, dim = sel && e.a !== sel && e.b !== sel;
@@ -185,7 +185,7 @@ function Network() {
   return html`<main class="page"><${Hero} sm kick="SQUAD" title="CLUB & LEAGUE NETWORK"><p>Every club and league Chelsea is connected to through its players.</p><//>
     <${Band} first>
       <p class="nwnote"><b>Note:</b> these lines are <b>player affiliations</b> — where Chelsea players currently play or have played. They are not official partnerships between clubs or leagues.</p>
-      ${!nodes.length ? html`<${Empty} icon="users" title="No affiliations recorded">Add clubs and leagues to players in js/data.js.<//>` : html`
+      ${!nodes.length ? html`<${Empty} icon="users" title="No affiliations recorded">Clubs and leagues appear here once they're recorded for players.<//>` : html`
       <div class="nwctl" role="toolbar" aria-label="Zoom and pan"><button class="btn sm o" onClick=${() => zoom(1.2)} aria-label="Zoom in">+</button><button class="btn sm o" onClick=${() => zoom(1 / 1.2)} aria-label="Zoom out">−</button><button class="btn sm o" onClick=${() => setV({ k: 1, x: 0, y: 0 })}>Reset</button>
         <span class="muted small">Drag to pan · scroll or +/− to zoom · arrow keys move</span>
         <span class="nwleg"><i class="cur"></i>Current <i class="for"></i>Former</span></div>
@@ -335,7 +335,7 @@ function Analytics() {
   const subs = A.players.filter(o => o.subApps).sort((a, b) => b.subG + b.subA - a.subG - a.subA);
   const vers = A.players.filter(o => o.pos.size).sort((a, b) => b.pos.size - a.pos.size);
   const rot = A.players.filter(o => o.starts).sort((a, b) => b.starts - a.starts), ms = A.players.flatMap(o => o.ms.map(m => ({ n: o.n, ...m }))).sort((a, b) => String(b.r.date).localeCompare(a.r.date));
-  if (!A.rs.length) return html`<main class="page"><${Hero} sm kick="SQUAD" title="ANALYTICS"><p>Advanced statistics worked out from recorded matches.</p><//><${Band} first>${none("No matches recorded yet", "Every section here is calculated from results in js/data.js (or synced by FootyFlow). Add results with scorers, assists, lineups, formations and ratings and this page fills in automatically.")}<//></main>`;
+  if (!A.rs.length) return html`<main class="page"><${Hero} sm kick="SQUAD" title="ANALYTICS"><p>Advanced statistics worked out from recorded matches.</p><//><${Band} first>${none("No matches recorded yet", "Every section here is calculated from recorded matches and fills in automatically once results come in.")}<//></main>`;
   const card = (t, body, sub) => html`<section class="panel pad an"><h3>${t}</h3>${sub ? html`<p class="muted small">${sub}</p>` : ""}${body}</section>`;
   return html`<main class="page"><${Hero} sm kick="SQUAD" title="ANALYTICS"><p>Advanced statistics calculated from ${A.rs.length} recorded match${A.rs.length > 1 ? "es" : ""}. Sections with no recorded data say exactly what's missing.</p><//>
     <${Band} first>

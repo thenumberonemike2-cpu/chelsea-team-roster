@@ -37,7 +37,7 @@ function Social() {
           <div class="btns"><a class="btn sm mag" href=${x.url} target="_blank" rel="noopener noreferrer">Open ↗</a><button class="btn sm o" onClick=${() => C.copyLink(x.url, x.name || "Link")} aria-label=${"Copy link to " + (x.name || "this")}>Copy</button></div></article>`)}
         <article class="panel socard" style=${{ "--c": ST.footyflow[2] }}><img class="soimg" src="assets/footyflow/icon.png" alt=""/><div class="sotx"><small>FootyFlow</small><h3>FootyFlow</h3><p class="muted small">Our Discord bot that keeps this site in sync with league announcements.</p></div><div class="btns"><a class="btn sm mag" href="#ff">Open</a></div></article>
       </div>
-      ${L.length <= 1 && html`<p class="muted small">More links (league servers, Roblox group and game, YouTube, TikTok) appear here once management adds them to <code>SOCIAL</code> in js/data.js or publishes them online. Only official links are listed.</p>`}
+      ${L.length <= 1 && html`<p class="muted small">More links (league servers, Roblox group and game, YouTube, TikTok) appear here once management adds them. Only official links are listed.</p>`}
     <//></main>`;
 }
 PAGES.social = Social;
@@ -71,7 +71,7 @@ function TV() {
       ${F && html`<section class="tvfeat" aria-roledescription="carousel" aria-label="Featured videos"><button data-video="1" class="tvfb" onClick=${() => setSel(F)} style=${{ backgroundImage: thumb(F) ? `url(${thumb(F)})` : "none" }}>
           <span class="tvfx"><small>Featured${CATS[F.category] ? " · " + CATS[F.category] : ""}</small><b>${F.title}</b><em>▶ Watch</em></span></button>
         ${feat.length > 1 && html`<div class="tvdots" role="tablist">${feat.map((m, i) => html`<button key=${m.id} role="tab" aria-selected=${i === fi % feat.length} aria-label=${m.title} onClick=${() => setFi(i)}></button>`)}</div>`}</section>`}
-      ${!all.length ? html`<${Empty} icon="play" title="No videos yet">Add videos you have the right to show (your own uploads or embeddable YouTube links) to MEDIA in js/data.js, or publish them online. Set <code>featured: true</code> for the carousel and <code>homepage: true</code> to show one on the homepage.<//>` : html`
+      ${!all.length ? html`<${Empty} icon="play" title="No videos yet">Highlights, goals, saves and full matches will appear here once management uploads them.<//>` : html`
       <div class="anctl"><label class="fl"><span>Search</span><input type="search" value=${q} onInput=${e => setQ(e.target.value)} placeholder="Title, player…"/></label>
         <label class="fl"><span>Category</span><select value=${cat} onChange=${e => setCat(e.target.value)}><option value="all">All</option>${Object.entries(CATS).filter(([k]) => all.some(m => m.category === k)).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}</select></label>
         ${seasons.length > 1 && html`<label class="fl"><span>Season</span><select value=${season} onChange=${e => setSeason(e.target.value)}><option value="all">All</option>${seasons.map(s => html`<option key=${s}>${s}</option>`)}</select></label>`}
@@ -112,7 +112,7 @@ function Awards({ setJob }) {
   const latest = Object.keys(AW).map(k => all.find(a => a.type === k)).filter(Boolean), hist = all.filter(a => f === "all" || a.type === f);
   const counts = {}; all.forEach(a => (a.type === "totw" ? a.team : [a.winner]).forEach(n => n && (counts[n] = (counts[n] || 0) + 1)));
   return html`<main class="page"><${Hero} sm kick="CLUB" title="AWARDS"><p>Player of the Match, Week and Month, Golden Boot and Glove, Best by position, Goal of the Month, Team of the Week, Season MVP, loyalty and milestones: real winners only.</p><//>
-    <${Band} first>${!all.length ? html`<${Empty} icon="cup" title="No awards given yet">Management adds winners to AWARDS in js/data.js (or publishes them online). Categories: ${Object.values(AW).join(", ")}.<//>` : html`
+    <${Band} first>${!all.length ? html`<${Empty} icon="cup" title="No awards given yet">Winners are announced by management. Categories: ${Object.values(AW).join(", ")}.<//>` : html`
       <h3>Latest winners</h3><div class="awgrid">${latest.map(a => { const p = C.byName[a.winner];
         return html`<article key=${a.type} class="panel awc"><small>${AW[a.type]}</small>${a.type === "totw" ? html`<b>${(a.team || []).length} players</b>` : html`${p ? html`<${C.Av} p=${p}/>` : ""}<b>${a.winner}</b>`}<span class="muted small">${[a.period, a.season].filter(Boolean).join(" · ")}</span>
           <div class="btns"><button class="btn sm mag" onClick=${() => setRv(a)}>Reveal</button><button class="btn sm o" onClick=${() => setJob({ title: AW[a.type], file: `chelsea-${a.type}-${(a.period || a.season || "award").toString().toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, make: () => awardCard(a) })}>Graphic</button></div></article>`; })}</div>
@@ -135,7 +135,7 @@ function Hof() {
   const pl = n => C.byName[n] || C.FORMER.find(p => p.name === n);
   const groups = Object.keys(HOFC).map(k => [k, all.filter(h => (HOFC[h.category] ? h.category : "legend") === k)]).filter(g => g[1].length);
   return html`<main class="page"><${Hero} sm kick="CLUB" title="HALL OF FAME"><p>Chelsea's legends, captains, long-serving players, record holders and special contributors: inducted by management, never automatically.</p><//>
-    <${Band} first>${!all.length ? html`<${Empty} icon="cup" title="No inductees yet">Management inducts players by adding them to HALL_OF_FAME in js/data.js (or publishing online).<//>` :
+    <${Band} first>${!all.length ? html`<${Empty} icon="cup" title="No inductees yet">Club legends will be inducted here by management.<//>` :
       groups.map(([k, list]) => html`<section key=${k}><h3>${HOFC[k]}</h3><div class="hofg">${list.map(h => { const p = pl(h.name), s = C.STATS[h.name];
         return html`<button key=${h.name} class="hofc" onClick=${() => setOpen(h)} aria-label=${`${h.name}, ${HOFC[k]}`}><span class="hofp">${h.photo && /^(assets\/|https:\/\/)/.test(h.photo) ? html`<img src=${h.photo} alt="" loading="lazy"/>` : p ? html`<${C.Av} p=${p}/>` : html`<span class="hofi">${h.name[0]}</span>`}</span>
           <b>${h.name}</b><small>${h.years || ""}${h.inducted ? ` · inducted ${C.fmtDate(h.inducted)}` : ""}</small>${s && s.goals != null ? html`<span class="muted small">${s.apps != null ? s.apps + " apps · " : ""}${s.goals} goals</span>` : ""}</button>`; })}</div></section>`)}
@@ -171,7 +171,8 @@ function Trophies() {
   return html`<main class="page"><${Hero} sm kick="CLUB" title="TROPHY CABINET"><p>Every trophy Chelsea has actually won, with the date, competition and winning squad. Objectives are shown separately and clearly locked.</p><//>
     <${Band} first>${comps.length > 1 && html`<div class="anctl"><label class="fl"><span>Competition</span><select value=${f} onChange=${e => setF(e.target.value)}><option value="all">All</option>${comps.map(c => html`<option key=${c}>${c}</option>`)}</select></label></div>`}
       <div class="cab" role="list" aria-label="Trophy cabinet">${shelves.map((sh, i) => html`<div key=${i} class="shelf">${sh.map((t, j) => html`<button key=${j} role="listitem" class="tro" onClick=${() => setOpen(t)} aria-label=${t.title + (t.season ? ", " + t.season : "")}><img src=${img(t)} alt="" loading="lazy"/><b>${t.title}</b><small>${[t.season, t.date && C.fmtDate(t.date)].filter(Boolean).join(" · ")}</small></button>`)}
-        ${!sh.length && html`<p class="cabe">The cabinet is empty for now. Trophies appear here only once Chelsea actually wins them.</p>`}</div>`)}</div>
+        ${!sh.length && html`<div class="cabe"><div class="cabspot"><${Turntable}/></div><div class="cabslots">${[0, 1, 2, 3].map(k => html`<span key=${k} class="cslot" aria-hidden="true"><img src=${CUP} alt=""/><i>Awaiting</i></span>`)}</div>
+          <b>The first trophy is still out there</b><p>The cabinet is empty for now. Trophies appear here only once Chelsea actually wins them. Drag the cup to spin it.</p></div>`}</div>`)}</div>
       ${won.length ? html`<p class="muted small">${won.length} ${won.length > 1 ? "trophies" : "trophy"} won.</p>` : ""}<//>
     ${(D.AWARDS || []).some(a => AW[a.type]) ? html`<${Band}><h3>Award displays</h3><div class="cab"><div class="shelf">${Object.keys(AW).map(k => (D.AWARDS || []).filter(a => a.type === k && (a.winner || (a.team || []).length)).pop()).filter(Boolean).map(a => html`<a key=${a.type} class="tro awd" href="#awards"><span class="medal">🏅</span><b>${AW[a.type]}</b><small>${a.winner || (a.team || []).length + " players"}${a.period ? " · " + a.period : ""}</small></a>`)}</div></div><//>` : ""}
     ${obj.length ? html`<${Band}><h3>Objectives (not won yet)</h3><div class="cab"><div class="shelf">${obj.map((o, i) => html`<div key=${i} class="tro lock" role="note"><img src=${CUP} alt=""/><b>${o.title}</b><small>${[o.season, "Objective"].filter(Boolean).join(" · ")}</small></div>`)}</div></div><//>` : ""}
@@ -202,7 +203,7 @@ function History() {
   const nothing = !tl.length && !ident.length && !values.length && !mgr.length && !vic.length && !shots.length && !former.length && !past.length && !comps.length && !tro.length;
   let yr = null;
   return html`<main class="page"><${Hero} sm kick="CLUB" title="CLUB MUSEUM"><p>The story of Chelsea: founding, identity, values, managers, memorable victories and the moments that shaped the club. Supplied by management or taken straight from club records.</p><//>
-    <${Band} first>${nothing ? html`<${Empty} icon="cup" title="The museum is being prepared">Management adds the club's story in HISTORY (js/data.js). Milestones such as the first recorded match appear automatically once results are recorded.<//>` : html`
+    <${Band} first>${nothing ? html`<${Empty} icon="cup" title="The museum is being prepared">The club's story is being written. Milestones such as the first recorded match appear automatically once results are recorded.<//>` : html`
       ${ident.length || values.length ? html`<section class="mus-id">${ident.map(([k, v]) => html`<div key=${k} class="panel"><small>${k}</small><p>${v}</p></div>`)}${values.length ? html`<div class="panel"><small>Club values</small><ul>${values.map(v => html`<li key=${v}>${v}</li>`)}</ul></div>` : ""}</section>` : ""}
       ${tl.length ? html`<h3>Timeline</h3><ol class="mus-tl">${tl.map((e, i) => { const y = C.toDate(e.date) ? C.toDate(e.date).getFullYear() : null, mark = y !== yr; yr = y;
         return html`<li key=${i} class=${e.auto ? "auto" : ""} style=${{ animationDelay: Math.min(i, 12) * 80 + "ms" }}>${mark && y ? html`<span class="mus-y">${y}</span>` : ""}<div class="panel"><small>${e.date ? C.fmtDate(e.date) : "Date not recorded"}${e.auto ? " · from club records" : ""}</small><b>${e.title}</b>${e.text ? html`<p>${e.text}</p>` : ""}${ok(e.image) ? html`<img src=${e.image} alt="" loading="lazy"/>` : ""}</div></li>`; })}</ol>` : ""}
@@ -579,7 +580,7 @@ function Kits({ setJob }) {
         ${sel && (okLink(sel.robloxShirt) || okLink(sel.robloxPants)) ? html`<h3>Get it on Roblox</h3><div class="btns">${okLink(sel.robloxShirt) ? html`<a class="btn sm mag" href=${sel.robloxShirt} target="_blank" rel="noopener noreferrer">Shirt ↗</a>` : ""}${okLink(sel.robloxPants) ? html`<a class="btn sm o" href=${sel.robloxPants} target="_blank" rel="noopener noreferrer">Pants ↗</a>` : ""}</div>` : ""}
         ${grp ? html`<p><a class="btn sm o" href=${grp} target="_blank" rel="noopener noreferrer">Chelsea Roblox group ↗</a></p>` : ""}</section></div>
       ${kits.length ? html`<h3>Current kits</h3><div class="kitl">${cur.map(card)}</div>${prev.length ? html`<h3>Previous kits</h3><div class="kitl">${prev.map(card)}</div>` : ""}`
-        : html`<${Empty} icon="cup" title="No kits listed yet">Management adds real kits (with their Roblox links) to KITS in js/data.js. Until then the stage shows a club-colours preview.<//>`}<//></main>`;
+        : html`<${Empty} icon="cup" title="No kits listed yet">Official kits will be listed here with their Roblox links. Until then the stage shows a club-colours preview.<//>`}<//></main>`;
 }
 PAGES.kits = Kits;
 

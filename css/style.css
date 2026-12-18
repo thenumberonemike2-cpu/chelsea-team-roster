@@ -1840,3 +1840,14 @@ html[data-theme=chelsea] .empty svg{width:62px;height:62px;padding:12px;border-r
 @keyframes emptyPulse{50%{box-shadow:0 0 0 6px rgba(var(--gold-rgb),.08),0 0 40px rgba(var(--gold-rgb),.35)}}
 html[data-theme=chelsea] .empty::after{content:"";position:absolute;right:-40px;bottom:-40px;width:180px;aspect-ratio:1;background:url(../assets/crest.png) center/contain no-repeat;opacity:.05;filter:grayscale(1) brightness(3);-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);pointer-events:none}
 html[data-fx=off] .empty svg{animation:none}@media (prefers-reduced-motion:reduce){.empty svg{animation:none}}
+/* empty trophy cabinet */
+.cabe{display:grid;justify-items:center;gap:8px;padding:26px 10px 30px}
+.cabe b{font:800 26px "Saira Condensed",Impact,sans-serif;letter-spacing:.05em;color:#fff;text-transform:uppercase}.cabe p{margin:0;max-width:520px}
+.cabspot{position:relative;width:220px;height:250px;display:grid;place-items:center}
+.cabspot::before{content:"";position:absolute;inset:-20px;background:radial-gradient(closest-side,rgba(var(--gold-rgb),.28),transparent 70%);animation:emptyPulse 3s ease-in-out infinite;border-radius:50%}
+.cabspot::after{content:"";position:absolute;left:50%;top:-40px;width:160px;height:260px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,240,200,.18),transparent 75%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);pointer-events:none}
+.cabspot .ttb{position:relative;z-index:1;width:180px}
+.cabslots{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+.cslot{display:grid;justify-items:center;gap:4px;width:92px;padding:10px 6px 8px;border:1px dashed rgba(var(--gold-rgb),.3);background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.2));border-radius:6px}
+.cslot img{width:54px;height:54px;object-fit:contain;filter:grayscale(1) brightness(.5);opacity:.45}
+.cslot i{font:600 10px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);font-style:normal}
