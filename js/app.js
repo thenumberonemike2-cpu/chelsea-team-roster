@@ -306,6 +306,7 @@ function Nav({ route }) {
         ? html`<div key=${k} class=${"dd" + (topOf(route) === k ? " on" : "")}><button data-top=${k} aria-haspopup="true">${t}</button>
             <div class="menu">${sub.map(([s, st], j) => html`<a key=${s} style=${{ "--i": j }} href=${"#" + s} aria-current=${route === s ? "page" : null}>${st}</a>`)}</div></div>`
         : html`<a key=${k} data-top=${k} href=${"#" + k} aria-current=${route === k ? "page" : null}>${t}</a>`)}
+      <button class="srch" aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" onClick=${() => { setOpen(false); dispatchEvent(new Event("cfc:search")); }}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
       <a class="cta" href="#recruitment" aria-current=${route === "recruitment" ? "page" : null}>Join the club</a>
       ${ind && html`<span class="ind" style=${{ left: ind.left + "px", width: ind.width + "px" }}></span>`}
     </nav></div></header>`;
@@ -1288,6 +1289,32 @@ function Intro({ done }) {
     <div class="is">${(TEAM.season ? TEAM.season + " · " : "") + TEAM.tagline.toUpperCase()}</div>
     <button class="skip" onClick=${e => { e.stopPropagation(); finish(); }}>Skip intro ›</button></div>`;
 }
+/* Ctrl+K quick search + back to top */
+const PAGES = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["tactics", "Tactical lab"], ["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"], ["stats", "Stats"], ["transfers", "Transfers"], ["news", "News"], ["studio", "Creative studio"], ["management", "Management"], ["about", "About Us"], ["recruitment", "Join the club"]];
+function CmdK() {
+  const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0), inp = useRef(), ret = useRef(null);
+  useEffect(() => { const k = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(o => { if (!o) ret.current = document.activeElement; return !o; }); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ret.current = document.activeElement; setOpen(true); } };
+    const o = () => { ret.current = document.activeElement; setOpen(true); };
+    addEventListener("keydown", k); addEventListener("cfc:search", o); return () => { removeEventListener("keydown", k); removeEventListener("cfc:search", o); }; }, []);
+  useEffect(() => { if (open) { setQ(""); setI(0); setTimeout(() => inp.current && inp.current.focus(), 0); } else if (ret.current && ret.current.focus) ret.current.focus(); }, [open]);
+  const s = q.trim().toLowerCase();
+  const items = [...PLAYERS.map(p => ({ t: p.name, d: (POS[p.pos] || {}).one || p.pos, h: slug(p.name), img: p.photo })), ...PAGES.map(([h, t]) => ({ t, d: "Page", h }))]
+    .filter(x => !s || x.t.toLowerCase().includes(s) || x.d.toLowerCase().includes(s)).slice(0, 9);
+  const pick = x => { if (!x) return; location.hash = x.h; ret.current = null; setOpen(false); };
+  if (!open) return null;
+  return html`<${Portal}><div class="cmdk-bg" onPointerDown=${e => e.target === e.currentTarget && setOpen(false)}>
+    <div class="cmdk" role="dialog" aria-modal="true" aria-label="Search">
+      <input ref=${inp} value=${q} placeholder="Search players and pages…" aria-label="Search players and pages" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-activedescendant=${items[i] ? "cmdk-" + i : undefined}
+        onInput=${e => { setQ(e.target.value); setI(0); }} onKeyDown=${e => { if (e.key === "Escape") setOpen(false); else if (e.key === "ArrowDown") { e.preventDefault(); setI(v => Math.min(v + 1, items.length - 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setI(v => Math.max(v - 1, 0)); } else if (e.key === "Enter") pick(items[i]); }}/>
+      <ul id="cmdk-list" role="listbox">${items.length ? items.map((x, n) => html`<li key=${x.h} id=${"cmdk-" + n} role="option" aria-selected=${n === i} class=${n === i ? "on" : ""} onPointerEnter=${() => setI(n)} onClick=${() => pick(x)}>
+        ${x.img ? html`<img src=${x.img} alt=""/>` : html`<span class="ci">↗</span>`}<b>${x.t}</b><small>${x.d}</small></li>`) : html`<li class="none">No matches for “${q}”</li>`}</ul>
+      <div class="cmdk-f"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div></div><//>`;
+}
+function ToTop() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { let r = 0; const f = () => { if (r) return; r = requestAnimationFrame(() => { r = 0; setOn(scrollY > 900); }); }; addEventListener("scroll", f, { passive: true }); f(); return () => removeEventListener("scroll", f); }, []);
+  return html`<button class=${"totop" + (on ? " on" : "")} aria-label="Back to top" tabIndex=${on ? 0 : -1} onClick=${() => scrollTo({ top: 0, behavior: fxOn() ? "smooth" : "auto" })}>↑</button>`;
+}
 /* effects settings panel */
 function FxPanel({ fx, setFx }) {
   const [open, setOpen] = useState(false), box = useRef();
@@ -1316,7 +1343,7 @@ function App() {
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
-    <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/>
+    <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
     <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;

@@ -1,0 +1,11 @@
+{
+  "name": "Chelsea Team Roster",
+  "short_name": "Chelsea",
+  "description": "Official squad of Chelsea, a virtual competitive football club on Roblox.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07080a",
+  "theme_color": "#07080a",
+  "icons": [{ "src": "assets/crest.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }]
+}

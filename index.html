@@ -23,6 +23,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="theme-color" content="#07080a"/>
+<link rel="apple-touch-icon" href="assets/crest.png"/>
 </head>
 <body>
 <div id="loader" aria-hidden="true"><div class="ld"><div class="ring"><img src="assets/crest.png" alt=""></div><b>CHELSEA</b></div></div>
@@ -33,5 +36,6 @@
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

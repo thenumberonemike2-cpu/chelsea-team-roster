@@ -139,6 +139,16 @@ Pick a size (portrait 4:5, square or 16:9), an accent and a background. You can 
 
 Scores and dates are typed in by you; the studio never invents results.
 
+
+## Quick search, back to top and offline
+
+- **Quick search:** press **Ctrl+K** (or **/**), or click **Search** in the nav, to jump to any player or page. Use the arrow keys and Enter.
+- **Back to top:** the **↑** button appears after you scroll down.
+- **Offline:** `sw.js` and `manifest.webmanifest` let the site work offline and be installed on phones ("Add to Home Screen").
+  - The page, `data.js` and the code always load fresh when you're online, so published updates show straight away.
+  - Images and libraries come from the cache.
+  - If you ever need to force everyone to refresh the cache, change `const V = "cfc-v1"` to `"cfc-v2"` in `sw.js`.
+
 ## Player profile pages
 
 Every player has their own page with a shareable link, e.g. `#player-ihkira` or `#player-4-zemn`. Clicking a card opens a quick view, and **Full profile** opens the page.
