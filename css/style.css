@@ -1702,3 +1702,21 @@ html[data-flags=on] .hflag.r{fill:#fff}
 @media (prefers-reduced-motion:reduce){.popt i{animation:none;transition:none}}
 .studio .ffkv{margin:8px 0}.stq li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.stq .btns{margin-left:auto}.cfged h4{margin:14px 0 6px}.cfged .fg{margin-bottom:6px}
 .stad{background:#071028}.stl{position:absolute;inset:0;background:url(../assets/blender/stadium-orbit72.webp) 0 0/900% 800% no-repeat;will-change:opacity}
+/* ===== Chelsea theme (default): royal blue, white and gold, with club-colour trims ===== */
+html[data-theme=chelsea] body{background:radial-gradient(120% 60% at 50% -10%,#0a2a7a 0%,transparent 60%),linear-gradient(180deg,#021235,#020c28)}
+html[data-theme=chelsea] .nav{background:linear-gradient(90deg,rgba(3,40,120,.92),rgba(3,70,148,.92) 50%,rgba(3,40,120,.92));border-bottom:2px solid var(--gold);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+html[data-theme=chelsea] .nav::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:3px;background:linear-gradient(90deg,transparent,#fff 20%,#fff 80%,transparent);opacity:.18}
+html[data-theme=chelsea] .hero{background:radial-gradient(90% 70% at 50% 110%,rgba(3,70,148,.85) 0%,transparent 60%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 2px,transparent 2px 22px),linear-gradient(160deg,#03184d 0%,#034694 55%,#022a6e 100%)}
+html[data-theme=chelsea] .hero::after{content:"";position:absolute;right:-60px;top:50%;width:min(46vw,520px);aspect-ratio:1;transform:translateY(-50%);background:url(../assets/crest.png) center/contain no-repeat;opacity:.07;filter:grayscale(1) brightness(3);-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);z-index:-1;pointer-events:none}
+html[data-theme=chelsea] .hero.sm::after{width:min(34vw,300px)}
+html[data-theme=chelsea] .turf{background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 80px,transparent 80px 160px),linear-gradient(transparent,rgba(0,20,70,.55))}
+html[data-theme=chelsea] .kick{color:#fff;letter-spacing:.3em}html[data-theme=chelsea] .kick::before{content:"";display:inline-block;width:26px;height:3px;background:var(--gold);vertical-align:middle;margin-right:10px}
+html[data-theme=chelsea] .panel,html[data-theme=chelsea] .ffcard{background:linear-gradient(180deg,rgba(10,40,110,.55),rgba(4,22,70,.7));border-color:rgba(120,160,255,.22)}
+html[data-theme=chelsea] .band{position:relative}html[data-theme=chelsea] .band::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
+html[data-theme=chelsea] footer{background:linear-gradient(180deg,#021235,#010820);border-top:3px solid var(--gold)}
+html[data-theme=chelsea] .btn.mag{background:linear-gradient(180deg,#f0cf74,#d6ae4c);color:#021235;border-color:#f0cf74}
+html[data-theme=chelsea] .btn.o{border-color:rgba(255,255,255,.55);color:#fff}html[data-theme=chelsea] .btn.o:hover{background:rgba(255,255,255,.1);border-color:#fff}
+html[data-theme=chelsea] .lamps i{background:#fff;box-shadow:0 0 18px 6px rgba(200,220,255,.6)}
+html[data-theme=chelsea] .beam.b{background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 65%)}
+html[data-theme=chelsea] .fxsw.sw-chelsea i,.fxsw.sw-chelsea i{background:linear-gradient(135deg,#034694 55%,#e3bf5f 55%)}
+html[data-theme=chelsea] ::selection{background:#034694;color:#fff}

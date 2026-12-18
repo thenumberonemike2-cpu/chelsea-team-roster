@@ -298,7 +298,7 @@ function prev() { if (st.t > 4) return seek(0); const L = tracks(st.pl); for (le
 function toggle() {
   ensureCtx(); const t = cur();
   if (!st.started || (st.kind === "gen" && !gen) || (st.kind === "file" && !audio)) return start(st.pl, st.idx, st.started ? 0 : (S.remember ? st.t : 0));
-  if (st.kind === "yt") { if (st.playing) yt.pauseVideo(); else { yt.playVideo(); } return; }
+  if (st.kind === "yt") { if (!yt || !yt.playVideo) return start(st.pl, st.idx, st.t || 0); if (st.playing) yt.pauseVideo(); else { yt.playVideo(); } return; } // player not ready (or YouTube blocked): (re)start it
   if (st.kind === "file") { if (st.playing) { audio.pause(); set({ playing: false }); } else { audio.play(); set({ playing: true }); } return; }
   if (st.kind === "gen") { if (st.playing) { const at = gen.time(); gen.pause(); gen = null; clearInterval(ytTimer); set({ playing: false, t: at }); } else start(st.pl, st.idx, st.t, false); }
   void t;

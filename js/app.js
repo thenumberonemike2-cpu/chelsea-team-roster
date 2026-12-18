@@ -80,6 +80,7 @@ const applyFx = v => { document.documentElement.dataset.fx = v; };
 applyFx(getFx());
 /* Themes (black & gold default) + detailed graphics settings. Saved locally; applied before first paint. */
 const THEMES = {
+  chelsea: { name: "Chelsea (royal blue)", v: { "--bg": "#021235", "--c1": "#05194a", "--c2": "#08225e", "--line": "#1f3f8c", "--panel": "#061a4d", "--deep": "#020d2b", "--gold": "#e3bf5f", "--gold2": "#f6dc95", "--gold-rgb": "227,191,95", "--mut": "#b4c2e6" } },
   gold: { name: "Black & gold", v: {} },
   blue: { name: "Classic Chelsea blue", v: { "--bg": "#040b1f", "--c1": "#0a1430", "--c2": "#0f1c40", "--line": "#22356a", "--panel": "#0b1636", "--deep": "#060f28", "--gold": "#8fb4ff", "--gold2": "#d4e2ff", "--gold-rgb": "143,180,255", "--mut": "#a7b2cc" } },
   midnight: { name: "Midnight", v: { "--bg": "#000000", "--c1": "#08080c", "--c2": "#0e0e15", "--line": "#23232e", "--panel": "#0a0a10", "--deep": "#050508", "--gold": "#b9a3ff", "--gold2": "#ddd2ff", "--gold-rgb": "185,163,255" } },
@@ -87,8 +88,8 @@ const THEMES = {
   night: { name: "Stadium night", v: { "--bg": "#03100a", "--c1": "#071a10", "--c2": "#0b2417", "--line": "#173a27", "--panel": "#081c12", "--deep": "#04130c", "--gold": "#d6e86a", "--gold2": "#eef7b5", "--gold-rgb": "214,232,106", "--mut": "#9fb3a6" } },
   day: { name: "Stadium day", v: { "--bg": "#1c2a23", "--c1": "#24362d", "--c2": "#2c4236", "--line": "#41604f", "--panel": "#233429", "--deep": "#1a271f", "--gold": "#ffd166", "--gold2": "#ffe7a8", "--gold-rgb": "255,209,102", "--mut": "#c4d1c8" } }
 };
-const GFX_KEY = "cfc:gfx", GFX0 = { theme: "gold", accent: "", quality: "", particles: 22, lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false, time: "off", fog: false, crowd: false, boards: false, flags: false, tunnel: false, pitchdraw: false, victory: false, shared: false };
-const getGfx = () => { try { return { ...GFX0, ...JSON.parse(localStorage.getItem(GFX_KEY) || "{}") }; } catch (e) { return { ...GFX0 }; } };
+const GFX_KEY = "cfc:gfx", GFX0 = { theme: "chelsea", accent: "", quality: "", particles: 22, lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false, time: "off", fog: false, crowd: false, boards: false, flags: false, tunnel: false, pitchdraw: false, victory: false, shared: false };
+const getGfx = () => { try { const g = { ...GFX0, ...JSON.parse(localStorage.getItem(GFX_KEY) || "{}") }; if (!g.tv) { if (g.theme === "gold") g.theme = "chelsea"; g.tv = 2; } return g; } catch (e) { return { ...GFX0 }; } }; // tv 2: the Chelsea theme became the default
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
 const lum = ([r, g, b]) => { const f = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
@@ -444,7 +445,7 @@ function Home({ go, setJob }) {
   return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><${LiveBanner}/>
     <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true">${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
       <p>${PLAYERS.length} players. Seven a side. One shirt. Browse the roster, build the starting 7 and follow every match.</p>
-      <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting XI</a>
+      <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting 7</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
@@ -1484,7 +1485,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181323";
+const HUB_V = "202612181335";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
