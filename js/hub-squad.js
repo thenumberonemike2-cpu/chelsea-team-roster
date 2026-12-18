@@ -272,5 +272,98 @@ function Compare() {
 }
 PAGES.compare = Compare;
 
-window.CFC_SQUAD = { record, netData, chemEdges, ls, sec, plays, isAvail, fill, roleCount };
+/* ================= 7. Advanced statistics ================= */
+function analytics() {
+  const rs = C.sortedResults().slice().reverse(), A = {}; // oldest first
+  const res = r => C.resultOf(r), pair = (a, b) => [a, b].sort().join(" + ");
+  // formation effectiveness
+  A.form = {}; for (const r of rs) if (r.formation) { const f = A.form[r.formation] || (A.form[r.formation] = { p: 0, W: 0, D: 0, L: 0, gf: 0, ga: 0 }); f.p++; f[res(r)]++; f.gf += +r.for; f.ga += +r.against; }
+  // goal + assist combinations, attacking & defensive partnerships
+  A.combo = {}; A.att = {}; A.def = {};
+  for (const r of rs) {
+    for (const g of r.goals || []) if (g.scorer && g.assist) { const k = `${g.assist} → ${g.scorer}`; A.combo[k] = (A.combo[k] || 0) + 1; const q = pair(g.scorer, g.assist); A.att[q] = (A.att[q] || 0) + 1; }
+    if (Array.isArray(r.lineup)) { const d = r.lineup.filter(n => C.byName[n] && ["GK", "DEF"].includes(C.byName[n].pos));
+      for (let i = 0; i < d.length; i++) for (let j = i + 1; j < d.length; j++) { const q = pair(d[i], d[j]), o = A.def[q] || (A.def[q] = { p: 0, cs: 0, ga: 0 }); o.p++; o.ga += +r.against; if (+r.against === 0) o.cs++; } } }
+  // per player: contributions, ratings, bests, versatility, subs, starts, milestones
+  const P = {}, pl = n => P[n] || (P[n] = { n, g: 0, a: 0, starts: 0, subApps: 0, subG: 0, subA: 0, ratings: [], pos: new Set(), bestG: null, bestA: null, bestR: null, ms: [] });
+  const cum = {};
+  for (const r of rs) {
+    const starters = new Set(r.lineup || []), subsOn = new Set((r.subs || []).map(x => x.on));
+    starters.forEach(n => pl(n).starts++); subsOn.forEach(n => pl(n).subApps++);
+    const gm = {}, am = {}; for (const g of r.goals || []) { if (g.scorer) gm[g.scorer] = (gm[g.scorer] || 0) + 1; if (g.assist) am[g.assist] = (am[g.assist] || 0) + 1; }
+    for (const [n, v] of Object.entries(gm)) { const o = pl(n); o.g += v; if (subsOn.has(n)) o.subG += v; if (!o.bestG || v > o.bestG.v) o.bestG = { v, r }; }
+    for (const [n, v] of Object.entries(am)) { const o = pl(n); o.a += v; if (subsOn.has(n)) o.subA += v; if (!o.bestA || v > o.bestA.v) o.bestA = { v, r }; }
+    for (const [n, v] of Object.entries(r.ratings || {})) { const o = pl(n); o.ratings.push({ v, r }); if (!o.bestR || v > o.bestR.v) o.bestR = { v, r }; }
+    for (const [n, ps] of Object.entries(r.positions || {})) pl(n).pos.add(ps);
+    // milestones (appearances need lineups; goals/assists need scorers)
+    const seen = new Set([...starters, ...subsOn]);
+    for (const n of seen) { const c = cum[n] || (cum[n] = { apps: 0, g: 0, a: 0 }); c.apps++; if ([1, 10, 25, 50, 100].includes(c.apps)) pl(n).ms.push({ t: c.apps === 1 ? "Debut" : `${c.apps} appearances`, r }); }
+    for (const [n, v] of Object.entries(gm)) { const c = cum[n] || (cum[n] = { apps: 0, g: 0, a: 0 }); for (let i = 0; i < v; i++) { c.g++; if ([1, 10, 25, 50, 100].includes(c.g)) pl(n).ms.push({ t: c.g === 1 ? "First goal" : `${c.g} goals`, r }); } }
+    for (const [n, v] of Object.entries(am)) { const c = cum[n] || (cum[n] = { apps: 0, g: 0, a: 0 }); for (let i = 0; i < v; i++) { c.a++; if ([1, 10, 25, 50].includes(c.a)) pl(n).ms.push({ t: c.a === 1 ? "First assist" : `${c.a} assists`, r }); } }
+  }
+  A.players = Object.values(P).filter(o => C.byName[o.n] || C.FORMER.some(f => f.name === o.n));
+  A.captains = rs.filter(r => r.captain).map(r => ({ n: r.captain, r }));
+  A.xis = new Set(rs.filter(r => Array.isArray(r.lineup)).map(r => [...r.lineup].sort().join())).size; A.withXI = rs.filter(r => Array.isArray(r.lineup)).length;
+  A.goals = rs.flatMap(r => (r.goals || []).filter(g => g.x != null && g.y != null).map(g => ({ ...g, r })));
+  A.heat = {}; for (const r of rs) for (const [n, pts] of Object.entries(r.heat || {})) (A.heat[n] = A.heat[n] || []).push(...pts);
+  A.rs = rs; return A;
+}
+const sd = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
+const opp = r => C.clubName ? C.clubName(r.opponent) : r.opponent;
+function Bars({ rs, metric, who }) {
+  const [tip, setTip] = useState(null);
+  const val = r => { if (metric === "team") return +r.for; const g = (r.goals || []).filter(x => x.scorer === who).length, a = (r.goals || []).filter(x => x.assist === who).length;
+    return metric === "g" ? g : metric === "a" ? a : metric === "ga" ? g + a : r.ratings && r.ratings[who] != null ? r.ratings[who] : null; };
+  const vals = rs.map(val), mx = Math.max(1, ...vals.filter(v => v != null)), W = Math.max(320, rs.length * 46), H = 180;
+  if (!rs.length) return null;
+  return html`<div class="bars"><svg viewBox=${`0 0 ${W} ${H + 30}`} role="img" aria-label=${"Per-match values: " + vals.map(v => v == null ? "not recorded" : v).join(", ")}>
+    ${rs.map((r, i) => { const v = vals[i], h = v == null ? 0 : (v / mx) * H, x = i * 46 + 8;
+      return html`<g key=${i} tabindex="0" onMouseEnter=${() => setTip(i)} onMouseLeave=${() => setTip(null)} onFocus=${() => setTip(i)} onBlur=${() => setTip(null)}>
+        <rect x=${x} y=${H - h} width="30" height=${Math.max(h, v == null ? 0 : 2)} class=${"bar " + C.resultOf(r)}/>${v == null ? html`<text x=${x + 15} y=${H - 4} text-anchor="middle" class="bnr">–</text>` : ""}
+        <text x=${x + 15} y=${H + 18} text-anchor="middle" class="bl">${String(r.date).slice(5)}</text></g>`; })}
+    ${tip != null && html`<g transform=${`translate(${Math.min(W - 170, tip * 46)},4)`} pointer-events="none"><rect width="170" height="44" class="btip"/><text x="8" y="18" class="btt">${rs[tip].date} vs ${opp(rs[tip])}</text><text x="8" y="36" class="btt">${rs[tip].for}–${rs[tip].against} · value: ${vals[tip] == null ? "not recorded" : vals[tip]}</text></g>`}
+  </svg></div>`;
+}
+function Pitch({ children, label }) { return html`<svg viewBox="0 0 100 150" class="mini" role="img" aria-label=${label}><rect width="100" height="150" class="pg"/><line x1="0" y1="75" x2="100" y2="75" class="pl"/><circle cx="50" cy="75" r="12" class="pl"/><rect x="25" y="0" width="50" height="22" class="pl"/><rect x="25" y="128" width="50" height="22" class="pl"/>${children}</svg>`; }
+function Analytics() {
+  const A = useMemo(analytics, []), [metric, setMetric] = useState("team"), [who, setWho] = useState(() => (A.players.slice().sort((a, b) => b.g + b.a - a.g - a.a)[0] || {}).n || (PLAYERS[0] || {}).name);
+  const [hw, setHw] = useState(() => Object.keys(A.heat)[0] || null);
+  const none = (t, why) => html`<${Empty} icon="chart" title=${t}>${why}<//>`;
+  const top = (o, n = 8) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const byGA = A.players.filter(o => o.g + o.a).sort((a, b) => b.g + b.a - a.g - a.a);
+  const cons = A.players.filter(o => o.ratings.length >= 3).map(o => ({ n: o.n, avg: o.ratings.reduce((a, b) => a + b.v, 0) / o.ratings.length, sd: sd(o.ratings.map(x => x.v)), k: o.ratings.length })).sort((a, b) => a.sd - b.sd);
+  const subs = A.players.filter(o => o.subApps).sort((a, b) => b.subG + b.subA - a.subG - a.subA);
+  const vers = A.players.filter(o => o.pos.size).sort((a, b) => b.pos.size - a.pos.size);
+  const rot = A.players.filter(o => o.starts).sort((a, b) => b.starts - a.starts), ms = A.players.flatMap(o => o.ms.map(m => ({ n: o.n, ...m }))).sort((a, b) => String(b.r.date).localeCompare(a.r.date));
+  if (!A.rs.length) return html`<main class="page"><${Hero} sm kick="SQUAD" title="ANALYTICS"><p>Advanced statistics worked out from recorded matches.</p><//><${Band} first>${none("No matches recorded yet", "Every section here is calculated from results in js/data.js (or synced by FootyFlow). Add results with scorers, assists, lineups, formations and ratings and this page fills in automatically.")}<//></main>`;
+  const card = (t, body, sub) => html`<section class="panel pad an"><h3>${t}</h3>${sub ? html`<p class="muted small">${sub}</p>` : ""}${body}</section>`;
+  return html`<main class="page"><${Hero} sm kick="SQUAD" title="ANALYTICS"><p>Advanced statistics calculated from ${A.rs.length} recorded match${A.rs.length > 1 ? "es" : ""}. Sections with no recorded data say exactly what's missing.</p><//>
+    <${Band} first>
+      ${card("Performance chart", html`<div class="anctl"><label class="fl"><span>Show</span><select value=${metric} onChange=${e => setMetric(e.target.value)}><option value="team">Chelsea goals per match</option><option value="ga">Player goals + assists</option><option value="g">Player goals</option><option value="a">Player assists</option><option value="rt">Player match rating</option></select></label>
+          ${metric !== "team" && html`<label class="fl"><span>Player</span><select value=${who} onChange=${e => setWho(e.target.value)}>${PLAYERS.map(p => html`<option key=${p.name}>${p.name}</option>`)}</select></label>`}</div>
+        <${Bars} rs=${A.rs} metric=${metric} who=${who}/><p class="muted small">Bars are coloured by result (win / draw / loss). Hover or focus a bar for details.</p>`)}
+      <div class="angrid">
+        ${card("Formation effectiveness", Object.keys(A.form).length ? html`<table class="ant"><thead><tr><th>Formation</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Win %</th></tr></thead><tbody>${Object.entries(A.form).sort((a, b) => b[1].p - a[1].p).map(([f, o]) => html`<tr key=${f}><td>${f}</td><td>${o.p}</td><td>${o.W}</td><td>${o.D}</td><td>${o.L}</td><td>${o.gf}</td><td>${o.ga}</td><td>${Math.round(100 * o.W / o.p)}%</td></tr>`)}</tbody></table>` : html`<p class="nrc">No formations recorded on results (add <code>formation</code>).</p>`)}
+        ${card("Goal contributions", byGA.length ? html`<table class="ant"><thead><tr><th>Player</th><th>G</th><th>A</th><th>G+A</th></tr></thead><tbody>${byGA.slice(0, 10).map(o => html`<tr key=${o.n}><td>${o.n}</td><td>${o.g}</td><td>${o.a}</td><td><b>${o.g + o.a}</b></td></tr>`)}</tbody></table>` : html`<p class="nrc">No scorers recorded.</p>`)}
+        ${card("Goal & assist combinations", top(A.combo).length ? html`<ol class="anl">${top(A.combo).map(([k, v]) => html`<li key=${k}><span>${k}</span><b>${v}</b></li>`)}</ol>` : html`<p class="nrc">No assisted goals recorded.</p>`, "Assister → scorer")}
+        ${card("Attacking partnerships", top(A.att).length ? html`<ol class="anl">${top(A.att).map(([k, v]) => html`<li key=${k}><span>${k}</span><b>${v} goal${v > 1 ? "s" : ""}</b></li>`)}</ol>` : html`<p class="nrc">No assisted goals recorded.</p>`, "Goals scored by one and assisted by the other, either way round")}
+        ${card("Defensive partnerships", Object.keys(A.def).length ? html`<ol class="anl">${Object.entries(A.def).sort((a, b) => b[1].cs - a[1].cs || a[1].ga / a[1].p - b[1].ga / b[1].p).slice(0, 8).map(([k, o]) => html`<li key=${k}><span>${k}</span><b>${o.cs} clean sheet${o.cs === 1 ? "" : "s"} · ${(o.ga / o.p).toFixed(1)} conceded/match</b></li>`)}</ol>` : html`<p class="nrc">Needs lineups on results.</p>`, "Goalkeepers and defenders who started together")}
+        ${card("Player consistency", cons.length ? html`<table class="ant"><thead><tr><th>Player</th><th>Avg rating</th><th>Spread (±)</th><th>Matches</th></tr></thead><tbody>${cons.map(o => html`<tr key=${o.n}><td>${o.n}</td><td>${o.avg.toFixed(1)}</td><td>${o.sd.toFixed(2)}</td><td>${o.k}</td></tr>`)}</tbody></table>` : html`<p class="nrc">Needs at least 3 recorded ratings for a player.</p>`, "Lower spread = more consistent ratings")}
+        ${card("Super substitutes", subs.length ? html`<ol class="anl">${subs.map(o => html`<li key=${o.n}><span>${o.n}</span><b>${o.subApps} sub app${o.subApps > 1 ? "s" : ""} · ${o.subG} G · ${o.subA} A</b></li>`)}</ol>` : html`<p class="nrc">No substitutions recorded (add <code>subs</code>).</p>`)}
+        ${card("Personal bests", A.players.some(o => o.bestG || o.bestA || o.bestR) ? html`<ol class="anl">${A.players.filter(o => o.bestG || o.bestA || o.bestR).map(o => html`<li key=${o.n}><span>${o.n}</span><b>${[o.bestG && `${o.bestG.v} goal${o.bestG.v > 1 ? "s" : ""} v ${opp(o.bestG.r)}`, o.bestA && `${o.bestA.v} assist${o.bestA.v > 1 ? "s" : ""} v ${opp(o.bestA.r)}`, o.bestR && `${o.bestR.v} rating v ${opp(o.bestR.r)}`].filter(Boolean).join(" · ")}</b></li>`)}</ol>` : html`<p class="nrc">Nothing recorded yet.</p>`, "Best single match")}
+        ${card("Position versatility", vers.length ? html`<ol class="anl">${vers.map(o => html`<li key=${o.n}><span>${o.n}</span><b>${o.pos.size} position${o.pos.size > 1 ? "s" : ""}: ${[...o.pos].join(", ")}</b></li>`)}</ol>` : html`<p class="nrc">No match positions recorded (add <code>positions</code>).</p>`)}
+        ${card("Captaincy history", A.captains.length ? html`<ol class="anl">${A.captains.slice().reverse().map((c, i) => html`<li key=${i}><span>${c.r.date} v ${opp(c.r)}</span><b>${c.n}</b></li>`)}</ol>` : html`<p class="nrc">No captains recorded on results.</p>`)}
+        ${card("Milestones", ms.length ? html`<ol class="anl">${ms.slice(0, 12).map((m, i) => html`<li key=${i}><span>${m.n} — ${m.t}</span><b>${m.r.date} v ${opp(m.r)}</b></li>`)}</ol>` : html`<p class="nrc">Nothing recorded yet.</p>`, "Counted only from recorded matches")}
+        ${card("Squad rotation", rot.length ? html`<p>${A.xis} different starting lineup${A.xis > 1 ? "s" : ""} in ${A.withXI} recorded match${A.withXI > 1 ? "es" : ""}.</p><ol class="anl">${rot.map(o => html`<li key=${o.n}><span>${o.n}</span><b>${o.starts} start${o.starts > 1 ? "s" : ""}</b></li>`)}</ol>` : html`<p class="nrc">Needs lineups on results.</p>`)}
+        ${card("Goal locations", A.goals.length ? html`<${Pitch} label=${`${A.goals.length} recorded goal locations`}>${A.goals.map((g, i) => html`<circle key=${i} cx=${g.x} cy=${150 - g.y * 1.5} r="3" class="gl"><title>${g.scorer}${g.min ? " " + g.min + "'" : ""} v ${opp(g.r)}</title></circle>`)}<//><p class="muted small">Chelsea attack upwards. ${A.goals.length} of ${A.rs.reduce((a, r) => a + (r.goals || []).length, 0)} goals have a recorded location.</p>` : html`<p class="nrc">No goal locations recorded (add <code>x</code>/<code>y</code> to goals).</p>`)}
+        ${card("Heatmap", hw ? html`<label class="fl"><span>Player</span><select value=${hw} onChange=${e => setHw(e.target.value)}>${Object.keys(A.heat).map(n => html`<option key=${n}>${n}</option>`)}</select></label>
+            <${Pitch} label=${`Recorded touch heatmap for ${hw}`}>${(() => { const g = {}; A.heat[hw].forEach(([x, y]) => { const k = Math.min(9, Math.floor(x / 10)) + "," + Math.min(9, Math.floor(y / 10)); g[k] = (g[k] || 0) + 1; }); const m = Math.max(...Object.values(g));
+              return Object.entries(g).map(([k, v]) => { const [i, j] = k.split(",").map(Number); return html`<rect key=${k} x=${i * 10} y=${150 - (j + 1) * 15} width="10" height="15" fill="#ff4d61" fill-opacity=${.15 + .7 * v / m}/>`; }); })()}<//>
+            <p class="muted small">${A.heat[hw].length} recorded touch positions.</p>` : html`<p class="nrc">No heatmap data recorded (add <code>heat</code>).</p>`)}
+      </div>
+    <//></main>`;
+}
+PAGES.analytics = Analytics;
+
+window.CFC_SQUAD = { analytics, record, netData, chemEdges, ls, sec, plays, isAvail, fill, roleCount };
 })();
