@@ -1451,3 +1451,5 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 @media print{body.printing>*:not(#printroot){display:none!important}body.printing #printroot{display:block}body.printing{background:#fff!important}
   #printroot .mprog{max-width:none;margin:0;border:0;background:#fff;color:#000;padding:0}#printroot .mprog *{color:#000}
   #printroot .pgh{color:#7a5d12!important}#printroot .mprog section{break-inside:avoid;border-color:#ccc}#printroot .muted,#printroot .nrc,#printroot .pgsq p{color:#333!important}}
+.rpt{margin-bottom:10px}.rpt summary{cursor:pointer}.rptx{white-space:pre-wrap;font:15px/1.6 Barlow,system-ui,sans-serif;margin:10px 0 0}
+.rpta{width:100%;font:14px/1.5 ui-monospace,Consolas,monospace;background:#0b0c10;color:var(--ink);border:1px solid var(--line);padding:10px}

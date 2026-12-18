@@ -215,6 +215,10 @@ window.CLUB_DATA = {
      e.g. { type: "league", name: "RFL", url: "https://discord.gg/…", description: "", badge: "rfl" (CLUBS key) or "assets/…" } */
   SOCIAL: [],
 
+  /* Published match reports (approved by management). Write them on #reports — generated from the result, then edited.
+     e.g. { date: "2027-01-03", opponent: "murcia", title: "Chelsea 2–0 Murcia", text: "…", approvedBy: "vivid" } */
+  REPORTS: [],
+
   /* Trivia — confirmed facts only. e.g. { q: "Which formation…?", options: ["2-3-1", "3-1-2", "2-2-2"], answer: 1, category: "chelsea" | "competitive" | "rf24", source: "" } */
   TRIVIA: [],
 

@@ -292,5 +292,62 @@ function Programme({ setJob }) {
 }
 PAGES.programme = Programme;
 
-window.CFC_MATCH = { printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
+/* ================= 15. Automatic match report generator ================= */
+function buildReport(r) { // only facts recorded on the result
+  const opp = cn(r.opponent), us = TEAM.name, home = r.home !== false, score = home ? `${us} ${r.for}–${r.against} ${opp}` : `${opp} ${r.against}–${r.for} ${us}`;
+  const res = C.resultOf(r), ev = [];
+  (r.goals || []).forEach(g => ev.push({ min: g.min, t: `⚽ ${g.scorer || "Goal"}${g.assist ? ` (assist ${g.assist})` : ""}` }));
+  (r.subs || []).forEach(x => ev.push({ min: x.min, t: `🔁 ${x.on} on${x.off ? ` for ${x.off}` : ""}` }));
+  (r.cards || []).forEach(x => ev.push({ min: x.min, t: `${x.type === "red" ? "🟥" : "🟨"} ${x.player}` }));
+  (r.events || []).filter(e => e.type === "note" && e.text).forEach(e => ev.push({ min: e.min, t: "📝 " + e.text }));
+  ev.sort((a, b) => (a.min ?? 999) - (b.min ?? 999));
+  const moments = [];
+  const gs = (r.goals || []).filter(g => g.min != null).sort((a, b) => a.min - b.min);
+  if (gs[0]) moments.push(`${gs[0].scorer} opened the scoring after ${gs[0].min} minute${gs[0].min === 1 ? "" : "s"}.`);
+  if (+r.against === 0 && +r.for > 0) moments.push(`A clean sheet for Chelsea.`);
+  const hat = Object.entries((r.goals || []).reduce((o, g) => (g.scorer && (o[g.scorer] = (o[g.scorer] || 0) + 1), o), {})).filter(([, n]) => n >= 3); hat.forEach(([n, k]) => moments.push(`${n} scored ${k === 3 ? "a hat-trick" : k + " goals"}.`));
+  (r.cards || []).filter(c => c.type === "red").forEach(c => moments.push(`${c.player} was sent off${c.min ? ` (${c.min}')` : ""}.`));
+  const stats = [`Goals: ${r.for}–${r.against}`]; if (r.saves) stats.push("Saves: " + Object.entries(r.saves).map(([n, v]) => `${n} ${v}`).join(", "));
+  if (r.ratings) { const best = Object.entries(r.ratings).sort((a, b) => b[1] - a[1])[0]; if (best) stats.push(`Highest rating: ${best[0]} ${best[1]}`); }
+  if (r.cards && r.cards.length) stats.push(`Cards: ${r.cards.filter(c => c.type === "yellow").length} yellow, ${r.cards.filter(c => c.type === "red").length} red`);
+  const nx = C.upcoming()[0];
+  const lines = [`${score}${r.comp ? ` · ${r.comp}` : ""} · ${r.date}`, "",
+    `${res === "W" ? "Chelsea won" : res === "L" ? "Chelsea lost" : "The match ended level"} ${home ? "at home" : "away"} against ${opp}${r.comp ? ` in the ${r.comp}` : ""}.`,
+    ...moments, "", ev.length ? "Timeline:" : "", ...ev.map(e => `${e.min != null ? e.min + "'" : "—"}  ${e.t}`), "",
+    (r.goals || []).length ? `Goalscorers: ${[...new Set((r.goals || []).map(g => g.scorer).filter(Boolean))].join(", ")}` : "",
+    (r.goals || []).some(g => g.assist) ? `Assists: ${(r.goals || []).filter(g => g.assist).map(g => g.assist).join(", ")}` : "",
+    (r.subs || []).length ? `Substitutions: ${(r.subs || []).map(x => `${x.on}${x.off ? " for " + x.off : ""}${x.min != null ? ` (${x.min}')` : ""}`).join("; ")}` : "",
+    r.potm ? `Player of the Match: ${r.potm}` : "", "", "Match stats: " + stats.join(" · "),
+    nx ? `Next up: ${vs(nx)}${nx.comp ? ` (${nx.comp})` : ""}, ${fmtD(nx.t)}.` : ""];
+  return { title: score, text: lines.filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i)).join("\n").trim() };
+}
+function Reports() {
+  const rs = C.sortedResults(), pub = (D.REPORTS || []).slice().sort((a, b) => String(b.date).localeCompare(a.date));
+  const [sel, setSel] = useState(rs[0] ? rs[0].date + "|" + rs[0].opponent : ""), r = rs.find(x => x.date + "|" + x.opponent === sel);
+  const [draft, setDraft] = useState(() => r ? buildReport(r).text : ""), [approved, setApproved] = useState(false), s = C.adminSession();
+  useEffect(() => { setDraft(r ? buildReport(r).text : ""); setApproved(false); }, [sel]);
+  const entry = () => ({ date: r.date, opponent: r.opponent, title: buildReport(r).title, text: draft, approvedBy: s ? s.user : "" });
+  const publish = async () => { const list = [entry(), ...(D.REPORTS || []).filter(x => !(x.date === r.date && x.opponent === r.opponent))];
+    try { await C.adminAuth.rest("POST", "cfc_content", { key: "reports", data: list, status: "published", updated_by: s.user, updated_at: new Date().toISOString() }); C.toast("Report published"); C.ffRefresh(); } catch (e) { C.toast(e.message, true); } };
+  const snippet = () => "  // add inside REPORTS: [ … ] in js/data.js\n  " + JSON.stringify(entry(), null, 2).replace(/\n/g, "\n  ") + ",";
+  return html`<main class="page"><${Hero} sm kick="MATCHES" title="MATCH REPORTS"><p>Reports written from the real result: score, timeline, scorers, substitutions, Player of the Match and stats. Management edits and approves each one before it's published.</p><//>
+    <${Band} first>
+      <h3>Published reports</h3>${pub.length ? pub.map((p, i) => html`<details key=${i} class="panel pad rpt" open=${i === 0}><summary><b>${p.title || vs(p)}</b> <small class="muted">${p.date}${p.approvedBy ? " · approved by " + p.approvedBy : ""}</small></summary><pre class="rptx">${p.text}</pre></details>`) : html`<p class="nrc">No reports published yet.</p>`}
+      <h3 style=${{ marginTop: "24px" }}>Write a report</h3>
+      ${!rs.length ? html`<${Empty} icon="cal" title="No results recorded">Reports are generated from results (js/data.js or FootyFlow).<//>` : html`
+      <${DraftNote}/>
+      <div class="anctl"><label class="fl"><span>Result</span><select value=${sel} onChange=${e => setSel(e.target.value)}>${rs.map(x => html`<option key=${x.date + x.opponent} value=${x.date + "|" + x.opponent}>${x.date} · ${vs(x)} ${x.for}–${x.against}</option>`)}</select></label>
+        <button class="btn sm o" onClick=${() => { setDraft(buildReport(r).text); setApproved(false); }}>Regenerate</button></div>
+      <label class="fl"><span>Report (edit freely before approving)</span><textarea class="rpta" rows="16" value=${draft} onInput=${e => { setDraft(e.target.value); setApproved(false); }}></textarea></label>
+      <label class="chkk"><input type="checkbox" checked=${approved} onChange=${e => setApproved(e.target.checked)}/>I've checked this report and approve it</label>
+      <div class="btns" style=${{ marginTop: "10px" }}>
+        ${s && C.adminAuth.can(["owner", "manager", "editor", "media"]) ? html`<button class="btn mag" disabled=${!approved || !draft.trim()} onClick=${publish}>Publish report</button>` : ""}
+        <button class="btn o" disabled=${!approved || !draft.trim()} onClick=${() => C.copyLink(snippet(), "data.js entry")}>Copy for data.js</button>
+        <button class="btn o" onClick=${() => C.copyLink(draft, "Report text")}>Copy text (Discord)</button></div>`}
+    <//></main>`;
+}
+const DraftNote = () => { const s = C.adminSession(); return html`<p class=${"draftbar" + (s ? " pub" : "")}>${s ? html`<b>Signed in as ${s.user}</b> — approve, then publish straight to the site.` : html`<b>Local draft</b> — sign in on <a href="#admin">Admin</a> to publish, or approve and use <b>Copy for data.js</b>.`}</p>`; };
+PAGES.reports = Reports;
+
+window.CFC_MATCH = { buildReport, printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();

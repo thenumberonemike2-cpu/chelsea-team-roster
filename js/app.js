@@ -1430,7 +1430,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181148";
+const HUB_V = "202612181149";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1453,7 +1453,7 @@ const BASE = { PLAYERS: PLAYERS.map(p => ({ ...p, clubs: [...p.clubs], former: [
 const CONTENT = { news: ["NEWS", "array"], fixtures: ["FIXTURES", "array"], results: ["RESULTS", "array"], transfers: ["TRANSFERS", "array"], standings: ["STANDINGS", "array"],
   competitions: ["COMPETITIONS", "array"], training: ["TRAINING", "array"], other_fixtures: ["OTHER_FIXTURES", "array"], scouting: ["SCOUTING", "array"], shortlist: ["SHORTLIST", "array"], free_agents: ["FREE_AGENTS", "array"],
   media: ["MEDIA", "array"], awards: ["AWARDS", "array"], trophies: ["TROPHIES", "array"], objectives: ["OBJECTIVES", "array"], hall_of_fame: ["HALL_OF_FAME", "array"], social: ["SOCIAL", "array"],
-  kits: ["KITS", "array"], seasons: ["SEASONS", "array"], trivia: ["TRIVIA", "array"], relationships: ["RELATIONSHIPS", "array"], history: ["HISTORY", "object"] };
+  kits: ["KITS", "array"], seasons: ["SEASONS", "array"], trivia: ["TRIVIA", "array"], relationships: ["RELATIONSHIPS", "array"], reports: ["REPORTS", "array"], history: ["HISTORY", "object"] };
 const ORIG = Object.fromEntries(Object.values(CONTENT).map(([k]) => [k, Array.isArray(D[k]) ? D[k].map(x => x) : D[k]]));
 const FORMER = []; // players FootyFlow saw officially released (profiles still work)
 const NEW_SIGNINGS = []; // official signings not yet given a profile in data.js
