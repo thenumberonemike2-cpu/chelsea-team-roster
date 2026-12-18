@@ -10,6 +10,7 @@ const isAvail = p => p.available !== false;
 const fNames = () => Object.keys(FORMATIONS);
 const roleCount = f => { const n = { GK: 0, DEF: 0, MID: 0, ATT: 0 }; layout(f).forEach(s => n[ROLE(s.r)]++); return n; };
 const pLink = p => "#" + C.slug(p.name);
+const ls = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ---------- shared: assign available players to a formation (primary first, then secondary) ---------- */
 function fill(f, pool) {
@@ -56,5 +57,48 @@ function Depth() {
 }
 PAGES.depth = Depth;
 
-window.CFC_SQUAD = { sec, plays, isAvail, fill, roleCount };
+/* ================= 5. Emergency lineup builder ================= */
+function Emergency({ setJob }) {
+  const TEAM = C.TEAM, store = C.store;
+  const [out, setOut] = useState(() => { const v = ls.get("cfc:emergency-out", null); return Array.isArray(v) ? v : PLAYERS.filter(p => !isAvail(p)).map(p => p.name); });
+  const [pick, setPick] = useState("auto");
+  const toggle = n => { const v = out.includes(n) ? out.filter(x => x !== n) : [...out, n]; setOut(v); ls.set("cfc:emergency-out", v); };
+  const pool = PLAYERS.filter(p => POS[p.pos] && p.pos !== "TBC" && !out.includes(p.name));
+  const off = (C.officialL() || {}).f; // on a tie, keep the official formation
+  const ranked = useMemo(() => fNames().map(f => fill(f, pool)).sort((a, b) => b.score - a.score || a.missing.length - b.missing.length || (b.f === off) - (a.f === off)), [out.join()]);
+  const best = ranked[0], cur = pick === "auto" ? best : ranked.find(r => r.f === pick) || best;
+  const rest = pool.filter(p => !cur.used.has(p.name));
+  // substitutes: a backup goalkeeper first (primary, then secondary), then others by position need
+  const gkBack = rest.find(p => p.pos === "GK") || rest.find(p => sec(p).includes("GK"));
+  const subs = [gkBack, ...rest.filter(p => p !== gkBack)].filter(Boolean).slice(0, C.BENCH);
+  const cap = cur.xi.includes(TEAM.captain) ? TEAM.captain : cur.xi.includes(TEAM.viceCaptain) ? TEAM.viceCaptain : null;
+  const L = { f: cur.f, xi: cur.xi, subs: [...subs.map(p => p.name), ...Array(Math.max(0, C.BENCH - subs.length)).fill(null)], cap, vc: cap === TEAM.captain && cur.xi.includes(TEAM.viceCaptain) ? TEAM.viceCaptain : null };
+  const slots = layout(cur.f), filled = cur.xi.filter(Boolean).length;
+  const ready = cur.missing.length ? ["short", `Not ready — ${cur.missing.length} place${cur.missing.length > 1 ? "s" : ""} unfilled`] : !gkBack ? ["thin", "Playable — no backup goalkeeper"] : cur.second ? ["thin", `Playable — ${cur.second} out of position`] : ["ready", "Ready — everyone in a natural position"];
+  const send = () => { store.set("cfc:xi", L); C.toast("Copied to the lineup editor"); location.hash = "lineup-editor"; };
+  return html`<main class="page"><${Hero} sm kick="SQUAD" title="EMERGENCY LINEUP"><p>Mark who can't play. The builder picks the formation that fits the players you have, using real primary and secondary positions.</p><//>
+    <${Band} first><div class="emg">
+      <section class="panel pad"><h3>1. Who's available?</h3><p class="muted small">Tap a player to mark them out. Saved on this device only. Starts from players marked unavailable in the squad data.</p>
+        <div class="emp">${PLAYERS.filter(p => POS[p.pos]).map(p => { const o = out.includes(p.name);
+          return html`<button key=${p.name} class=${"emb" + (o ? " out" : "")} aria-pressed=${!o} onClick=${() => toggle(p.name)} style=${{ "--c": POS[p.pos].c }}><${Av} p=${p}/><span><b>${p.name}</b><small>${POS[p.pos].one}${sec(p).length ? " · " + sec(p).join("/") : ""}</small></span><em>${o ? "Out" : "In"}</em></button>`; })}</div>
+        <p class="muted small">${pool.length} available of ${PLAYERS.length}.</p></section>
+      <section class="panel pad"><h3>2. Formation</h3>
+        <div class="emf"><label class="fl"><span>Formation</span><select value=${pick} onChange=${e => setPick(e.target.value)}><option value="auto">Best fit (${best.f})</option>${fNames().map(f => html`<option key=${f} value=${f}>${f}</option>`)}</select></label></div>
+        <p class="muted small">Top recommendations for these players:</p>
+        <ol class="emr">${ranked.slice(0, 3).map(r => html`<li key=${r.f}><button class="linkish" onClick=${() => setPick(r.f)}><b>${r.f}</b></button> — ${r.prim} natural, ${r.second} out of position${r.missing.length ? `, ${r.missing.length} unfilled` : ""}</li>`)}</ol>
+        <div class=${"emready " + ready[0]} role="status"><b>${ready[1]}</b><span>${filled}/${slots.length} starters · ${subs.length}/${C.BENCH} subs</span></div>
+        ${cur.missing.length ? html`<p class="warn">⚠ Missing: ${cur.missing.join(", ")}. No available player has that as a primary or secondary position.</p>` : ""}
+        ${!gkBack ? html`<p class="warn">⚠ No backup goalkeeper available.</p>` : html`<p class="muted small">Backup goalkeeper: <b>${gkBack.name}</b>${gkBack.pos !== "GK" ? " (secondary position)" : ""}</p>`}</section>
+      <section class="panel pad emx"><h3>3. Lineup — ${cur.f}</h3>
+        <ol class="eml">${slots.map((s, i) => { const n = cur.xi[i], p = n && C.byName[n];
+          return html`<li key=${i} class=${!n ? "miss" : cur.how[i]}><em style=${{ background: POS[ROLE(s.r)].c }}>${s.r}</em>${p ? html`<${Av} p=${p}/><b>${n}${L.cap === n ? " (C)" : ""}</b><small>${cur.how[i] === "secondary" ? "out of position" : ""}</small>` : html`<b>Unfilled</b>`}</li>`; })}</ol>
+        <h4>Substitutes</h4><p>${subs.length ? subs.map(p => p.name).join(" · ") : html`<span class="muted">None available</span>`}</p>
+        <div class="btns"><button class="btn mag" disabled=${!filled} onClick=${() => setJob({ title: "Emergency lineup", file: "chelsea-emergency-lineup.png", make: () => C.lineupCard(L, { kick: "EMERGENCY LINEUP", note: "Prepared with available players only" }) })}>Export graphic</button>
+          <button class="btn o" disabled=${!filled} onClick=${send}>Open in lineup editor</button></div>
+        <p class="muted small">This doesn't change the official Starting 7. Admins can publish it from the lineup editor.</p></section>
+    </div><//></main>`;
+}
+PAGES.emergency = Emergency;
+
+window.CFC_SQUAD = { ls, sec, plays, isAvail, fill, roleCount };
 })();

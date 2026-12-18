@@ -1356,3 +1356,15 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .dp em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px}
 .st-st{background:var(--gold);color:#111}.st-sub{border:1px solid var(--gold);color:var(--gold)}.st-ok{color:#6ee7b7}.st-out{background:#a3303f;color:#fff}
 .dp.out{opacity:.6}
+.emg{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.emg .emx{grid-column:1/-1}
+@media(max-width:900px){.emg{grid-template-columns:1fr}}
+.emg h3{margin:0 0 8px}.emp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:10px 0}
+.emb{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-left:3px solid var(--c);background:rgba(255,255,255,.02);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.emb .av{width:30px;height:30px;flex:none}.emb span{flex:1;min-width:0}.emb b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.emb small{color:var(--mut);font-size:11px}
+.emb em{font-style:normal;font-size:11px;font-weight:700;color:#6ee7b7}.emb.out{opacity:.5}.emb.out em{color:#ff8a97}
+.emr{margin:6px 0 12px;padding-left:20px}.emr li{margin:4px 0}.linkish{background:none;border:0;color:var(--gold);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.emready{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid}.emready.ready{border-color:#2f8f6b;color:#6ee7b7}.emready.thin{border-color:#a37f1e;color:#fcd34d}.emready.short{border-color:#a3303f;color:#ff8a97}
+.emready span{color:var(--mut);font-size:13px}
+.eml{list-style:none;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.eml li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line)}.eml li em{font-style:normal;font:800 13px "Saira Condensed",sans-serif;padding:2px 6px;color:#111;min-width:34px;text-align:center}
+.eml li .av{width:30px;height:30px}.eml li small{color:#fcd34d;font-size:11px;margin-left:auto}.eml li.miss{border-color:#a3303f;color:#ff8a97}.eml li.secondary{border-color:#a37f1e}
