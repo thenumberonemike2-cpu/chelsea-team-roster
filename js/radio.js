@@ -456,5 +456,5 @@ function Radio() {
 }
 const el = document.createElement("div"); el.id = "cr-root"; document.body.appendChild(el);
 ReactDOM.createRoot(el).render(html`<${Radio}/>`);
-window.ChelseaRadio = { play, setS, applyPreset, state: st, settings: () => S };
+window.ChelseaRadio = { play, setS, applyPreset, state: st, settings: () => S, debug: () => ({ ps: yt && yt.getPlayerState ? yt.getPlayerState() : null, kind: st.kind, playing: st.playing }) };
 })();
