@@ -167,5 +167,61 @@ function Conflicts() {
 }
 PAGES.conflicts = Conflicts;
 
-window.CFC_MATCH = { events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
+/* ---------- shared: QR codes (vendored MIT library, loaded on demand) ---------- */
+function loadQR() { return window.qrcode ? Promise.resolve(window.qrcode) : new Promise((res, rej) => { const s = document.createElement("script"); s.src = "assets/vendor/qrcode.js"; s.onload = () => window.qrcode ? res(window.qrcode) : rej(new Error("QR library missing")); s.onerror = () => rej(new Error("QR library failed to load")); document.body.appendChild(s); }); }
+async function drawQR(ctx, text, x, y, size) {
+  const qr = (await loadQR())(0, "M"); qr.addData(text); qr.make(); const n = qr.getModuleCount(), q = 4, cell = size / (n + q * 2);
+  ctx.fillStyle = "#fff"; ctx.fillRect(x, y, size, size); ctx.fillStyle = "#000";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(Math.floor(x + (c + q) * cell), Math.floor(y + (r + q) * cell), Math.ceil(cell), Math.ceil(cell));
+}
+const badgeImg = async k => { const c = CLUBS[keyOf(k) || k]; return c && c.img ? C.loadImg(c.img) : null; };
+function mono(ctx, name, x, y, r) { ctx.fillStyle = "#1a1d24"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#d6b25e"; ctx.lineWidth = 3; ctx.stroke(); C.txt(ctx, String(name || "?").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map(w => w[0]).join("").slice(0, 3).toUpperCase(), x, y + r * .3, r * .8, "#d6b25e", "center", 800); }
+async function crest(ctx, k, x, y, r) { const im = await badgeImg(k); if (im) { const s = Math.min(r * 2 / im.width, r * 2 / im.height); ctx.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); } else mono(ctx, cn(k), x, y, r); }
+
+/* ================= 12. Digital matchday pass ================= */
+const passLinks = () => { const out = [];
+  (C.liveStore.data.b || []).filter(b => b.enabled).forEach(b => { const u = b.invite || b.channelUrl || b.url; if (u) out.push({ id: b.id, label: `${b.title || b.match || "Broadcast"} (${b.platform})`, url: u, platform: b.platform === "youtube" ? "YouTube" : b.platform === "discord" ? "Discord" : "Online", server: b.server || b.channel || "" }); });
+  if (TEAM.discord) out.push({ id: "club", label: TEAM.name + " Discord (club server)", url: TEAM.discord, platform: "Discord", server: TEAM.name + " Discord" });
+  return out; };
+async function passCard(m, L) {
+  await C.fonts(); const W = 1400, H = 620, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+  C.backdrop(ctx, W, H); const stub = 1030;
+  ctx.strokeStyle = "rgba(214,178,94,.8)"; ctx.lineWidth = 3; ctx.strokeRect(20, 20, W - 40, H - 40);
+  ctx.setLineDash([10, 10]); ctx.beginPath(); ctx.moveTo(stub, 30); ctx.lineTo(stub, H - 30); ctx.stroke(); ctx.setLineDash([]);
+  [[stub, 20], [stub, H - 20]].forEach(([x, y]) => { ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.fill(); ctx.restore(); });
+  C.txt(ctx, "DIGITAL MATCHDAY PASS", 70, 92, 26, "#5b8fff", "left", 800, 8);
+  const home = m.home === false ? m.opponent : "chelsea", away = m.home === false ? "chelsea" : m.opponent;
+  await crest(ctx, home, 170, 245, 80); await crest(ctx, away, 830, 245, 80);
+  C.txt(ctx, "VS", 500, 268, 64, "#d6b25e", "center", 800);
+  C.goldText(ctx, cn(home).toUpperCase(), 170, 380, C.fit(ctx, cn(home).toUpperCase(), 300, 44), "center"); C.goldText(ctx, cn(away).toUpperCase(), 830, 380, C.fit(ctx, cn(away).toUpperCase(), 300, 44), "center");
+  const t = m.t, row = (x, y, l, v) => { C.txt(ctx, l, x, y, 18, "#9a9890", "left", 700, 3); C.txt(ctx, v || "—", x, y + 34, C.fit(ctx, v || "—", 300, 30, 700), "#f3f1ea", "left", 700); };
+  row(70, 440, "COMPETITION", m.comp || "Friendly"); row(390, 440, "DATE", t ? t.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "TBC");
+  row(700, 440, "KICK-OFF", t ? `${fmtT(t)} ${(t.toLocaleTimeString([], { timeZoneName: "short" }).split(" ").pop()) || ""}` : "TBC");
+  row(70, 520, "WATCH ON", L ? L.platform : "—"); row(390, 520, "SERVER", L ? (L.server || "—") : "—"); row(700, 520, "STATUS", m.status === "postponed" ? "POSTPONED" : m.status === "tbc" ? "TO BE CONFIRMED" : "CONFIRMED");
+  C.txt(ctx, "SCAN TO WATCH", stub + 185, 92, 24, "#d6b25e", "center", 800, 4);
+  if (L) await drawQR(ctx, L.url, stub + 65, 120, 240); else { ctx.strokeStyle = "#555"; ctx.strokeRect(stub + 65, 120, 240, 240); C.txt(ctx, "No broadcast link", stub + 185, 245, 22, "#777", "center"); }
+  ctx.font = "600 15px Barlow, sans-serif"; ctx.fillStyle = "#cfccc2"; ctx.textAlign = "center"; const u = L ? L.url.replace(/^https:\/\//, "") : ""; ctx.fillText(u.length > 38 ? u.slice(0, 36) + "…" : u, stub + 185, 390);
+  const logo = await C.loadImg(TEAM.logo); if (logo) ctx.drawImage(logo, stub + 145, 420, 80, 80);
+  C.txt(ctx, "SPECTATOR PASS", stub + 185, 540, 20, "#f3f1ea", "center", 800, 3); C.txt(ctx, "Free digital graphic · not an admission ticket", stub + 185, 568, 14, "#9a9890", "center", 600);
+  return cv;
+}
+function MatchPass({ setJob }) {
+  const ms = useMemo(() => [...FIXTURES.map((f, i) => ({ ...f, key: "f" + i, t: C.toDate(f.kickoff || f.date) })).filter(f => f.t && +f.t + 3 * 3600e3 > Date.now()).sort((a, b) => a.t - b.t),
+    ...(C.liveStore.data.live && C.liveStore.data.live.active ? [{ ...C.liveStore.data.live, key: "live", t: C.toDate(C.liveStore.data.live.kickoff) }] : [])], []);
+  const LS = useMemo(passLinks, []), [mk, setMk] = useState(ms[0] ? ms[0].key : ""), [lk, setLk] = useState(LS[0] ? LS[0].id : "");
+  const m = ms.find(x => x.key === mk), L = LS.find(x => x.id === lk), cvRef = useRef(), [busy, setBusy] = useState(false);
+  useEffect(() => { if (!m) return; let off = false; setBusy(true); passCard(m, L).then(cv => { if (off || !cvRef.current) return; const c = cvRef.current; c.width = cv.width; c.height = cv.height; c.getContext("2d").drawImage(cv, 0, 0); setBusy(false); }).catch(() => setBusy(false)); return () => { off = true; }; }, [mk, lk]);
+  return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCHDAY PASS"><p>A free digital spectator pass for an upcoming Chelsea match, with a QR code that opens the official broadcast. It's a graphic to share, not a paid admission ticket.</p><//>
+    <${Band} first>${!ms.length ? html`<${Empty} icon="cal" title="No upcoming match">Passes are made from announced fixtures (js/data.js or FootyFlow). Add a fixture with a kick-off time and it appears here.<//>` : html`
+      <div class="anctl"><label class="fl"><span>Match</span><select value=${mk} onChange=${e => setMk(e.target.value)}>${ms.map(x => html`<option key=${x.key} value=${x.key}>${vs(x)} — ${x.t ? fmtD(x.t) : "TBC"}</option>`)}</select></label>
+        <label class="fl"><span>QR code opens</span><select value=${lk} onChange=${e => setLk(e.target.value)}>${LS.map(x => html`<option key=${x.id} value=${x.id}>${x.label}</option>`)}</select></label></div>
+      <p class="muted small">The QR code can only point to a broadcast or invite link that's configured on this site (broadcasts or the club Discord), never a typed-in address.</p>
+      <div class="passw"><canvas ref=${cvRef} class=${"passcv" + (busy ? " busy" : "")} role="img" aria-label=${`Matchday pass: ${vs(m)}, ${m.t ? fmtD(m.t) : "date TBC"}`}></canvas></div>
+      <div class="btns"><button class="btn mag" onClick=${() => setJob({ title: "Matchday pass", file: `chelsea-pass-${(t => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`)(m.t || new Date())}.png`, make: () => passCard(m, L) })}>Download PNG</button>
+        ${L && html`<a class="btn o" href=${L.url} target="_blank" rel="noopener noreferrer">Open the broadcast link ↗</a>`}</div>`}
+    <//></main>`;
+}
+PAGES.matchpass = MatchPass;
+
+window.CFC_MATCH = { drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();
