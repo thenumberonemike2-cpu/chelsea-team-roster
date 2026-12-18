@@ -123,5 +123,32 @@ function Awards({ setJob }) {
 }
 PAGES.awards = Awards;
 
+/* ================= 20. Hall of Fame ================= */
+const HOFC = { legend: "Club legends", captain: "Captains", long_serving: "Long-serving players", record: "Record holders", contributor: "Special contributors" };
+const RECS = [["goals", "Most goals"], ["assists", "Most assists"], ["apps", "Most appearances"], ["potm", "Most Player of the Match awards"], ["cleanSheets", "Most clean sheets"]];
+function records() { // computed only from recorded stats; ties listed together; nothing shown at zero
+  return RECS.map(([k, t]) => { const v = Object.entries(C.STATS).map(([n, s]) => [n, s && s[k]]).filter(x => typeof x[1] === "number" && x[1] > 0); if (!v.length) return null;
+    const m = Math.max(...v.map(x => x[1])); return { t, v: m, who: v.filter(x => x[1] === m).map(x => x[0]) }; }).filter(Boolean);
+}
+function Hof() {
+  const all = (D.HALL_OF_FAME || []).filter(h => h && h.name), [open, setOpen] = useState(null), recs = useMemo(records, []);
+  const pl = n => C.byName[n] || C.FORMER.find(p => p.name === n);
+  const groups = Object.keys(HOFC).map(k => [k, all.filter(h => (HOFC[h.category] ? h.category : "legend") === k)]).filter(g => g[1].length);
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="HALL OF FAME"><p>Chelsea's legends, captains, long-serving players, record holders and special contributors: inducted by management, never automatically.</p><//>
+    <${Band} first>${!all.length ? html`<${Empty} icon="cup" title="No inductees yet">Management inducts players by adding them to HALL_OF_FAME in js/data.js (or publishing online).<//>` :
+      groups.map(([k, list]) => html`<section key=${k}><h3>${HOFC[k]}</h3><div class="hofg">${list.map(h => { const p = pl(h.name), s = C.STATS[h.name];
+        return html`<button key=${h.name} class="hofc" onClick=${() => setOpen(h)} aria-label=${`${h.name}, ${HOFC[k]}`}><span class="hofp">${h.photo && /^(assets\/|https:\/\/)/.test(h.photo) ? html`<img src=${h.photo} alt="" loading="lazy"/>` : p ? html`<${C.Av} p=${p}/>` : html`<span class="hofi">${h.name[0]}</span>`}</span>
+          <b>${h.name}</b><small>${h.years || ""}${h.inducted ? ` · inducted ${C.fmtDate(h.inducted)}` : ""}</small>${s && s.goals != null ? html`<span class="muted small">${s.apps != null ? s.apps + " apps · " : ""}${s.goals} goals</span>` : ""}</button>`; })}</div></section>`)}
+    <//>
+    <${Band}><h3>Club records</h3>${recs.length ? html`<ul class="anl">${recs.map(r => html`<li key=${r.t}><span>${r.t}</span><b>${r.v} · ${r.who.join(", ")}</b></li>`)}</ul><p class="muted small">Worked out from recorded stats only.</p>` : html`<p class="nrc">No records yet: they appear once stats are recorded.</p>`}<//>
+    ${open && html`<${C.Modal} onClose=${() => setOpen(null)} label=${open.name + " Hall of Fame"} render=${cl => { const p = pl(open.name), s = C.STATS[open.name];
+      return html`<div class="hofm"><button class="x" onClick=${cl} aria-label="Close">✕</button><p class="ckick">${HOFC[open.category] || HOFC.legend}</p><h2>${open.name}</h2>
+        <p class="muted">${[open.years, open.inducted && "Inducted " + C.fmtDate(open.inducted)].filter(Boolean).join(" · ")}</p>
+        ${open.bio ? html`<p>${open.bio}</p>` : ""}${(open.achievements || []).length ? html`<h3>Achievements</h3><ul>${open.achievements.map((a, i) => html`<li key=${i}>${a}</li>`)}</ul>` : ""}
+        ${s ? html`<div class="hofs">${C.KEYS.filter(([k]) => s[k] != null).map(([k, t]) => html`<span key=${k}><b>${s[k]}</b>${t}</span>`)}</div>` : ""}
+        ${p ? html`<a class="btn sm o" href=${"#" + C.slug(p.name)}>Player profile</a>` : ""}</div>`; }}/>`}</main>`;
+}
+PAGES["hall-of-fame"] = Hof;
+
 window.CFC_CLUB = { links };
 })();
