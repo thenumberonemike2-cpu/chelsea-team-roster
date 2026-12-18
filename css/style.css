@@ -1757,3 +1757,27 @@ html[data-fx=off] .dgrid .dcol,html[data-fx=off] .dp.st em{animation:none}html[d
 @keyframes obcPulse{to{box-shadow:0 0 0 4px rgba(var(--gold-rgb),1),0 0 0 12px rgba(3,70,148,.65),0 0 90px 18px rgba(var(--gold-rgb),.5),0 20px 40px rgba(0,0,0,.6)}}
 .hero:has(.orbit)::after{display:none}
 html[data-fx=off] .orbit .obc{animation:none}@media (prefers-reduced-motion:reduce){.orbit .obc{animation:none}}
+/* ===== Background decoration on the blue (Chelsea theme): pinstripes, gold dust, drifting light, goal-net bands, crest watermarks ===== */
+html[data-theme=chelsea] #root::after{content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%,rgba(246,220,149,.55),transparent 60%),radial-gradient(1px 1px at 33% 62%,rgba(255,255,255,.5),transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 34%,rgba(246,220,149,.45),transparent 60%),radial-gradient(1px 1px at 81% 76%,rgba(255,255,255,.45),transparent 60%),
+    radial-gradient(1.2px 1.2px at 92% 22%,rgba(246,220,149,.5),transparent 60%),radial-gradient(1px 1px at 46% 90%,rgba(255,255,255,.4),transparent 60%),
+    repeating-linear-gradient(115deg,rgba(255,255,255,.022) 0 2px,transparent 2px 26px);
+  background-size:520px 520px,520px 520px,520px 520px,520px 520px,520px 520px,520px 520px,auto;animation:bgDrift 90s linear infinite}
+@keyframes bgDrift{to{transform:translate(-520px,-260px)}}
+html[data-theme=chelsea] .page{position:relative}
+html[data-theme=chelsea] .page::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.045) 48%,transparent 60%) 0 0/250% 100% no-repeat;animation:bgSweep 14s ease-in-out infinite}
+@keyframes bgSweep{0%{background-position:120% 0}100%{background-position:-120% 0}}
+html[data-theme=chelsea] .page::after{content:"";position:absolute;z-index:-1;pointer-events:none;left:-120px;top:min(70vh,900px);width:460px;aspect-ratio:1;
+  background:url(../assets/crest.png) center/contain no-repeat;opacity:.045;filter:grayscale(1) brightness(3);-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);transform:rotate(-12deg)}
+html[data-theme=chelsea] .band:not(.first):nth-of-type(even){background:
+    radial-gradient(60% 80% at 50% 0%,rgba(3,70,148,.35),transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48' fill='none' stroke='%23ffffff' stroke-opacity='.045' stroke-width='1'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M14 32v16'/%3E%3C/svg%3E")}
+html[data-theme=chelsea] .band:not(.first)::after{content:"";position:absolute;right:max(2%,calc(50% - 700px));top:40px;width:120px;height:120px;pointer-events:none;opacity:.06;
+  background:radial-gradient(circle,transparent 46%,#fff 47%,#fff 49%,transparent 50%),linear-gradient(#fff,#fff) center/2px 100% no-repeat}
+html[data-theme=chelsea] footer{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48' fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='1'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M14 32v16'/%3E%3C/svg%3E"),linear-gradient(180deg,#021235,#010820)}
+@media(max-width:700px){html[data-theme=chelsea] .page::after{width:260px;left:-90px}html[data-theme=chelsea] .band:not(.first)::after{display:none}}
+html[data-fx=off] #root::after,html[data-fx=off] .page::before{animation:none}html[data-fx=reduced] #root::after{animation:none}
+@media (prefers-reduced-motion:reduce){html #root::after,html .page::before{animation:none}}
