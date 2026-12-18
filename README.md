@@ -108,6 +108,25 @@ Downloads work on the live GitHub Pages site. Viewers that block downloads still
 
 
 
+
+## Broadcasts and live match centre
+
+- **Match centre (`#live`):** live scoreboard, match events, stats counted from those events, player of the match, match report and the stream card.
+- **Watch live (`#watch`):** Discord voice-channel streams, YouTube and other links, grouped into live, upcoming and past.
+- **Homepage takeover:** while a match is on, a LIVE banner with the score and a "Watch on Discord" button appears above the hero.
+- **GOAL! overlay:** plays when Chelsea's score goes up while someone has the site open.
+
+### Updating a match (admins)
+
+1. Open the hidden manager: `https://<your-site>/#match-admin`.
+2. **Broadcasts tab:** add, edit, reorder, enable or disable, or delete streams. Set each one's status to upcoming, live, half-time, ended or offline. Invalid links are flagged and never published.
+3. **Live match tab:** turn the match on, then set the opponent, competition, kick-off, home or away, and status. Use the score buttons, add events (goals with assists, cards, subs, commentary), and set the player of the match and the report.
+4. **Publish tab:** press **Copy for data.js**, paste over the `BROADCASTS` and `LIVE` blocks in `js/data.js` on GitHub, and commit.
+
+While a match or stream is on, open pages re-check `data.js` every 30 seconds. GitHub Pages can cache the file for a few minutes, so updates aren't instant until the Supabase phase is set up.
+
+Discord voice channels can't be embedded in a website. The site links to them, and viewers need access to that server. YouTube streams can play on the page.
+
 ## Official Starting XI (admins only)
 
 The public **Starting XI** page is read-only. It shows the official lineup from `LINEUP` in `js/data.js`. Only people with write access to this GitHub repo can change that file, so only admins can set the XI.

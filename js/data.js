@@ -91,6 +91,35 @@ window.CLUB_DATA = {
      e.g. { date: "2027-01-02", player: "username", type: "in", from: "rfl", to: "chelsea", photo: "", note: "" } */
   TRANSFERS: [],
 
+  /* BROADCASTS — where matches are streamed (Discord voice channels, YouTube, other).
+     Easiest: build them on the hidden admin page  #match-admin  and press "Copy for data.js".
+     platform: "discord" | "youtube" | "other"
+     status:   "upcoming" | "live" | "halftime" | "ended" | "offline"
+     channelUrl must look like https://discord.com/channels/SERVER_ID/CHANNEL_ID
+     invite     must look like https://discord.gg/CODE   (only public invites you're allowed to share)
+     e.g. { id: "b1", platform: "discord", title: "Chelsea vs Opponent", server: "RFL Broadcasts", icon: "",
+            channel: "Match Stream 1", channelUrl: "https://discord.com/channels/123/456", invite: "https://discord.gg/abc",
+            url: "", match: "Chelsea vs Opponent · RFL S6", status: "upcoming", enabled: true } */
+  BROADCASTS: [],
+
+  /* LIVE MATCH — the match centre and homepage takeover read this. Update it on #match-admin.
+     status: "upcoming" | "live" | "halftime" | "fulltime"
+     events: { min: 12, type: "goal" | "pen" | "own" | "yellow" | "red" | "sub" | "note", team: "us" | "them", player: "", assist: "", out: "", text: "" } */
+  LIVE: {
+    active: false,
+    opponent: "",
+    opponentBadge: "",
+    comp: "",
+    home: true,
+    kickoff: "",
+    status: "upcoming",
+    score: [0, 0],
+    events: [],
+    potm: "",
+    report: "",
+    broadcast: ""
+  },
+
   /* Honours. e.g. { title: "RFL S6 Champions", season: "S6", note: "" } */
   TROPHIES: [],
 

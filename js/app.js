@@ -281,15 +281,15 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const ROUTES = ["home", "roster", "lineup", "lineup-editor", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
-const ALIAS = { xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
+const ROUTES = ["home", "roster", "lineup", "lineup-editor", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
+const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
 function useRoute() {
   const get = () => { let h = decodeURIComponent(location.hash.slice(1)); h = ALIAS[h] || h; return ROUTES.includes(h) ? h : "home"; };
   const [r, setR] = useState(get);
   useEffect(() => { const f = () => setR(get()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   return r;
 }
-const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["matches", "Matches", [["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
+const TOP = [["home", "Home"], ["roster", "Roster"], ["lineup", "Starting XI"], ["matches", "Matches", [["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]]], ["stats", "Stats"], ["transfers", "Transfers"], ["club", "Club", [["news", "News"], ["management", "Management"], ["about", "About Us"]]]];
 const topOf = r => (TOP.find(([k, , sub]) => k === r || (sub && sub.some(([s]) => s === r))) || [r])[0];
 function Nav({ route }) {
   const [open, setOpen] = useState(false);
@@ -325,7 +325,7 @@ function Hero({ sm, kick, title, children, art }) {
 }
 const Band = ({ first, children }) => html`<section class=${"band rv" + (first ? " first" : "")}><div class="wrap">${children}</div></section>`;
 const H2 = ({ t, children }) => html`<div class="h2"><h2>${t}</h2>${children}</div>`;
-const MatchNav = ({ route }) => html`<div class="subnav" role="navigation" aria-label="Matches">${[["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]].map(([h, t]) => html`<a key=${h} class="tab" href=${"#" + h} aria-current=${route === h ? "page" : null}>${t}</a>`)}</div>`;
+const MatchNav = ({ route }) => html`<div class="subnav" role="navigation" aria-label="Matches">${[["live", "Match centre"], ["watch", "Watch live"], ["fixtures", "Fixtures"], ["results", "Results"], ["table", "League table"]].map(([h, t]) => html`<a key=${h} class="tab" href=${"#" + h} aria-current=${route === h ? "page" : null}>${t}</a>`)}</div>`;
 
 /* ================= home ================= */
 function Count({ to, c, max }) {
@@ -383,7 +383,7 @@ function PositionCards({ go }) {
 
 function Home({ go, setJob }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
-  return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div>
+  return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><${LiveBanner}/>
     <${Hero} kick=${TEAM.name.toUpperCase() + (TEAM.season ? " · " + TEAM.season : "")} title="MEET THE SQUAD" art=${html`<div class="orbit" aria-hidden="true">${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
       <p>${PLAYERS.length} players. Four lines. One shirt. Browse the roster, build the starting XI and follow every match.</p>
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting XI</a>
@@ -817,6 +817,204 @@ function Recruitment() {
       <a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a></div><//></main>`;
 }
 
+/* ================= broadcasts + live match centre ================= */
+const RX = {
+  channel: /^https:\/\/(?:www\.|ptb\.|canary\.)?discord\.com\/channels\/\d{5,25}\/\d{5,25}\/?$/,
+  invite: /^https:\/\/(?:discord\.gg|(?:www\.)?discord\.com\/invite)\/[A-Za-z0-9-]{2,32}\/?$/,
+  yt: /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/,
+  https: /^https:\/\/[^\s"'<>]+$/
+};
+const ytId = u => { const m = RX.yt.exec(u || ""); return m ? m[1] : null; };
+const okUrl = (u, k) => !u || RX[k].test(u);
+const BST = ["upcoming", "live", "halftime", "ended", "offline"], LST = ["upcoming", "live", "halftime", "fulltime"];
+const LIVE0 = { active: false, opponent: "", opponentBadge: "", comp: "", home: true, kickoff: "", status: "upcoming", score: [0, 0], events: [], potm: "", report: "", broadcast: "" };
+/* every broadcast is validated: bad or unsafe links are dropped, never shown */
+function cleanB(b, i) {
+  if (!b || typeof b !== "object") return null;
+  const s = k => String(b[k] == null ? "" : b[k]).slice(0, 200);
+  const o = { id: s("id") || "b" + (i + 1), platform: ["discord", "youtube", "other"].includes(b.platform) ? b.platform : "other", title: s("title"), server: s("server"), icon: s("icon"), channel: s("channel"),
+    channelUrl: s("channelUrl"), invite: s("invite"), url: s("url"), match: s("match"), status: BST.includes(b.status) ? b.status : "upcoming", enabled: b.enabled !== false };
+  [["channelUrl", "channel"], ["invite", "invite"], ["url", "https"]].forEach(([k, r]) => { if (!okUrl(o[k], r)) { console.warn(`data.js: broadcast ${o.id} has an invalid ${k}`, o[k]); o[k] = ""; } });
+  if (o.icon && !/^(assets\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(o.icon)) o.icon = "";
+  return o;
+}
+function cleanLive(L) {
+  const o = Object.assign({}, LIVE0, L || {});
+  o.status = LST.includes(o.status) ? o.status : "upcoming";
+  o.score = [0, 1].map(i => Math.max(0, Math.min(99, parseInt((o.score || [])[i], 10) || 0)));
+  o.events = (Array.isArray(o.events) ? o.events : []).filter(e => e && typeof e === "object").map(e => ({ min: Math.max(0, Math.min(200, parseInt(e.min, 10) || 0)), type: String(e.type || "note"), team: e.team === "them" ? "them" : "us", player: String(e.player || ""), assist: String(e.assist || ""), out: String(e.out || ""), text: String(e.text || "").slice(0, 300) }));
+  return o;
+}
+const liveStore = { data: { b: (D.BROADCASTS || []).map(cleanB).filter(Boolean), live: cleanLive(D.LIVE) }, subs: new Set() };
+const isLive = s => (s.live.active && ["live", "halftime"].includes(s.live.status)) || s.b.some(b => b.enabled && ["live", "halftime"].includes(b.status));
+function useLive() { const [s, setS] = useState(liveStore.data); useEffect(() => { liveStore.subs.add(setS); setS(liveStore.data); return () => liveStore.subs.delete(setS); }, []); return s; }
+/* while a match or stream is on, re-read data.js every 30 s so scores update without a reload
+   (GitHub Pages may cache the file for a few minutes; the Supabase phase makes this instant) */
+(() => { const tick = async () => {
+    const s = liveStore.data;
+    if (document.visibilityState === "visible" && (s.live.active || s.b.some(b => b.enabled && !["ended", "offline"].includes(b.status)))) {
+      try { const txt = await (await fetch("js/data.js?t=" + Date.now(), { cache: "no-store" })).text(); const w = {}; new Function("window", txt)(w);
+        const N = w.CLUB_DATA; if (N) { const nd = { b: (N.BROADCASTS || []).map(cleanB).filter(Boolean), live: cleanLive(N.LIVE) };
+          if (JSON.stringify(nd) !== JSON.stringify(liveStore.data)) { liveStore.data = nd; liveStore.subs.forEach(f => f(nd)); } } } catch (e) {}
+    }
+    setTimeout(tick, 30000); };
+  setTimeout(tick, 30000); })();
+
+const DISC = "M8 7c-2 .5-3 1.2-3 1.2S3 12 3 16c1.5 1.6 3.6 1.8 3.6 1.8l.8-1.2M16 7c2 .5 3 1.2 3 1.2s2 3.8 2 7.8c-1.5 1.6-3.6 1.8-3.6 1.8l-.8-1.2M7 16c3 1.6 7 1.6 10 0M9.5 12.5h.01M14.5 12.5h.01";
+const PLAY = "M5 4l14 8-14 8z";
+const STL = { upcoming: ["UPCOMING", ""], live: ["LIVE", "live"], halftime: ["HALF-TIME", "ht"], ended: ["ENDED", "end"], offline: ["OFFLINE", "end"], fulltime: ["FULL-TIME", "end"] };
+const LivePill = ({ s }) => { const [t, c] = STL[s] || STL.upcoming; return html`<span class=${"lp " + c}>${c === "live" && html`<i></i>`}${t}</span>`; };
+async function copyLink(u, what) { try { await navigator.clipboard.writeText(u); toast((what || "Link") + " copied"); } catch (e) { toast("Copy blocked — long-press the button to copy the link", true); } }
+async function shareLink(u, title) { if (navigator.share) { try { await navigator.share({ title, url: u }); return; } catch (e) { if (e && e.name === "AbortError") return; } } copyLink(u, "Share link"); }
+function BCard({ b, big }) {
+  const [play, setPlay] = useState(false), yid = ytId(b.url), main = b.channelUrl || b.url || b.invite;
+  return html`<article class=${"bc" + (big ? " big" : "") + (["live", "halftime"].includes(b.status) ? " on" : "")}>
+    <div class="bch"><span class="bci">${b.icon ? html`<img src=${b.icon} alt="" loading="lazy" onError=${e => e.currentTarget.remove()}/>` : html`<em>${initials(b.server || b.platform)}</em>`}<span class=${"plat " + b.platform}><${Ico} d=${b.platform === "youtube" ? PLAY : b.platform === "discord" ? DISC : I.news}/></span></span>
+      <div class="bct"><b>${b.title || b.match || "Match broadcast"}</b><small>${b.server || (b.platform === "youtube" ? "YouTube" : "External stream")}${b.channel ? html` · <span class="vc">🔊 ${b.channel}</span>` : ""}</small></div><${LivePill} s=${b.status}/></div>
+    ${b.match && b.title && html`<p class="bcm">${b.match}</p>`}
+    ${yid && play && html`<div class="yt"><iframe src=${"https://www.youtube-nocookie.com/embed/" + yid + "?autoplay=1"} title=${b.title || "YouTube stream"} allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`}
+    <div class="btns">
+      ${b.platform === "discord" && b.channelUrl && html`<a class="btn sm b mag" href=${b.channelUrl} target="_blank" rel="noopener">Watch on Discord</a>`}
+      ${b.invite && html`<a class="btn sm o" href=${b.invite} target="_blank" rel="noopener">Join server</a>`}
+      ${yid && !play && html`<button class="btn sm mag" onClick=${() => setPlay(true)}>▶ Play here</button>`}
+      ${b.url && html`<a class="btn sm o" href=${b.url} target="_blank" rel="noopener">${b.platform === "youtube" ? "Open on YouTube" : "Open stream"}</a>`}
+      ${main && html`<button class="btn sm o" onClick=${() => copyLink(main)}>Copy link</button><button class="btn sm o" onClick=${() => shareLink(main, b.title || "Chelsea match broadcast")}>Share</button>`}
+    </div>
+    ${b.platform === "discord" && html`<p class="hint">You need to be a member of that server and allowed in the voice channel to watch.</p>`}</article>`;
+}
+function Watch() {
+  const s = useLive(), on = s.b.filter(b => b.enabled), live = on.filter(b => ["live", "halftime"].includes(b.status)), up = on.filter(b => b.status === "upcoming"), past = on.filter(b => ["ended", "offline"].includes(b.status));
+  return html`<main class="page"><${Hero} sm kick="BROADCAST CENTRE" title="WATCH LIVE"><p>Where to watch our matches — Discord voice-channel streams, YouTube and other approved links. Streams are hosted by the competition or the other team, so the server can change every match.</p><//>
+    <${Band} first><${MatchNav} route="watch"/>
+      ${!on.length ? html`<${Empty} icon="cal" title="No broadcasts scheduled">When a match is streamed, the server, voice channel and watch links appear here — and on the homepage when it's live.<//>` : html`
+        ${live.length > 0 && html`<${H2} t="Live now"/><div class="bcg">${live.map(b => html`<${BCard} key=${b.id} b=${b} big/>`)}</div>`}
+        ${up.length > 0 && html`<${H2} t="Upcoming"/><div class="bcg">${up.map(b => html`<${BCard} key=${b.id} b=${b}/>`)}</div>`}
+        ${past.length > 0 && html`<details class="past"><summary>Past broadcasts (${past.length})</summary><div class="bcg">${past.map(b => html`<${BCard} key=${b.id} b=${b}/>`)}</div></details>`}`}<//></main>`;
+}
+const EV = { goal: ["⚽", "Goal"], pen: ["⚽", "Penalty goal"], own: ["⚽", "Own goal"], yellow: ["🟨", "Yellow card"], red: ["🟥", "Red card"], sub: ["⇄", "Substitution"], note: ["•", ""] };
+const isGoal = e => ["goal", "pen", "own"].includes(e.type);
+function Scoreboard({ L, small }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (L.status !== "live") return; const id = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(id); }, [L.status]);
+  const k = toDate(L.kickoff), min = L.status === "live" && k && now > k ? Math.min(130, Math.floor((now - k) / 60000)) : null;
+  const us = html`<span class="sbt"><${Badge} k="chelsea" tip="" size=${small ? "34px" : "64px"}/><b>${TEAM.name}</b></span>`, them = html`<span class="sbt"><${Badge} x=${L.opponentBadge || L.opponent} tip="" size=${small ? "34px" : "64px"}/><b>${clubName(L.opponent) || "Opponent"}</b></span>`;
+  const [a, b] = L.home !== false ? [L.score[0], L.score[1]] : [L.score[1], L.score[0]];
+  return html`<div class=${"sb" + (small ? " sm" : "")}>${L.home !== false ? us : them}
+    <div class="sbc"><div class="sbs"><span><${Digits} v=${a}/></span><i>–</i><span><${Digits} v=${b}/></span></div><${LivePill} s=${L.status}/>${min != null && html`<small class="muted">${min}' since kick-off</small>`}</div>
+    ${L.home !== false ? them : us}</div>`;
+}
+function MatchCentre({ setJob }) {
+  const s = useLive(), L = s.live, ev = sorted(L.events, (a, b) => b.min - a.min), XI = officialL();
+  const bc = s.b.filter(b => b.enabled && (b.id === L.broadcast || ["live", "halftime"].includes(b.status)));
+  const st = t => ["us", "them"].map(tm => L.events.filter(e => e.team === tm && (Array.isArray(t) ? t.includes(e.type) : e.type === t)).length);
+  return html`<main class="page"><${Hero} sm kick="MATCH CENTRE" title=${L.active ? (L.status === "fulltime" ? "FULL-TIME" : "MATCHDAY") : "MATCH CENTRE"}><p>${L.active ? (L.comp || "Live match") + " · updated by club management" : "Live scores, events and streams appear here during matches."}</p><//>
+    <${Band} first><${MatchNav} route="live"/>
+      ${!L.active ? html`<${Empty} icon="ball" title="No live match right now">The scoreboard, match events and stream links go live here when the next match kicks off.<//><div style=${{ height: "20px" }}></div><${Countdown} setJob=${setJob}/>` : html`
+        <div class="panel mcp"><${Scoreboard} L=${L}/></div>
+        <div class="mcg">
+          <div class="panel pad"><h3>Match events</h3>${ev.length ? html`<ol class="tl">${ev.map((e, i) => html`<li key=${i} class=${e.team + (isGoal(e) ? " g" : "")}><span class="tm">${e.min}'</span><span class="ic">${(EV[e.type] || EV.note)[0]}</span>
+              <span><b>${e.type === "sub" ? (e.player + " ⇄ " + (e.out || "")) : (e.player || (e.team === "them" ? clubName(L.opponent) : ""))}</b>${(EV[e.type] || EV.note)[1] && html` <small class="muted">${(EV[e.type] || EV.note)[1]}${e.assist ? " · assist " + e.assist : ""}</small>`}${e.text && html`<br/><small>${e.text}</small>`}</span></li>`)}</ol>` : html`<p class="muted" style=${{ margin: 0 }}>No events recorded yet.</p>`}</div>
+          <div class="side">
+            ${bc.map(b => html`<${BCard} key=${b.id} b=${b}/>`)}
+            <div class="panel pad"><h3>Match stats</h3><p class="hint" style=${{ marginTop: 0 }}>Counted from recorded events</p>
+              ${[["Goals", st(["goal", "pen", "own"])], ["Yellow cards", st("yellow")], ["Red cards", st("red")], ["Substitutions", st("sub")]].map(([t, [u, o]]) => html`<div key=${t} class="msr"><b>${u}</b><span>${t}<i style=${{ "--u": u + o ? u / (u + o) * 100 + "%" : "50%" }}></i></span><b>${o}</b></div>`)}</div>
+            ${L.potm && html`<div class="panel pad potm"><h3>Player of the match</h3><b>${L.potm}</b></div>`}
+            ${XI && html`<div class="panel pad"><h3>Starting XI</h3><p class="muted" style=${{ margin: 0 }}>${XI.f} · ${XI.xi.filter(Boolean).join(", ")}</p><a class="btn sm o" style=${{ marginTop: "12px" }} href="#lineup">View lineup</a></div>`}
+          </div></div>
+        ${L.report && html`<div class="panel pad" style=${{ marginTop: "16px" }}><h3>Match report</h3><p style=${{ margin: 0, whiteSpace: "pre-line" }}>${L.report}</p></div>`}
+        <p class="hint">Scores refresh automatically every 30 seconds while the match is on (the site's host can delay updates by a few minutes).</p>`}<//></main>`;
+}
+/* homepage takeover banner + cinematic GOAL overlay */
+function LiveBanner() {
+  const s = useLive(), L = s.live, b = s.b.find(x => x.enabled && ["live", "halftime"].includes(x.status)) || s.b.find(x => x.enabled && x.id === L.broadcast);
+  if (!isLive(s) && !(L.active && L.status === "upcoming")) return null;
+  return html`<section class=${"lb2" + (isLive(s) ? " on" : "")}><div class="wrap"><span class="lbk">${isLive(s) ? html`<${LivePill} s="live"/>` : html`<span class="lp">MATCHDAY</span>`}</span>
+    ${L.active ? html`<${Scoreboard} L=${L} small/>` : html`<b>${b && (b.title || b.match) || "Live broadcast"}</b>`}
+    <div class="btns">${b && b.platform === "discord" && b.channelUrl && html`<a class="btn sm b mag" href=${b.channelUrl} target="_blank" rel="noopener">Watch on Discord</a>`}
+      ${b && b.url && html`<a class="btn sm o" href=${b.url} target="_blank" rel="noopener">Watch stream</a>`}<a class="btn sm" href=${L.active ? "#live" : "#watch"}>Match centre →</a></div></div></section>`;
+}
+function GoalWatch() {
+  const s = useLive(), prev = useRef(s.live.score[0]), [g, setG] = useState(null);
+  useEffect(() => { const L = s.live; if (L.active && L.score[0] > prev.current) { const e = sorted(L.events.filter(x => x.team === "us" && isGoal(x)), (a, b) => b.min - a.min)[0]; setG({ e, L, k: Date.now() }); setTimeout(() => setG(null), fxOn() ? 4200 : 2500); } prev.current = L.score[0]; }, [s]);
+  if (!g) return null;
+  return html`<${Portal}><div class="goal" key=${g.k} onClick=${() => setG(null)} role="alert"><div class="gf"></div><b class="split">${splitTitle("GOAL!")}</b>
+    ${g.e && g.e.player && html`<span class="gs">${g.e.player}${g.e.min ? " " + g.e.min + "'" : ""}${g.e.assist ? " · assist " + g.e.assist : ""}</span>`}<div class="gsc">${TEAM.name} ${g.L.score[0]} – ${g.L.score[1]} ${clubName(g.L.opponent)}</div></div><//>`;
+}
+
+/* ================= admin: broadcast & live match manager (hidden #match-admin) ================= */
+const Fld = ({ l, v, set, ph, err, type }) => html`<label class=${"fl" + (err ? " bad" : "")}><span>${l}</span><input type=${type || "text"} value=${v} placeholder=${ph || ""} onInput=${e => set(e.target.value)}/>${err && html`<small>${err}</small>`}</label>`;
+const Sel = ({ l, v, set, opts }) => html`<label class="fl"><span>${l}</span><select value=${v} onChange=${e => set(e.target.value)}>${opts.map(o => html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select></label>`;
+function MatchAdmin() {
+  const pub = () => JSON.parse(JSON.stringify({ b: liveStore.data.b, live: liveStore.data.live }));
+  const [d, setD] = useState(() => { try { return JSON.parse(localStorage.getItem("cfc:matchdraft")) || pub(); } catch (e) { return pub(); } });
+  const [tab, setTab] = useState("b"), [show, setShow] = useState(false);
+  const save = n => { setD(n); try { localStorage.setItem("cfc:matchdraft", JSON.stringify(n)); } catch (e) {} };
+  const setB = (i, k, v) => { const b = d.b.map((x, j) => j === i ? { ...x, [k]: v } : x); save({ ...d, b }); };
+  const setL = (k, v) => save({ ...d, live: { ...d.live, [k]: v } });
+  const move = (i, dir) => { const b = [...d.b], j = i + dir; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j], b[i]]; save({ ...d, b }); };
+  const add = () => save({ ...d, b: [...d.b, { id: "b" + Date.now().toString(36), platform: "discord", title: "", server: "", icon: "", channel: "", channelUrl: "", invite: "", url: "", match: "", status: "upcoming", enabled: true }] });
+  const del = i => { if (confirm("Delete this broadcast from the draft?")) save({ ...d, b: d.b.filter((_, j) => j !== i) }); };
+  const errs = b => ({ channelUrl: okUrl(b.channelUrl, "channel") ? "" : "Must look like https://discord.com/channels/SERVER_ID/CHANNEL_ID", invite: okUrl(b.invite, "invite") ? "" : "Must look like https://discord.gg/CODE", url: okUrl(b.url, "https") ? "" : "Must be an https:// link" });
+  const bad = d.b.some(b => Object.values(errs(b)).some(Boolean));
+  const L = cleanLive(d.live), addEv = () => setL("events", [...(d.live.events || []), { min: 0, type: "goal", team: "us", player: "", assist: "", out: "", text: "" }]);
+  const setEv = (i, k, v) => setL("events", d.live.events.map((e, j) => j === i ? { ...e, [k]: v } : e));
+  const code = () => "BROADCASTS: " + JSON.stringify(d.b.map(cleanB).filter(Boolean), null, 2).replace(/\n/g, "\n  ") + ",\n\n  LIVE: " + JSON.stringify(cleanLive(d.live), null, 2).replace(/\n/g, "\n  ") + ",";
+  const pl = [["", "—"], ...PLAYERS.map(p => [p.name, p.name])];
+  return html`<main class="page"><${Hero} sm kick="ADMIN" title="MATCH & BROADCAST MANAGER"><p>Edit broadcasts and the live match, preview them, then publish by pasting into <b>js/data.js</b> on GitHub. Drafts stay on this device only — visitors see nothing until you publish.</p><//>
+    <${Band} first><div class="subnav">${[["b", "Broadcasts"], ["l", "Live match"], ["p", "Publish"]].map(([k, t]) => html`<button key=${k} class="tab" aria-pressed=${tab === k} onClick=${() => setTab(k)}>${t}</button>`)}
+      <button class="tab" onClick=${() => { if (confirm("Throw away this draft and reload what is currently published?")) save(pub()); }}>Reset to published</button></div>
+    ${tab === "b" && html`<div class="adm">${d.b.map((b, i) => { const e = errs(b);
+        return html`<div key=${b.id} class="panel pad adc"><div class="adh"><b>#${i + 1} ${b.title || b.server || "New broadcast"}</b><div class="btns"><button class="btn sm o" onClick=${() => move(i, -1)} aria-label="Move up">↑</button><button class="btn sm o" onClick=${() => move(i, 1)} aria-label="Move down">↓</button><button class="btn sm o" onClick=${() => del(i)}>Delete</button></div></div>
+          <div class="fg">
+            <${Sel} l="Platform" v=${b.platform} set=${v => setB(i, "platform", v)} opts=${[["discord", "Discord voice channel"], ["youtube", "YouTube"], ["other", "Other link"]]}/>
+            <${Sel} l="Status" v=${b.status} set=${v => setB(i, "status", v)} opts=${BST.map(x => [x, STL[x][0]])}/>
+            <${Fld} l="Title" v=${b.title} set=${v => setB(i, "title", v)} ph="Chelsea vs Opponent"/>
+            <${Fld} l="Match info" v=${b.match} set=${v => setB(i, "match", v)} ph="RFL S6 · Week 3"/>
+            <${Fld} l="Server name" v=${b.server} set=${v => setB(i, "server", v)} ph="RFL Broadcasts"/>
+            <${Fld} l="Server icon (assets/… or https link)" v=${b.icon} set=${v => setB(i, "icon", v)}/>
+            <${Fld} l="Voice channel name" v=${b.channel} set=${v => setB(i, "channel", v)} ph="Match Stream 1"/>
+            <${Fld} l="Voice channel URL" v=${b.channelUrl} set=${v => setB(i, "channelUrl", v.trim())} ph="https://discord.com/channels/…/…" err=${e.channelUrl}/>
+            <${Fld} l="Server invite (only one you may share)" v=${b.invite} set=${v => setB(i, "invite", v.trim())} ph="https://discord.gg/…" err=${e.invite}/>
+            <${Fld} l="Stream URL (YouTube / other)" v=${b.url} set=${v => setB(i, "url", v.trim())} ph="https://youtube.com/watch?v=…" err=${e.url}/>
+          </div>
+          <label class="chk"><input type="checkbox" checked=${b.enabled} onChange=${e => setB(i, "enabled", e.target.checked)}/> Show on the website</label>
+          <div class="prevw"><small class="muted">Preview</small><${BCard} b=${cleanB(b, i)}/></div></div>`; })}
+      <button class="btn mag" onClick=${add}>+ Add broadcast</button></div>`}
+    ${tab === "l" && html`<div class="adm"><div class="panel pad adc">
+        <label class="chk"><input type="checkbox" checked=${d.live.active} onChange=${e => setL("active", e.target.checked)}/> Match is on (shows the match centre & homepage takeover)</label>
+        <div class="fg">
+          <${Fld} l="Opponent" v=${d.live.opponent} set=${v => setL("opponent", v)} ph="Club name or CLUBS key"/>
+          <${Fld} l="Opponent badge (CLUBS key or assets/ path)" v=${d.live.opponentBadge} set=${v => setL("opponentBadge", v)}/>
+          <${Fld} l="Competition" v=${d.live.comp} set=${v => setL("comp", v)} ph="RFL S6"/>
+          <${Fld} l="Kick-off (with timezone)" v=${d.live.kickoff} set=${v => setL("kickoff", v)} ph="2027-01-10T20:00:00-05:00"/>
+          <${Sel} l="Home / away" v=${d.live.home === false ? "a" : "h"} set=${v => setL("home", v === "h")} opts=${[["h", "Home"], ["a", "Away"]]}/>
+          <${Sel} l="Status" v=${d.live.status} set=${v => setL("status", v)} opts=${LST.map(x => [x, STL[x][0]])}/>
+          <${Sel} l="Broadcast" v=${d.live.broadcast} set=${v => setL("broadcast", v)} opts=${[["", "—"], ...d.b.map(b => [b.id, b.title || b.server || b.id])]}/>
+          <${Sel} l="Player of the match" v=${d.live.potm} set=${v => setL("potm", v)} opts=${pl}/>
+        </div>
+        <div class="scorec">${[0, 1].map(i => html`<div key=${i}><span>${i ? (clubName(d.live.opponent) || "Opponent") : TEAM.name}</span><div class="btns"><button class="btn sm o" onClick=${() => setL("score", L.score.map((x, j) => j === i ? Math.max(0, x - 1) : x))} aria-label="Minus one">−</button><b>${L.score[i]}</b><button class="btn sm" onClick=${() => setL("score", L.score.map((x, j) => j === i ? x + 1 : x))} aria-label="Plus one">+</button></div></div>`)}</div>
+        <h3 style=${{ marginTop: "18px" }}>Events</h3>
+        ${(d.live.events || []).map((e, i) => html`<div key=${i} class="evr">
+          <input type="number" min="0" max="200" value=${e.min} onInput=${x => setEv(i, "min", x.target.value)} aria-label="Minute"/>
+          <select value=${e.type} onChange=${x => setEv(i, "type", x.target.value)} aria-label="Event type">${Object.keys(EV).map(k => html`<option key=${k} value=${k}>${EV[k][1] || "Note"}</option>`)}</select>
+          <select value=${e.team} onChange=${x => setEv(i, "team", x.target.value)} aria-label="Team"><option value="us">${TEAM.name}</option><option value="them">Opponent</option></select>
+          ${e.team === "us" ? html`<select value=${e.player} onChange=${x => setEv(i, "player", x.target.value)} aria-label="Player">${pl.map(o => html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>` : html`<input value=${e.player} onInput=${x => setEv(i, "player", x.target.value)} placeholder="Player" aria-label="Player"/>`}
+          ${isGoal(e) && e.team === "us" && html`<select value=${e.assist} onChange=${x => setEv(i, "assist", x.target.value)} aria-label="Assist">${pl.map(o => html`<option key=${o[0]} value=${o[0]}>${o[0] ? "assist " + o[1] : "no assist"}</option>`)}</select>`}
+          ${e.type === "sub" && html`<input value=${e.out} onInput=${x => setEv(i, "out", x.target.value)} placeholder="Player off" aria-label="Player off"/>`}
+          <input value=${e.text} onInput=${x => setEv(i, "text", x.target.value)} placeholder="Commentary (optional)" aria-label="Commentary"/>
+          <button class="btn sm o" onClick=${() => setL("events", d.live.events.filter((_, j) => j !== i))} aria-label="Remove event">✕</button></div>`)}
+        <button class="btn sm mag" onClick=${addEv}>+ Add event</button>
+        <label class="fl" style=${{ marginTop: "16px" }}><span>Match report</span><textarea value=${d.live.report} onInput=${e => setL("report", e.target.value)} rows="4"></textarea></label>
+        <div class="prevw"><small class="muted">Preview</small><${Scoreboard} L=${L}/></div></div></div>`}
+    ${tab === "p" && html`<div class="panel pad adc">
+        <ol class="req"><li>Press <b>Copy for data.js</b>.</li><li>Open <b>data.js on GitHub</b> and replace the whole <code>BROADCASTS: […],</code> and <code>LIVE: {…},</code> blocks with what you copied.</li><li>Commit. Visitors with the site open pick it up within a few minutes.</li></ol>
+        ${bad && html`<p style=${{ color: "#ff8a97" }}>Some links are invalid — they will be left out until fixed.</p>`}
+        <div class="btns"><button class="btn mag" onClick=${async () => { try { await navigator.clipboard.writeText(code()); toast("Copied — paste it into data.js"); } catch (e) { setShow(true); toast("Copy blocked — select the code below", true); } }}>Copy for data.js</button>
+          <a class="btn o" href=${REPO + "/edit/main/js/data.js"} target="_blank" rel="noopener">Open data.js on GitHub</a><button class="btn o" onClick=${() => setShow(!show)}>${show ? "Hide code" : "Show code"}</button></div>
+        ${show && html`<pre class="code" style=${{ marginTop: "12px", maxHeight: "50vh" }}>${code()}</pre>`}</div>`}
+    <//></main>`;
+}
+
 /* ================= app ================= */
 function Toast() {
   const [m, setM] = useState(null), [n, setN] = useState(0), t = useRef();
@@ -857,14 +1055,14 @@ function App() {
   useEffect(() => { if (route === shown) return; const top = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!fxOn()) { setShown(route); top(); return; }
     setLeaving(true); const t = setTimeout(() => { setShown(route); setLeaving(false); top(); }, 170); return () => clearTimeout(t); }, [route]);
-  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
+  useEffect(() => { const n = { roster: "Roster", lineup: "Starting XI", "lineup-editor": "Lineup Editor", live: "Match Centre", watch: "Watch Live", "match-admin": "Match Manager", fixtures: "Fixtures", results: "Results", table: "League Table", stats: "Stats", transfers: "Transfers", news: "News", management: "Management", about: "About Us", recruitment: "Recruitment" }[shown];
     document.title = (n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
-  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown];
+  const P = { home: Home, roster: Roster, lineup: StartingXI, "lineup-editor": LineupEditor, live: MatchCentre, watch: Watch, "match-admin": MatchAdmin, fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown];
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
-    <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/>
+    <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/>
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
     <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
