@@ -1896,3 +1896,35 @@ html[data-theme=chelsea] .ccard.locked:hover::after{transform:translateX(100%)}
 a:hover>.hqart.obj{background-size:auto 92%,auto,auto}
 html[data-theme=chelsea] .ccard.locked .cbk{border-radius:50%}
 .empty .eart{width:150px;height:120px;object-fit:contain;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(80,130,255,.35));animation:rise .8s both}
+/* cursor spotlight on panels (Full effects, mouse only) */
+.panel,.empty,.cab{position:relative}
+html[data-theme=chelsea] .panel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(var(--gold-rgb),.10),rgba(80,130,255,.06) 40%,transparent 70%)}
+html[data-theme=chelsea] .panel.lit::after{opacity:1}
+html[data-theme=chelsea] .panel.lit{border-color:rgba(var(--gold-rgb),.35)}
+html[data-theme=chelsea] .empty.lit{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 30px rgba(0,0,0,.25),inset 0 0 0 1px rgba(var(--gold-rgb),.25)}
+html[data-theme=chelsea] .empty.lit{background-image:radial-gradient(380px circle at var(--mx) var(--my),rgba(var(--gold-rgb),.1),transparent 70%),radial-gradient(60% 90% at 50% 0%,rgba(3,70,148,.45),transparent 70%),repeating-linear-gradient(135deg,transparent 0 12px,rgba(255,255,255,.018) 12px 24px)}
+/* hero aurora: slow drifting light blobs */
+.aur{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.aur i{position:absolute;width:46vw;aspect-ratio:1;border-radius:50%;filter:blur(70px);opacity:.38;mix-blend-mode:screen;will-change:transform}
+.aur i:nth-child(1){left:-10vw;top:-30%;background:radial-gradient(circle,#2a5bd0,transparent 65%);animation:aur1 22s ease-in-out infinite alternate}
+.aur i:nth-child(2){right:-8vw;top:-10%;background:radial-gradient(circle,rgba(var(--gold-rgb),.75),transparent 62%);opacity:.18;animation:aur2 26s ease-in-out infinite alternate}
+.aur i:nth-child(3){left:35%;bottom:-60%;background:radial-gradient(circle,#0a3aa8,transparent 65%);animation:aur3 30s ease-in-out infinite alternate}
+@keyframes aur1{to{transform:translate(18vw,14%) scale(1.15)}}
+@keyframes aur2{to{transform:translate(-16vw,20%) scale(.9)}}
+@keyframes aur3{to{transform:translate(-12vw,-18%) scale(1.2)}}
+html[data-fx=off] .aur,html[data-bg=off] .aur{display:none}
+@media (prefers-reduced-motion:reduce){.aur i{animation:none}}
+html:not([data-theme=chelsea]) .aur i{opacity:.15}
+/* player of the day */
+.potd{position:relative;display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:34px;align-items:center;padding:26px;border:1px solid rgba(120,160,255,.25);background:radial-gradient(70% 120% at 0% 50%,color-mix(in srgb,var(--c) 30%,transparent),transparent 60%),linear-gradient(135deg,rgba(6,34,104,.8),rgba(2,13,43,.9));overflow:hidden}
+.potd::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;aspect-ratio:1;background:url(../assets/crest.png) center/contain no-repeat;opacity:.06;pointer-events:none}
+.potdph{position:relative;aspect-ratio:1;border-radius:50%;padding:6px;background:conic-gradient(from 0deg,var(--c),var(--gold),var(--c));animation:potdspin 8s linear infinite;box-shadow:0 0 50px color-mix(in srgb,var(--c) 45%,transparent)}
+.potdph img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:5px solid #031650;animation:potdspin 8s linear infinite reverse}
+@keyframes potdspin{to{transform:rotate(360deg)}}
+.potdi h3{margin:10px 0 2px;font:900 clamp(40px,6vw,72px)/1 "Saira Condensed",Impact,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+.potdi .pill{display:inline-block;padding:3px 10px;font:800 12px Barlow,sans-serif;letter-spacing:.15em;color:#031650}
+.potdc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}.potdc span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font-size:13px}.potdc img{width:22px;height:22px;object-fit:contain}
+@media(max-width:700px){.potd{grid-template-columns:1fr;text-align:center;justify-items:center}.potdph{width:220px}.potdc{justify-content:center}}
+html[data-fx=off] .potdph,html[data-fx=off] .potdph img{animation:none}@media (prefers-reduced-motion:reduce){.potdph,.potdph img{animation:none}}
+.potd::after{-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);filter:grayscale(1) brightness(3)}
+.potdc span.fm{opacity:.7;border-style:dashed}

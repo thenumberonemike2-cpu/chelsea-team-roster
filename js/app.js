@@ -126,10 +126,11 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
 
 /* cursor effects (mouse only, Full effects): 3D tilt + light on .tilt, magnetic pull on .mag */
 (() => { let el = null, raf = 0, ev = null;
-  const reset = t => { t.classList.remove("tilting"); ["--rx", "--ry"].forEach(k => t.style.removeProperty(k)); if (t.classList.contains("mag")) t.style.transform = ""; };
-  const run = () => { raf = 0; const t = ev.target && ev.target.closest ? ev.target.closest(".tilt,.mag,.glow") : null;
+  const reset = t => { t.classList.remove("tilting", "lit"); ["--rx", "--ry"].forEach(k => t.style.removeProperty(k)); if (t.classList.contains("mag")) t.style.transform = ""; };
+  const run = () => { raf = 0; const t = ev.target && ev.target.closest ? ev.target.closest(".tilt,.mag,.glow,.panel,.empty,.cab") : null;
     if (el && el !== t) reset(el); el = t; if (!t || !fxFull()) return;
     const r = t.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    if (!t.matches(".tilt,.mag,.glow")) { t.classList.add("lit"); t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); return; } // cursor spotlight on panels
     if (t.classList.contains("glow")) { t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); return; }
     if (t.classList.contains("tilt") && document.documentElement.dataset.tilt !== "off") { t.classList.add("tilting"); t.style.setProperty("--rx", ((.5 - y) * 9).toFixed(2) + "deg"); t.style.setProperty("--ry", ((x - .5) * 11).toFixed(2) + "deg"); t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); }
     else if (t.classList.contains("mag")) t.style.transform = `translate(${((x - .5) * 8).toFixed(1)}px,${((y - .5) * 6).toFixed(1)}px)`; };
@@ -379,7 +380,7 @@ function Hero({ sm, kick, title, children, art }) {
     <div class="beam l"></div><div class="beam r"></div><div class="beam b"></div>
     <div class="lamps l">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .7 + "s" }}></i>`)}</div>
     <div class="lamps r">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .5 + "s" }}></i>`)}</div>
-    <div class="turf"></div>${art}<${HeroExtras}/>
+    <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="turf"></div>${art}<${HeroExtras}/>
     <div class="wrap"><div class="kick">${kick}</div><h1 class="split" aria-label=${title}>${splitTitle(title)}</h1>${children}</div></section>`;
 }
 const Band = ({ first, children }) => html`<section class=${"band rv" + (first ? " first" : "")}><div class="wrap">${children}</div></section>`;
@@ -450,6 +451,7 @@ function Home({ go, setJob, open }) {
     <//>
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
     <${HomeXI} open=${open}/>
+    <${Potd} open=${open}/>
     <${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadGlance} go=${go}/><//>
     <${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//><${PositionCards} go=${go}/><//>
     <${Marquee} open=${open}/>
@@ -562,6 +564,16 @@ function HomeXI({ open }) { // official lineup preview on the homepage (only whe
         ${p ? html`<${Disc} p=${p} c=${c}/>` : html`<span class="disc open">?</span>`}<b>${p ? p.name : "TBC"}</b><small>${sl.r}</small></button>`; })}</div>
     <div class="hxis"><span class="hxf">${L.f}</span><p class="muted">The official formation, published by management${L.published ? " on " + fmtDate(L.published) : ""}.</p>
       ${L.cap ? html`<p><b>Captain</b> · ${L.cap}${L.vc ? html` &nbsp; <b>Vice</b> · ${L.vc}` : ""}</p>` : ""}<div class="btns"><a class="btn mag" href="#lineup">See the Starting 7</a><a class="btn o" href="#tactics">Tactical lab</a></div></div></div><//>`;
+}
+function Potd({ open }) { // "Player of the day": a different squad member each day, picked by the date (not a rating)
+  const ps = PLAYERS.filter(p => p.photo); if (!ps.length) return null;
+  const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), p = ps[(day * 7919) % ps.length], ps0 = POS[p.pos] || POS.TBC;
+  const clubs = [...(p.clubs || []).map(k => [k, 0]), ...(p.former || []).map(k => [k, 1])].map(([k, f]) => CLUBS[k] ? [k, CLUBS[k], f] : null).filter(Boolean).slice(0, 5);
+  return html`<${Band}><${H2} t="Player of the day"><p>A different squad member in the spotlight every day</p><//>
+    <div class="potd" style=${{ "--c": ps0.c }}><div class="potdph"><img src=${p.photo} alt=${p.name} loading="lazy"/></div>
+      <div class="potdi"><span class="pill" style=${{ background: ps0.c }}>${p.pos}</span><h3>${p.name}</h3><p class="muted">${ps0.one}${p.number ? " · #" + p.number : ""}</p>
+        ${clubs.length ? html`<div class="potdc">${clubs.map(([k, c, f]) => html`<span key=${k} class=${f ? "fm" : ""} title=${(f ? "Former: " : "") + c.name}>${c.img ? html`<img src=${c.img} alt=""/>` : ""}${f ? "Former · " : ""}${c.name}</span>`)}</div>` : ""}
+        <div class="btns"><button class="btn mag" onClick=${() => open(p)}>Open profile</button><a class="btn o" href="#roster">Full roster</a></div></div></div><//>`;
 }
 function Marquee({ open }) { // endless strip of player cards (pauses on hover; static when effects are off)
   const ps = PLAYERS.filter(p => p.photo); if (ps.length < 4) return null; const row = [...ps, ...ps];
@@ -1500,7 +1512,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181600";
+const HUB_V = "202612181650";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
