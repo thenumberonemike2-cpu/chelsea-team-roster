@@ -2042,3 +2042,6 @@ html[data-theme=chelsea] footer::before{content:"";position:absolute;left:0;righ
 @keyframes fshim{from{background-position:-30% 0}to{background-position:130% 0}}
 html[data-fx=off] .hero h1.split::after,html[data-fx=off] footer::before,html[data-fx=off] .cald.today .caln{animation:none;display:none}
 @media (prefers-reduced-motion:reduce){.hero h1.split::after,footer::before{animation:none;display:none}}
+/* hero backdrop: Blender stadium panorama behind the blue */
+html[data-theme=chelsea] .hero::before{z-index:0}
+html[data-theme=chelsea] .hero .turf{background:linear-gradient(180deg,rgba(2,13,43,.55),rgba(3,22,80,.35) 40%,rgba(2,13,43,.85)),url(../assets/blender/stadium-pano.webp) center 60%/cover no-repeat;opacity:.55;inset:0;height:auto;mix-blend-mode:luminosity;filter:saturate(.6)}
