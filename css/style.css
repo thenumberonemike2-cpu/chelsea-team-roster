@@ -1391,3 +1391,18 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .net .halo{fill:none;stroke:rgba(214,178,94,.35);stroke-width:8}.net.anim .halo{animation:nwpulse 3s ease-in-out infinite}@keyframes nwpulse{50%{stroke-width:16;stroke-opacity:.15}}
 .chp h4{margin:12px 0 4px;font-size:13px;color:var(--mut)}.chlist a{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){html:not([data-fx=full]) .net.anim line.cur,html:not([data-fx=full]) .net.anim .halo{animation:none}}
+.cmpsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.cmpchip{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border:1px solid var(--c);border-left-width:4px;font-weight:700}
+.cmpchip .av{width:28px;height:28px}.cmpchip button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px;padding:2px 6px}.cmpchip button:hover{color:#fff}
+.cmpadd select{min-width:200px}
+.cmpgrid{display:grid;grid-template-columns:170px repeat(var(--n),minmax(0,1fr));border:1px solid var(--line);overflow-x:auto}
+.cmpgrid>*{padding:10px 12px;border-bottom:1px solid var(--line)}.cmpl{color:var(--mut);font-size:13px;font-weight:700;letter-spacing:.04em}.cmpl small{display:block;font-weight:400}
+.cmpp{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--ink);border-top:3px solid var(--c)}.cmpp .disc{width:64px;height:64px}.cmpp small{color:var(--mut);font-size:12px;text-align:center}
+.cmpv b{font:800 22px "Saira Condensed",sans-serif}.cmpv small{color:var(--mut)}.cmpv.bdg{display:flex;flex-wrap:wrap;gap:4px}
+.cmpbar{display:block;height:5px;background:rgba(255,255,255,.07);margin-top:4px}.cmpbar i{display:block;height:100%;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.nrc{color:#8a8f9c;font-size:13px;font-style:italic}
+.spark{width:160px;height:44px}
+.cmpradar{margin-top:20px;max-width:520px}.radar.mr text{fill:#cfccc2;font:700 11px Barlow}.cmplg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.cmplg i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
+@media(max-width:640px){.cmpgrid{grid-template-columns:110px repeat(var(--n),minmax(120px,1fr))}}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cmpradar svg text{font:700 11px Barlow,system-ui,sans-serif!important;fill:#cfccc2}

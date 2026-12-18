@@ -212,5 +212,65 @@ function Network() {
 }
 PAGES.network = Network;
 
-window.CFC_SQUAD = { netData, chemEdges, ls, sec, plays, isAvail, fill, roleCount };
+/* ================= 6. Player comparison ================= */
+const COLS = ["#d6b25e", "#5b8fff", "#ff4d61", "#22c98a"];
+function record(n) { // everything recorded about one player, from data.js stats + recorded match data
+  const p = C.byName[n], st = C.STATS[n] || {}, log = C.matchLog(n).slice().reverse(); // oldest first
+  const rs = C.RESULTS.filter(r => r.ratings && r.ratings[n] != null).map(r => r.ratings[n]);
+  const sv = C.RESULTS.filter(r => r.saves && r.saves[n] != null).reduce((a, r) => a + r.saves[n], 0), svRec = C.RESULTS.some(r => r.saves && r.saves[n] != null);
+  const csRec = C.RESULTS.filter(r => Array.isArray(r.lineup) && r.lineup.includes(n)), cs = csRec.filter(r => r.against === 0).length;
+  const keeper = p && (p.pos === "GK" || sec(p).includes("GK"));
+  return { p, log,
+    apps: st.apps, goals: st.goals, assists: st.assists, potm: st.potm,
+    saves: st.saves != null ? st.saves : svRec ? sv : null,
+    cleanSheets: st.cleanSheets != null ? st.cleanSheets : keeper && csRec.length ? cs : null,
+    rating: rs.length ? Math.round(10 * rs.reduce((a, b) => a + b, 0) / rs.length) / 10 : null, ratingN: rs.length,
+    form: log.slice(-5).map(x => ({ res: C.resultOf ? C.resultOf(x.r) : (x.r.for > x.r.against ? "W" : x.r.for < x.r.against ? "L" : "D"), g: x.g, a: x.a, date: x.r.date })) };
+}
+function Spark({ vals, c }) {
+  if (vals.length < 2) return html`<span class="muted small">Not enough recorded matches</span>`;
+  const mx = Math.max(1, ...vals), pts = vals.map((v, i) => `${(i / (vals.length - 1)) * 160},${40 - (v / mx) * 36}`).join(" ");
+  return html`<svg viewBox="-2 0 164 44" class="spark" role="img" aria-label=${"Goal contributions per match: " + vals.join(", ")}><polyline points=${pts} fill="none" stroke=${c} stroke-width="2"/>${vals.map((v, i) => html`<circle key=${i} cx=${(i / (vals.length - 1)) * 160} cy=${40 - (v / mx) * 36} r="2.5" fill=${c}/>`)}</svg>`;
+}
+function MultiRadar({ series, keys }) {
+  const n = keys.length; if (n < 3) return html`<p class="muted small">A radar needs at least 3 recorded statistics. Recorded so far: ${n ? keys.map(k => k[1]).join(", ") : "none"}.</p>`;
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = 90 * v; return [110 + r * Math.cos(a), 110 + r * Math.sin(a)]; };
+  return html`<svg viewBox="-30 -10 280 240" class="radar mr" role="img" aria-label="Radar comparison of recorded statistics, scaled to the best value among the selected players">
+    ${[.25, .5, .75, 1].map(v => html`<polygon key=${v} points=${keys.map((k, i) => pt(i, v).join(",")).join(" ")} class="rg"/>`)}
+    ${keys.map(([k, l], i) => { const [x, y] = pt(i, 1), [lx, ly] = pt(i, 1.2); return html`<g key=${k}><line x1="110" y1="110" x2=${x} y2=${y} class="rg"/><text x=${lx} y=${ly} text-anchor="middle" dominant-baseline="middle">${l}</text></g>`; })}
+    ${series.map((s, j) => html`<polygon key=${j} points=${keys.map(([k], i) => pt(i, s.v[k]).join(",")).join(" ")} fill=${s.c} fill-opacity=".18" stroke=${s.c} stroke-width="2"/>`)}</svg>`;
+}
+function Compare() {
+  const fromHash = () => (decodeURIComponent(location.hash).split("~")[1] || "").split(",").filter(n => C.byName[n]).slice(0, 4);
+  const [sel, setSel] = useState(() => { const h = fromHash(); return h.length ? h : []; }), [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 60); return () => clearTimeout(t); }, [sel.join()]);
+  const set = v => { setSel(v); setReady(false); history.replaceState(null, "", "#compare" + (v.length ? "~" + v.map(encodeURIComponent).join(",") : "")); };
+  const R = sel.map(record), anyGK = R.some(r => r.p.pos === "GK"), allGK = R.length && R.every(r => r.p.pos === "GK");
+  const rows = [["apps", "Appearances"], ...(allGK ? [["saves", "Saves"], ["cleanSheets", "Clean sheets"], ["goals", "Goals"], ["assists", "Assists"]] : [["goals", "Goals"], ["assists", "Assists"], ...(anyGK ? [["saves", "Saves"], ["cleanSheets", "Clean sheets"]] : [])]), ["potm", "Player of the Match"], ["rating", "Average match rating"]];
+  const mx = k => Math.max(0, ...R.map(r => r[k] || 0));
+  const radarKeys = rows.filter(([k]) => R.some(r => r[k] != null) && mx(k) > 0).map(([k, l]) => [k, l.replace("Average match rating", "Rating").replace("Player of the Match", "POTM").replace("Appearances", "Apps")]);
+  const series = R.map((r, i) => ({ c: COLS[i], v: Object.fromEntries(radarKeys.map(([k]) => [k, r[k] != null ? r[k] / mx(k) : 0])) }));
+  const opts = PLAYERS.filter(p => !sel.includes(p.name));
+  const nr = html`<span class="nrc">Not recorded</span>`;
+  return html`<main class="page"><${Hero} sm kick="SQUAD" title="COMPARE PLAYERS"><p>Put up to four Chelsea players side by side. Only recorded numbers are used, and anything not recorded is clearly marked.</p><//>
+    <${Band} first>
+      <div class="cmpsel">${sel.map((n, i) => html`<span key=${n} class="cmpchip" style=${{ "--c": COLS[i] }}><${Av} p=${C.byName[n]}/>${n}<button aria-label=${"Remove " + n} onClick=${() => set(sel.filter(x => x !== n))}>✕</button></span>`)}
+        ${sel.length < 4 && html`<label class="fl cmpadd"><span class="sr">Add a player</span><select value="" onChange=${e => e.target.value && set([...sel, e.target.value])}><option value="">+ Add a player…</option>${ORDER.map(k => html`<optgroup key=${k} label=${POS[k].label}>${opts.filter(p => p.pos === k).map(p => html`<option key=${p.name} value=${p.name}>${p.name}</option>`)}</optgroup>`)}</select></label>`}
+        ${sel.length > 1 && html`<button class="btn sm o" onClick=${() => C.copyLink(location.href, "Comparison link")}>Copy link</button>`}</div>
+      ${sel.length < 2 ? html`<${Empty} icon="users" title="Pick at least two players">Use “Add a player” to start a comparison.<//>` : html`
+      <div class="cmpgrid" style=${{ "--n": R.length }}>
+        <div class="cmph"></div>${R.map((r, i) => html`<a key=${r.p.name} class="cmpp" href=${pLink(r.p)} style=${{ "--c": COLS[i] }}><${Disc} p=${r.p}/><b>${r.p.name}</b><small>${POS[r.p.pos] ? POS[r.p.pos].one : ""}${sec(r.p).length ? " · also " + sec(r.p).join("/") : ""}</small></a>`)}
+        <div class="cmpl">Leagues</div>${R.map(r => { const A = C.aff(r.p); return html`<div key=${r.p.name} class="cmpv bdg">${A.leagues.map(k => html`<${Badge} key=${k} k=${k}/>`)}${A.exLeagues.map(k => html`<${Badge} key=${k} k=${k} ex/>`)}${!A.leagues.length && !A.exLeagues.length ? html`<span class="muted small">None</span>` : ""}</div>`; })}
+        <div class="cmpl">Clubs</div>${R.map(r => { const A = C.aff(r.p); return html`<div key=${r.p.name} class="cmpv bdg">${A.clubs.map(k => html`<${Badge} key=${k} k=${k}/>`)}${A.exClubs.map(k => html`<${Badge} key=${k} k=${k} ex/>`)}${!A.clubs.length && !A.exClubs.length ? html`<span class="muted small">None</span>` : ""}</div>`; })}
+        ${rows.map(([k, l]) => html`<div key=${k} class="cmpl">${l}</div>${R.map((r, i) => html`<div key=${r.p.name + k} class="cmpv">${r[k] == null ? nr : html`<b>${r[k]}</b>${k === "rating" ? html`<small> from ${r.ratingN}</small>` : ""}<span class="cmpbar"><i style=${{ width: (ready && mx(k) ? 100 * r[k] / mx(k) : 0) + "%", background: COLS[i] }}></i></span>`}</div>`)}`)}
+        <div class="cmpl">Recent form</div>${R.map(r => html`<div key=${r.p.name} class="cmpv">${r.form.length ? html`<span class="form">${r.form.map((f, i) => html`<span key=${i} class=${"res " + f.res} title=${`${f.date}: ${f.res}${f.g ? ", " + f.g + " goal(s)" : ""}${f.a ? ", " + f.a + " assist(s)" : ""}`}>${f.res}</span>`)}</span>` : nr}</div>`)}
+        <div class="cmpl">Trend<small>goals + assists per recorded match</small></div>${R.map((r, i) => html`<div key=${r.p.name} class="cmpv">${r.log.length ? html`<${Spark} vals=${r.log.map(x => x.g + x.a)} c=${COLS[i]}/>` : nr}</div>`)}
+      </div>
+      <div class="cmpradar"><h3>Radar</h3><p class="muted small">Each axis is scaled to the best value among the selected players. Missing data counts as zero on the chart only.</p><${MultiRadar} series=${series} keys=${radarKeys}/>
+        <div class="cmplg">${R.map((r, i) => html`<span key=${r.p.name}><i style=${{ background: COLS[i] }}></i>${r.p.name}</span>`)}</div></div>`}
+    <//></main>`;
+}
+PAGES.compare = Compare;
+
+window.CFC_SQUAD = { record, netData, chemEdges, ls, sec, plays, isAvail, fill, roleCount };
 })();
