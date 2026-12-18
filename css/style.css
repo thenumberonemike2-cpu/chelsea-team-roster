@@ -1368,3 +1368,15 @@ body.has-radio:has(.links.open) .cr-dockwrap,body.has-radio:has(.links.open) .cr
 .eml{list-style:none;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .eml li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line)}.eml li em{font-style:normal;font:800 13px "Saira Condensed",sans-serif;padding:2px 6px;color:#111;min-width:34px;text-align:center}
 .eml li .av{width:30px;height:30px}.eml li small{color:#fcd34d;font-size:11px;margin-left:auto}.eml li.miss{border-color:#a3303f;color:#ff8a97}.eml li.secondary{border-color:#a37f1e}
+.chk{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}.chkk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.chkk input{accent-color:var(--c)}.chkk i{width:18px;height:3px;background:var(--c)}.chkk small{color:var(--mut)}
+.chw{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}@media(max-width:900px){.chw{grid-template-columns:1fr}}
+.chs{background:radial-gradient(circle at 50% 50%,rgba(29,95,209,.12),transparent 70%);border:1px solid var(--line)}
+.chem{width:100%;height:auto;display:block}.chem .chl{opacity:.75}.chem.anim .chl{stroke-dasharray:6 6;animation:chdash 1.6s linear infinite}
+@keyframes chdash{to{stroke-dashoffset:-24}}
+.chem .che.dim .chl{opacity:.08}.chem .che:hover .chl,.chem .che:focus .chl{opacity:1;stroke-width:3}
+.chem .chn{cursor:pointer}.chem .chn.dim{opacity:.3}.chem .chn.act circle{stroke:#fff;stroke-width:4}.chem .chn:focus{outline:none}.chem .chn:focus circle{stroke:#fff}
+.chem .cht{fill:#f3f1ea;font:600 15px Barlow,sans-serif}.chem .chi{fill:#d6b25e;font:800 16px "Saira Condensed"}
+.chem .chtip rect{fill:#0b0c10;stroke:#d6b25e}.chem .chtt{fill:#fff;font:700 14px Barlow}.chem .chtw{font:600 13px Barlow}
+.chp h3{margin:0}.chp h3 a{color:var(--gold)}.chlist{list-style:none;padding:0;margin:10px 0}.chlist li{padding:8px 0;border-bottom:1px solid var(--line)}.chlist li b{display:block}.chlist li span{display:block;font-size:13px}
+@media(prefers-reduced-motion:reduce){html:not([data-fx=full]) .chem.anim .chl{animation:none}}

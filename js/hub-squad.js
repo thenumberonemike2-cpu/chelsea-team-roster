@@ -100,5 +100,68 @@ function Emergency({ setJob }) {
 }
 PAGES.emergency = Emergency;
 
-window.CFC_SQUAD = { ls, sec, plays, isAvail, fill, roleCount };
+/* ================= 1. Player chemistry ================= */
+const REL = {
+  league: { c: "#5b8fff", t: "Shared league experience" },
+  club: { c: "#d6b25e", t: "Shared club" },
+  teammates: { c: "#a78bfa", t: "Confirmed former teammates" },
+  attack: { c: "#ff4d61", t: "Attacking partnership" },
+  defence: { c: "#22c98a", t: "Defensive partnership" }
+};
+function chemEdges() {
+  const map = new Map(), key = (a, b) => [a, b].sort().join("|");
+  const add = (a, b, type, note) => { if (a === b || !C.byName[a] || !C.byName[b]) return; const k = key(a, b);
+    if (!map.has(k)) map.set(k, { a: [a, b].sort()[0], b: [a, b].sort()[1], why: [] }); const e = map.get(k); if (!e.why.some(w => w.type === type && w.note === note)) e.why.push({ type, note }); };
+  const ps = PLAYERS.filter(p => POS[p.pos]);
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) { const A = ps[i], B = ps[j];
+    const all = p => [...p.clubs.map(k => [k, "current"]), ...p.former.map(k => [k, "former"])];
+    for (const [k, sa] of all(A)) for (const [k2, sb] of all(B)) if (k === k2 && CLUBS[k]) {
+      const nm = CLUBS[k].name, st = sa === "current" && sb === "current" ? "both currently" : "both have";
+      C.isLeague(k) ? add(A.name, B.name, "league", `${st} ${nm} experience`) : add(A.name, B.name, "club", `${st} ${sa === "current" && sb === "current" ? "at" : "played for"} ${nm}`); } }
+  for (const r of C.D.RELATIONSHIPS || []) if (REL[r.type]) add(r.a, r.b, r.type, r.note || REL[r.type].t + " (confirmed)");
+  const combos = {}, cs = {};
+  for (const r of C.RESULTS) {
+    for (const g of r.goals || []) if (g.scorer && g.assist) { const k = key(g.scorer, g.assist); combos[k] = (combos[k] || 0) + 1; }
+    if (r.against === 0 && Array.isArray(r.lineup)) { const d = r.lineup.filter(n => C.byName[n] && ["GK", "DEF"].includes(C.byName[n].pos));
+      for (let i = 0; i < d.length; i++) for (let j = i + 1; j < d.length; j++) { const k = key(d[i], d[j]); cs[k] = (cs[k] || 0) + 1; } } }
+  for (const [k, n] of Object.entries(combos)) { const [a, b] = k.split("|"); add(a, b, "attack", `${n} recorded goal${n > 1 ? "s" : ""} together (goal + assist)`); }
+  for (const [k, n] of Object.entries(cs)) { const [a, b] = k.split("|"); add(a, b, "defence", `${n} recorded clean sheet${n > 1 ? "s" : ""} together`); }
+  return [...map.values()];
+}
+function Chemistry() {
+  const ps = PLAYERS.filter(p => POS[p.pos]).sort((a, b) => ORDER.indexOf(a.pos) - ORDER.indexOf(b.pos) || (a.pos === "TBC") - (b.pos === "TBC"));
+  const edges = useMemo(chemEdges, []), [on, setOn] = useState(Object.fromEntries(Object.keys(REL).map(k => [k, true])));
+  const [sel, setSel] = useState(null), [tip, setTip] = useState(null), anim = C.fxOn();
+  const R = 300, cx = 360, cy = 360, pos = {}; ps.forEach((p, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ps.length; pos[p.name] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  const shown = edges.map(e => ({ ...e, why: e.why.filter(w => on[w.type]) })).filter(e => e.why.length);
+  const mine = sel ? shown.filter(e => e.a === sel || e.b === sel) : [];
+  const counts = Object.fromEntries(Object.keys(REL).map(k => [k, edges.filter(e => e.why.some(w => w.type === k)).length]));
+  return html`<main class="page"><${Hero} sm kick="SQUAD" title="CHEMISTRY"><p>How Chelsea players are connected — through leagues, clubs, confirmed history and recorded partnerships. Only real, recorded links are shown; there are no made-up chemistry scores.</p><//>
+    <${Band} first>
+      <div class="chk" role="group" aria-label="Connection types">${Object.entries(REL).map(([k, r]) => html`<label key=${k} class="chkk" style=${{ "--c": r.c }}><input type="checkbox" checked=${on[k]} onChange=${e => setOn({ ...on, [k]: e.target.checked })}/><i></i>${r.t} <small>(${counts[k]})</small></label>`)}</div>
+      ${!counts.teammates && !counts.attack && !counts.defence && html`<p class="muted small">No confirmed former teammates or recorded partnerships yet. They appear when results include scorers/assists and clean-sheet lineups, or when management adds <code>RELATIONSHIPS</code> in <code>js/data.js</code>.</p>`}
+      <div class="chw"><div class="chs"><svg viewBox="0 0 720 720" class=${"chem" + (anim ? " anim" : "")} role="img" aria-label=${`Chemistry map: ${shown.length} connections between ${ps.length} players`}>
+        <defs><clipPath id="chc"><circle r="26"/></clipPath></defs>
+        ${shown.map(e => { const [x1, y1] = pos[e.a], [x2, y2] = pos[e.b], t = e.why[0].type, dim = sel && e.a !== sel && e.b !== sel;
+          return html`<g key=${e.a + e.b} class=${"che" + (dim ? " dim" : "")} tabindex=${dim ? -1 : 0} role="button" aria-label=${`${e.a} and ${e.b}: ${e.why.map(w => w.note).join("; ")}`}
+              onMouseEnter=${ev => setTip({ e, x: (x1 + x2) / 2, y: (y1 + y2) / 2 })} onMouseLeave=${() => setTip(null)} onFocus=${() => setTip({ e, x: (x1 + x2) / 2, y: (y1 + y2) / 2 })} onBlur=${() => setTip(null)}>
+            <line x1=${x1} y1=${y1} x2=${x2} y2=${y2} stroke="transparent" stroke-width="14"/>
+            ${e.why.map((w, i) => html`<line key=${i} class="chl" x1=${x1} y1=${y1} x2=${x2} y2=${y2} stroke=${REL[w.type].c} stroke-width=${sel && !dim ? 3 : 1.6} transform=${`translate(${(i - (e.why.length - 1) / 2) * 3},0)`}/>`)}</g>`; })}
+        ${ps.map(p => { const [x, y] = pos[p.name], act = sel === p.name, dim = sel && !act && !mine.some(e => e.a === p.name || e.b === p.name);
+          return html`<g key=${p.name} class=${"chn" + (act ? " act" : "") + (dim ? " dim" : "")} transform=${`translate(${x},${y})`} tabindex="0" role="button" aria-pressed=${act} aria-label=${p.name + ", " + POS[p.pos].one}
+              onClick=${() => setSel(act ? null : p.name)} onKeyDown=${e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSel(act ? null : p.name))}>
+            <circle r="30" fill="#0b0c10" stroke=${POS[p.pos].hex} stroke-width="3"/>${p.photo ? html`<image href=${p.photo} x="-26" y="-26" width="52" height="52" clip-path="url(#chc)" preserveAspectRatio="xMidYMid slice"/>` : html`<text text-anchor="middle" dy="5" class="chi">${p.name.slice(0, 2).toUpperCase()}</text>`}
+            <text y=${y > cy ? 48 : -40} text-anchor="middle" class="cht">${p.name}</text></g>`; })}
+        ${tip && html`<g class="chtip" transform=${`translate(${Math.min(560, Math.max(160, tip.x))},${tip.y})`} pointer-events="none"><rect x="-150" y="-14" width="300" height=${30 + tip.e.why.length * 20} rx="2"/>
+          <text x="-140" y="4" class="chtt">${tip.e.a} ↔ ${tip.e.b}</text>${tip.e.why.map((w, i) => html`<text key=${i} x="-140" y=${26 + i * 20} fill=${REL[w.type].c} class="chtw">${w.note.slice(0, 48)}</text>`)}</g>`}
+      </svg></div>
+      <aside class="panel pad chp" aria-live="polite">${sel ? html`<h3><a href=${pLink(C.byName[sel])}>${sel}</a></h3><p class="muted small">${mine.length} connection${mine.length === 1 ? "" : "s"}</p>
+          <ul class="chlist">${mine.map(e => { const o = e.a === sel ? e.b : e.a; return html`<li key=${o}><b>${o}</b>${e.why.map((w, i) => html`<span key=${i} style=${{ color: REL[w.type].c }}>${w.note}</span>`)}</li>`; })}</ul>
+          <button class="btn sm o" onClick=${() => setSel(null)}>Show everyone</button>`
+        : html`<h3>Pick a player</h3><p class="muted small">Click or press Enter on a player to see who they're connected to. Hover or focus a line to see why.</p><p class="muted small">${shown.length} connections shown.</p>`}</aside></div>
+    <//></main>`;
+}
+PAGES.chemistry = Chemistry;
+
+window.CFC_SQUAD = { chemEdges, ls, sec, plays, isAvail, fill, roleCount };
 })();
