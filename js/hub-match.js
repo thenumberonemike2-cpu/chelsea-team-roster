@@ -223,5 +223,74 @@ function MatchPass({ setJob }) {
 }
 PAGES.matchpass = MatchPass;
 
-window.CFC_MATCH = { drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
+/* ---------- shared match facts (real data only) ---------- */
+function facts(opp) {
+  const rs = C.sortedResults(), ok = keyOf(opp) || opp, same = r => (keyOf(r.opponent) || r.opponent) === ok;
+  const h2h = rs.filter(same), form = rs.slice(0, 5);
+  const rec = a => ({ W: a.filter(r => C.resultOf(r) === "W").length, D: a.filter(r => C.resultOf(r) === "D").length, L: a.filter(r => C.resultOf(r) === "L").length, gf: a.reduce((x, r) => x + +r.for, 0), ga: a.reduce((x, r) => x + +r.against, 0) });
+  const sc = {}, as = {}; for (const r of rs) for (const g of r.goals || []) { if (g.scorer && C.byName[g.scorer]) sc[g.scorer] = (sc[g.scorer] || 0) + 1; if (g.assist && C.byName[g.assist]) as[g.assist] = (as[g.assist] || 0) + 1; }
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const scout = (D.SCOUTING || []).find(x => (keyOf(x.opponent) || x.opponent) === ok) || null;
+  const table = C.STANDINGS.slice().sort((a, b) => a.pos - b.pos), pos = n => (table.find(r => low(r.team) === low(n)) || {}).pos;
+  return { h2h, form, rec, topScorers: top(sc), topAssists: top(as), scout, us: pos(TEAM.name), them: pos(cn(ok)), table };
+}
+
+/* ================= 13. Match programme generator ================= */
+function preview(m, F) { // sentences built only from recorded facts
+  const out = [], o = cn(m.opponent);
+  out.push(`${TEAM.name} ${m.home === false ? "travel to face" : "welcome"} ${o}${m.comp ? ` in the ${m.comp}` : ""}${m.t ? ` on ${fmtD(m.t)}` : ""}.`);
+  if (F.form.length) { const r = F.rec(F.form); out.push(`Chelsea's last ${F.form.length} recorded match${F.form.length > 1 ? "es" : ""}: ${r.W} won, ${r.D} drawn, ${r.L} lost (${r.gf} scored, ${r.ga} conceded).`); }
+  if (F.h2h.length) { const r = F.rec(F.h2h), last = F.h2h[0]; out.push(`Head to head: ${F.h2h.length} previous meeting${F.h2h.length > 1 ? "s" : ""} — ${r.W}W ${r.D}D ${r.L}L. Last time: ${last.for}–${last.against} (${last.date}).`); }
+  else out.push(`This is the first recorded meeting between the sides.`);
+  if (F.us && F.them) out.push(`In the table, Chelsea are ${F.us}${["", "st", "nd", "rd"][F.us] || "th"} and ${o} ${F.them}${["", "st", "nd", "rd"][F.them] || "th"}.`);
+  if (F.topScorers.length) out.push(`${F.topScorers[0][0]} leads Chelsea's recorded scoring with ${F.topScorers[0][1]} goal${F.topScorers[0][1] > 1 ? "s" : ""}.`);
+  return out;
+}
+async function programmeCard(m, F, L) {
+  await C.fonts(); const W = 1080, H = 1500, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"); C.backdrop(ctx, W, H);
+  C.txt(ctx, "OFFICIAL MATCH PROGRAMME", W / 2, 90, 30, "#5b8fff", "center", 800, 8);
+  const home = m.home === false ? m.opponent : "chelsea", away = m.home === false ? "chelsea" : m.opponent;
+  await crest(ctx, home, 290, 260, 110); await crest(ctx, away, 790, 260, 110); C.txt(ctx, "VS", W / 2, 285, 70, "#d6b25e", "center", 800);
+  C.goldText(ctx, cn(home).toUpperCase(), 290, 430, C.fit(ctx, cn(home).toUpperCase(), 380, 50), "center"); C.goldText(ctx, cn(away).toUpperCase(), 790, 430, C.fit(ctx, cn(away).toUpperCase(), 380, 50), "center");
+  C.txt(ctx, [m.comp, m.t ? fmtD(m.t) + " · " + fmtT(m.t) : "Date TBC"].filter(Boolean).join("  ·  "), W / 2, 500, 28, "#f3f1ea", "center", 700);
+  let y = 580; const head = t => { C.txt(ctx, t, 80, y, 24, "#d6b25e", "left", 800, 4); y += 40; }, line = (t, c = "#e6e3da", sz = 26) => { ctx.font = `600 ${sz}px Barlow, sans-serif`; ctx.fillStyle = c; ctx.textAlign = "left";
+    const words = String(t).split(" "); let l = ""; for (const w of words) { if (ctx.measureText(l + w).width > W - 160) { ctx.fillText(l, 80, y); y += sz + 10; l = ""; } l += w + " "; } ctx.fillText(l, 80, y); y += sz + 14; };
+  head("MATCH PREVIEW"); preview(m, F).forEach(t => line(t)); y += 10;
+  if (L && L.xi.some(Boolean)) { head("STARTING 7 · " + L.f); C.layout(L.f).forEach((s, i) => L.xi[i] && line(`${s.r.padEnd(4)}  ${L.xi[i]}${L.cap === L.xi[i] ? " (C)" : ""}`, "#f3f1ea", 24)); y += 10; }
+  if (F.form.length) { head("RECENT FORM"); line(F.form.map(r => C.resultOf(r)).join("  ") + "   (latest first)"); }
+  if (F.topScorers.length) { head("KEY PLAYERS"); line(F.topScorers.map(([n, g]) => `${n} ${g}G`).join(" · ") + (F.topAssists.length ? "   ·   Assists: " + F.topAssists.map(([n, a]) => `${n} ${a}`).join(" · ") : "")); }
+  await brand(ctx, W, H); return cv;
+}
+async function brand(ctx, W, H) { const lg = await C.loadImg(TEAM.logo); if (lg) ctx.drawImage(lg, 80, H - 130, 70, 70); C.txt(ctx, TEAM.name.toUpperCase() + " · " + (TEAM.tagline || ""), 170, H - 82, 28, "#f3f1ea", "left", 800, 3); }
+// print only one element: copy it to a top-level container so animations/transforms on the page can't hide it
+function printEl(el) { if (!el) return; const r = document.createElement("div"); r.id = "printroot"; r.appendChild(el.cloneNode(true)); document.body.appendChild(r); document.body.classList.add("printing");
+  const done = () => { document.body.classList.remove("printing"); r.remove(); removeEventListener("afterprint", done); }; addEventListener("afterprint", done); setTimeout(() => { print(); setTimeout(() => document.getElementById("printroot") && done(), 1500); }, 50); }
+function Programme({ setJob }) {
+  const ms = useMemo(() => FIXTURES.map((f, i) => ({ ...f, key: "f" + i, t: C.toDate(f.kickoff || f.date) })).filter(f => f.t && +f.t + 3 * 3600e3 > Date.now()).sort((a, b) => a.t - b.t), []);
+  const [mk, setMk] = useState(ms[0] ? ms[0].key : ""), m = ms.find(x => x.key === mk), F = useMemo(() => m ? facts(m.opponent) : null, [mk]);
+  const L = C.officialL(), bc = (C.liveStore.data.b || []).filter(b => b.enabled);
+  const H3 = ({ t }) => html`<h3 class="pgh">${t}</h3>`, none = t => html`<p class="nrc">${t}</p>`;
+  if (!m) return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCH PROGRAMME"><p>An automatic match programme built from the site's real data.</p><//><${Band} first><${Empty} icon="cal" title="No upcoming match">Add an announced fixture (js/data.js or FootyFlow) and its programme is generated here automatically.<//><//></main>`;
+  return html`<main class="page"><${Hero} sm kick="MATCHDAY" title="MATCH PROGRAMME"><p>Generated automatically from fixtures, results, the official Starting 7, the squad and broadcasts. Every line comes from recorded data.</p><//>
+    <${Band} first>
+      <div class="anctl noprint"><label class="fl"><span>Match</span><select value=${mk} onChange=${e => setMk(e.target.value)}>${ms.map(x => html`<option key=${x.key} value=${x.key}>${vs(x)} — ${fmtD(x.t)}</option>`)}</select></label>
+        <button class="btn mag" onClick=${() => setJob({ title: "Match programme", file: "chelsea-programme.png", make: () => programmeCard(m, F, L) })}>Download image</button><button class="btn o" onClick=${() => printEl(document.querySelector(".mprog"))}>Print / save as PDF</button></div>
+      <article class="mprog" aria-label="Match programme">
+        <header class="pgcover"><img src=${TEAM.logo} alt=""/><p class="ckick">Official match programme</p><h2>${vs(m)}</h2><p>${[m.comp, fmtD(m.t), fmtT(m.t) + " (" + TZ + ")"].filter(Boolean).join(" · ")}</p></header>
+        <section><${H3} t="Match preview"/>${preview(m, F).map((t, i) => html`<p key=${i}>${t}</p>`)}</section>
+        <section><${H3} t="Competition"/>${(() => { const c = (D.COMPETITIONS || []).find(x => low(x.name) === low(m.comp) || low(m.comp).includes(low(x.name))); return c ? html`<p><b>${c.name}</b>${c.season ? " · " + c.season : ""}${c.registration ? " · registration: " + c.registration.status : ""}</p>${F.table.length ? html`<p>Chelsea are ${F.us || "—"} in the table${F.them ? `, ${cn(m.opponent)} ${F.them}` : ""}.</p>` : ""}` : m.comp ? html`<p>${m.comp}</p>` : none("Competition not recorded."); })()}</section>
+        <section><${H3} t=${"Starting 7" + (L ? " · " + L.f : "")}/>${L && L.xi.some(Boolean) ? html`<ol class="pgxi">${C.layout(L.f).map((s, i) => L.xi[i] && html`<li key=${i}><em>${s.r}</em>${L.xi[i]}${L.cap === L.xi[i] ? " (C)" : ""}</li>`)}</ol>${L.subs.filter(Boolean).length ? html`<p class="muted">Subs: ${L.subs.filter(Boolean).join(", ")}</p>` : ""}` : none("The Starting 7 hasn't been announced.")}</section>
+        <section><${H3} t="Squad"/><div class="pgsq">${C.ORDER.map(k => html`<div key=${k}><b>${C.POS[k].label}</b><p>${PLAYERS.filter(p => p.pos === k).map(p => p.name + (p.number != null ? " #" + p.number : "")).join(", ") || "—"}</p></div>`)}</div></section>
+        <section><${H3} t="Recent form"/>${F.form.length ? html`<ul class="anl">${F.form.map((r, i) => html`<li key=${i}><span>${r.date} · ${vs(r)}</span><b>${C.resultOf(r)} ${r.for}–${r.against}</b></li>`)}</ul>` : none("No results recorded yet.")}</section>
+        <section><${H3} t="Head to head"/>${F.h2h.length ? html`<ul class="anl">${F.h2h.map((r, i) => html`<li key=${i}><span>${r.date} · ${r.comp || ""}</span><b>${r.for}–${r.against}</b></li>`)}</ul>` : none("No previous recorded meetings.")}</section>
+        <section><${H3} t="Key players"/>${F.topScorers.length || F.topAssists.length ? html`<p>Top scorers: ${F.topScorers.map(([n, g]) => `${n} (${g})`).join(", ") || "—"}</p><p>Top assists: ${F.topAssists.map(([n, a]) => `${n} (${a})`).join(", ") || "—"}</p>` : none("No goals recorded yet.")}
+          ${F.scout && F.scout.keyPlayers && F.scout.keyPlayers.length ? html`<p>${cn(m.opponent)} players to watch: ${F.scout.keyPlayers.join(", ")}</p>` : ""}</section>
+        <section><${H3} t="Where to watch"/>${bc.length ? html`<ul class="anl">${bc.map(b => html`<li key=${b.id}><span>${b.title || b.match || "Broadcast"} · ${b.platform}</span><b>${b.invite || b.channelUrl || b.url ? html`<a href=${b.invite || b.channelUrl || b.url} target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</b></li>`)}</ul>` : none("No broadcast announced yet.")}</section>
+        <footer class="pgfoot"><img src=${TEAM.logo} alt=""/>${TEAM.name} · ${TEAM.tagline || ""}</footer>
+      </article>
+    <//></main>`;
+}
+PAGES.programme = Programme;
+
+window.CFC_MATCH = { printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();
