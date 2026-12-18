@@ -234,7 +234,7 @@ function loadYT() {
 function onYT(code) {
   if (code === 1) { set({ playing: true, loading: false }); }
   else if (code === 2) { if (st.kind === "yt") set({ playing: false }); }
-  else if (code === 0) next(true);
+  else if (code === 0) { if (!tickYT.ended) { tickYT.ended = true; next(true); } }
   else if (code === 3) set({ loading: true });
 }
 function onYTError(code) { // 2/5/100: unavailable · 101/150: owner disabled embedding → skip quietly
@@ -267,7 +267,10 @@ async function start(pl, idx, offset = 0, user = true) {
   } catch (e) { set({ loading: false, playing: false }); notice("Couldn't start playback — " + e.message); return; }
   if (user) nowPlaying(t); mediaSession(t); persistP(); artGlow(t);
 }
-function tickYT() { if (!yt || !yt.getCurrentTime) return; const t = yt.getCurrentTime() || 0, d = yt.getDuration() || 0; st.t = t; st.dur = d; crossfadeCheck(t, d); pemit(); if (Math.floor(t) % 5 === 0) persistP(); }
+function tickYT() { if (!yt || !yt.getCurrentTime) return; const t = yt.getCurrentTime() || 0, d = yt.getDuration() || 0; st.t = t; st.dur = d;
+  // poll the real player state too: state events can be dropped, and this keeps the UI honest
+  const ps = yt.getPlayerState ? yt.getPlayerState() : -1; if (ps === 1 || ps === 2) { st.playing = ps === 1; st.loading = false; } else if (ps === 3) st.loading = true;
+  if (ps === 0 && !tickYT.ended) { tickYT.ended = true; return next(true); } if (ps !== 0) tickYT.ended = false; crossfadeCheck(t, d); pemit(); if (Math.floor(t) % 5 === 0) persistP(); }
 function tickGen() { if (!gen) return; st.t = gen.time(); crossfadeCheck(st.t, gen.dur); pemit(); if (gen.ended()) next(true); }
 function tickFile() { if (!audio) return; st.t = audio.currentTime; st.dur = audio.duration || 0; crossfadeCheck(st.t, st.dur); pemit(); }
 function crossfadeCheck(t, d) { // fade the last 3 s so songs flow into each other
