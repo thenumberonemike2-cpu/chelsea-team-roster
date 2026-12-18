@@ -163,5 +163,54 @@ function Chemistry() {
 }
 PAGES.chemistry = Chemistry;
 
-window.CFC_SQUAD = { chemEdges, ls, sec, plays, isAvail, fill, roleCount };
+/* ================= 2. Club & league network ================= */
+function netData() {
+  const nodes = {};
+  for (const p of PLAYERS) for (const [list, st] of [[p.clubs, "current"], [p.former, "former"]]) for (const k of list) {
+    if (!CLUBS[k] || k === "chelsea") continue; const n = nodes[k] || (nodes[k] = { k, name: CLUBS[k].name, img: CLUBS[k].img, league: C.isLeague(k), current: [], former: [] }); n[st].push(p.name); }
+  return Object.values(nodes).sort((a, b) => (b.current.length + b.former.length) - (a.current.length + a.former.length));
+}
+function Network() {
+  const nodes = useMemo(netData, []), [sel, setSel] = useState(null), [v, setV] = useState({ k: 1, x: 0, y: 0 }), drag = useRef(null), svg = useRef();
+  const W = 800, H = 640, cx = W / 2, cy = H / 2, lg = nodes.filter(n => n.league), cl = nodes.filter(n => !n.league);
+  const place = (arr, r, off) => arr.forEach((n, i) => { const a = off + i * 2 * Math.PI / Math.max(1, arr.length); n.x = cx + r * Math.cos(a); n.y = cy + r * Math.sin(a); });
+  place(lg, 150, -Math.PI / 2); place(cl, 270, -Math.PI / 2 + Math.PI / Math.max(1, cl.length));
+  const zoom = (f, px = cx, py = cy) => setV(o => { const k = Math.max(.5, Math.min(3, o.k * f)); return { k, x: px - (px - o.x) * k / o.k, y: py - (py - o.y) * k / o.k }; });
+  const pt = e => { const r = svg.current.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  useEffect(() => { const el = svg.current; const w = e => { e.preventDefault(); const [x, y] = pt(e); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y); }; el.addEventListener("wheel", w, { passive: false }); return () => el.removeEventListener("wheel", w); }, []);
+  const down = e => { if (e.target.closest(".nwn")) return; drag.current = { p: pt(e), v }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = e => { if (!drag.current) return; const [x, y] = pt(e), d = drag.current; setV({ ...d.v, x: d.v.x + x - d.p[0], y: d.v.y + y - d.p[1] }); };
+  const key = e => { const s = 40; ({ "+": () => zoom(1.2), "=": () => zoom(1.2), "-": () => zoom(1 / 1.2), ArrowLeft: () => setV(o => ({ ...o, x: o.x + s })), ArrowRight: () => setV(o => ({ ...o, x: o.x - s })), ArrowUp: () => setV(o => ({ ...o, y: o.y + s })), ArrowDown: () => setV(o => ({ ...o, y: o.y - s })), 0: () => setV({ k: 1, x: 0, y: 0 }) }[e.key] || (() => {}))(); };
+  const N = sel && nodes.find(n => n.k === sel), anim = C.fxOn();
+  return html`<main class="page"><${Hero} sm kick="SQUAD" title="CLUB & LEAGUE NETWORK"><p>Every club and league Chelsea is connected to through its players.</p><//>
+    <${Band} first>
+      <p class="nwnote"><b>Note:</b> these lines are <b>player affiliations</b> — where Chelsea players currently play or have played. They are not official partnerships between clubs or leagues.</p>
+      ${!nodes.length ? html`<${Empty} icon="users" title="No affiliations recorded">Add clubs and leagues to players in js/data.js.<//>` : html`
+      <div class="nwctl" role="toolbar" aria-label="Zoom and pan"><button class="btn sm o" onClick=${() => zoom(1.2)} aria-label="Zoom in">+</button><button class="btn sm o" onClick=${() => zoom(1 / 1.2)} aria-label="Zoom out">−</button><button class="btn sm o" onClick=${() => setV({ k: 1, x: 0, y: 0 })}>Reset</button>
+        <span class="muted small">Drag to pan · scroll or +/− to zoom · arrow keys move</span>
+        <span class="nwleg"><i class="cur"></i>Current <i class="for"></i>Former</span></div>
+      <div class="chw"><div class="chs"><svg ref=${svg} viewBox=${`0 0 ${W} ${H}`} class=${"net" + (anim ? " anim" : "")} tabindex="0" role="img" aria-label=${`Network of ${nodes.length} clubs and leagues connected to Chelsea`} onKeyDown=${key}
+          onPointerDown=${down} onPointerMove=${move} onPointerUp=${() => (drag.current = null)} onPointerCancel=${() => (drag.current = null)}>
+        <defs><clipPath id="nwc"><circle r="24"/></clipPath><clipPath id="nwc0"><circle r="44"/></clipPath></defs>
+        <g transform=${`translate(${v.x},${v.y}) scale(${v.k})`}>
+          ${nodes.map(n => html`<g key=${"e" + n.k} class=${"nwe" + (sel && sel !== n.k ? " dim" : "")}>
+            ${n.current.length ? html`<line x1=${cx} y1=${cy} x2=${n.x} y2=${n.y} class="cur" stroke-width=${1.5 + n.current.length}/>` : ""}
+            ${n.former.length ? html`<line x1=${cx} y1=${cy} x2=${n.x} y2=${n.y} class="for" stroke-width=${1 + n.former.length} transform="translate(3,3)"/>` : ""}</g>`)}
+          <g class="nwn nwc" transform=${`translate(${cx},${cy})`}><circle r="50" class="halo"/><circle r="46" fill="#0b0c10" stroke="#d6b25e" stroke-width="3"/><image href=${C.TEAM.logo} x="-40" y="-40" width="80" height="80" clip-path="url(#nwc0)"/><text y="70" text-anchor="middle" class="nwt">${C.TEAM.name}</text></g>
+          ${nodes.map(n => { const act = sel === n.k, tot = n.current.length + n.former.length;
+            return html`<g key=${n.k} class=${"nwn" + (act ? " act" : "") + (sel && !act ? " dim" : "")} transform=${`translate(${n.x},${n.y})`} tabindex="0" role="button" aria-pressed=${act}
+                aria-label=${`${n.name}${n.league ? " (league)" : ""}: ${n.current.length} current, ${n.former.length} former`} onClick=${() => setSel(act ? null : n.k)} onKeyDown=${e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), e.stopPropagation(), setSel(act ? null : n.k))}>
+              <circle r="28" fill="#0b0c10" stroke=${n.league ? "#5b8fff" : "#d6b25e"} stroke-width="3"/>${n.img ? html`<image href=${n.img} x="-24" y="-24" width="48" height="48" clip-path="url(#nwc)"/>` : html`<text dy="5" text-anchor="middle" class="nwt">${n.name.slice(0, 3)}</text>`}
+              <text y="46" text-anchor="middle" class="nwt">${n.name}</text><text y="62" text-anchor="middle" class="nws">${tot} player${tot > 1 ? "s" : ""}${n.league ? " · league" : ""}</text></g>`; })}
+        </g></svg></div>
+      <aside class="panel pad chp" aria-live="polite">${N ? html`<h3>${N.name}</h3><p class="muted small">${N.league ? "League" : "Club"} · player affiliations</p>
+          ${N.current.length ? html`<h4>Currently ${N.league ? "in" : "at"} ${N.name}</h4><ul class="chlist">${N.current.map(n => html`<li key=${n}><a href=${pLink(C.byName[n])}>${n}</a></li>`)}</ul>` : ""}
+          ${N.former.length ? html`<h4>Formerly ${N.league ? "in" : "at"} ${N.name}</h4><ul class="chlist">${N.former.map(n => html`<li key=${n}><a href=${pLink(C.byName[n])}>${n}</a></li>`)}</ul>` : ""}
+          <button class="btn sm o" onClick=${() => setSel(null)}>Back to all</button>`
+        : html`<h3>Select a club or league</h3><p class="muted small">${lg.length} league${lg.length === 1 ? "" : "s"} (inner ring) · ${cl.length} club${cl.length === 1 ? "" : "s"} (outer ring). Thicker lines = more players.</p>`}</aside></div>`}
+    <//></main>`;
+}
+PAGES.network = Network;
+
+window.CFC_SQUAD = { netData, chemEdges, ls, sec, plays, isAvail, fill, roleCount };
 })();

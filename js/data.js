@@ -193,6 +193,7 @@ window.CLUB_DATA = {
     "1-3-1-1":  [["GK"], ["CB"], ["LDM", "CDM", "RDM"], ["CAM"], ["ST"]],
     "2-1-1-2":  [["GK"], ["CB", "CB"], ["CDM"], ["CAM"], ["ST", "ST"]],
     "2-2-1-1":  [["GK"], ["CB", "CB"], ["CDM", "CDM"], ["CAM"], ["ST"]],
-    "3-1-1-1":  [["GK"], ["LB", "CB", "RB"], ["CDM"], ["CAM"], ["ST"]]
+    "3-1-1-1":  [["GK"], ["LB", "CB", "RB"], ["CDM"], ["CAM"], ["ST"]],
+    "2-1-3-1":  [["GK"], ["CB", "CB"], ["CDM"], ["LM", "RM"], ["ST"]]   // 7 including the keeper: wide midfielders
   }
 };

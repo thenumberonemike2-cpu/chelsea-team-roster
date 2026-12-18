@@ -162,7 +162,7 @@ Every publish is written to `cfc_audit`. Setup: see `SUPABASE-SETUP.md`.
 The GitHub/`data.js` route keeps working as a fallback.
 
 ## 7-a-side
-Matches are 7-a-side (keeper + 6). `FORMATIONS` in `js/data.js` lists all 23 possible shapes. The Starting 7 page, the lineup editor and the Tactical lab all use them, and each has a formation dropdown. Tactics plans saved in a browser from the old 11-a-side version reset to the new format.
+Matches are 7-a-side (keeper + 6). `FORMATIONS` in `js/data.js` lists 24 shapes (all 23 standard ones plus the club's 2-1-3-1). The Starting 7 page, the lineup editor and the Tactical lab all use them, and each has a formation dropdown. Tactics plans saved in a browser from the old 11-a-side version reset to the new format.
 
 ## Cache busting
 After editing `js/*.js` or `css/style.css`, change the `?v=…` number on the `<script>` and `<link>` tags in `index.html`. Phones then pick up the new version straight away, instead of after GitHub's cache expires (up to 10 minutes).
