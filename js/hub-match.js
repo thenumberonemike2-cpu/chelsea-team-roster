@@ -7,6 +7,7 @@ const PAGES = window.CFC_PAGES, TEAM = C.TEAM;
 const ls = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return "your time zone"; } })();
 const cn = k => C.clubName(k);
+const safe = u => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
 const low = s => String(s || "").toLowerCase();
 const keyOf = n => (Object.entries(CLUBS).find(([k, c]) => k === low(n) || low(c.name) === low(n)) || [null])[0];
 const d0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -458,6 +459,50 @@ function Competitions() {
     <//></main>`;
 }
 PAGES.competitions = Competitions;
+
+/* ================= 14. Match replay centre ================= */
+const season = r => r.season || ((/\bS\d+\b/i.exec(r.comp || "") || [""])[0].toUpperCase()) || "Season not recorded";
+function GoalReplay({ g }) { // animates ONLY recorded positions; interpolates between recorded samples
+  const R = g.replay, ball = (R && R.ball) || [], pl = (R && R.players) || {}, T = Math.max(0, ...ball.map(b => b[0]), ...Object.values(pl).flat().map(p => p[0]));
+  const [t, setT] = useState(0), [run, setRun] = useState(false);
+  useEffect(() => { if (!run) return; let raf, t0 = performance.now() - t * 1000; const f = n => { const s = (n - t0) / 1000; if (s >= T) { setT(T); setRun(false); return; } setT(s); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, [run]);
+  const at = (tr, s) => { if (!tr.length) return null; if (s <= tr[0][0]) return tr[0]; for (let i = 1; i < tr.length; i++) if (s <= tr[i][0]) { const a = tr[i - 1], b = tr[i], k = (s - a[0]) / ((b[0] - a[0]) || 1); return [s, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; } return tr[tr.length - 1]; };
+  if (ball.length < 2) return html`<p class="nrc">No recorded ball positions for this goal, so there's no 2D replay. Positions are never invented.</p>`;
+  const b = at(ball, t);
+  return html`<div class="grp"><svg viewBox="0 0 100 150" class="mini" role="img" aria-label=${`2D replay of ${g.scorer}'s goal from recorded positions`}><rect width="100" height="150" class="pg"/><line x1="0" y1="75" x2="100" y2="75" class="pl"/><circle cx="50" cy="75" r="12" class="pl"/><rect x="25" y="0" width="50" height="22" class="pl"/><rect x="25" y="128" width="50" height="22" class="pl"/>
+      <polyline points=${ball.filter(p => p[0] <= t).map(p => `${p[1]},${150 - p[2] * 1.5}`).join(" ")} class="gtrail"/>
+      ${Object.entries(pl).map(([n, tr]) => { const p = at(tr, t); return p && html`<g key=${n}><circle cx=${p[1]} cy=${150 - p[2] * 1.5} r="3.2" class=${n === g.scorer ? "gps" : "gpp"}/><text x=${p[1]} y=${150 - p[2] * 1.5 - 5} class="gpt" text-anchor="middle">${n}</text></g>`; })}
+      <circle cx=${b[1]} cy=${150 - b[2] * 1.5} r="2" class="gball"/></svg>
+    <div class="btns"><button class="btn sm mag" onClick=${() => { if (t >= T) setT(0); setRun(!run); }}>${run ? "Pause" : t >= T && t > 0 ? "Replay" : "▶ Play"}</button><input type="range" min="0" max=${T} step="0.05" value=${t} aria-label="Replay position" onInput=${e => { setRun(false); setT(+e.target.value); }}/></div>
+    <p class="muted small">Animated from ${ball.length} recorded ball positions${Object.keys(pl).length ? ` and ${Object.keys(pl).length} players' recorded positions` : ""}.</p></div>`;
+}
+function Replays() {
+  const rs = C.sortedResults(), comps = [...new Set(rs.map(r => r.comp).filter(Boolean))], seasons = [...new Set(rs.map(season))];
+  const [comp, setComp] = useState("all"), [ss, setSs] = useState("all"), [open, setOpen] = useState(null);
+  const vids = r => (D.MEDIA || []).filter(m => m.match === r.date && safe(m.url));
+  const list = rs.filter(r => (comp === "all" || r.comp === comp) && (ss === "all" || season(r) === ss));
+  const rep = r => (D.REPORTS || []).find(x => x.date === r.date && (keyOf(x.opponent) || x.opponent) === (keyOf(r.opponent) || r.opponent));
+  const link = (u, t) => safe(u) ? html`<a class="btn sm o" href=${safe(u)} target="_blank" rel="noopener noreferrer" data-video="1">${t} ↗</a>` : "";
+  return html`<main class="page"><${Hero} sm kick="MATCHES" title="REPLAY CENTRE"><p>Every recorded match: recordings, highlights, goals, saves, screenshots, commentary and reports, with 2D goal replays where real positional data exists.</p><//>
+    <${Band} first>${!rs.length ? html`<${Empty} icon="play" title="No matches recorded">Results (with optional video, highlights, screenshots and commentary) appear here automatically.<//>` : html`
+      <div class="anctl">${comps.length > 1 && html`<label class="fl"><span>Competition</span><select value=${comp} onChange=${e => setComp(e.target.value)}><option value="all">All</option>${comps.map(c => html`<option key=${c}>${c}</option>`)}</select></label>`}
+        ${seasons.length > 1 && html`<label class="fl"><span>Season</span><select value=${ss} onChange=${e => setSs(e.target.value)}><option value="all">All</option>${seasons.map(c => html`<option key=${c}>${c}</option>`)}</select></label>`}</div>
+      ${list.map((r, i) => { const k = r.date + r.opponent, o = open === k, v = vids(r), R = rep(r), gl = r.goals || [];
+        return html`<section key=${k} class="panel rpl"><button class="rplh" aria-expanded=${o} onClick=${() => setOpen(o ? null : k)}><span class=${"res " + C.resultOf(r)}>${C.resultOf(r)}</span><b>${vs(r)} ${r.home === false ? `${r.against}–${r.for}` : `${r.for}–${r.against}`}</b><small class="muted">${r.date} · ${r.comp || ""} · ${season(r)}</small>
+            <span class="rplm">${(r.video || v.some(m => m.category === "full-match")) ? "🎥" : ""}${(r.highlights || v.length) ? "▶" : ""}${(r.screenshots || []).length ? "🖼" : ""}${R || r.report ? "📝" : ""}</span></button>
+          ${o && html`<div class="rplb">
+            <div class="btns">${link(r.video, "Full match")}${link(r.highlights, "Highlights")}${v.map(m => html`<span key=${m.id || m.url}>${link(m.url, m.title)}</span>`)}${!r.video && !r.highlights && !v.length ? html`<span class="nrc">No recordings or highlights linked.</span>` : ""}</div>
+            <div class="angrid">
+              <section class="an"><h3>Goals</h3>${gl.length ? gl.map((g, j) => html`<details key=${j} class="rplg"><summary>⚽ ${g.min != null ? g.min + "' " : ""}${g.scorer}${g.assist ? ` (assist ${g.assist})` : ""}</summary><${GoalReplay} g=${g}/></details>`) : html`<p class="nrc">No goals recorded.</p>`}</section>
+              <section class="an"><h3>Saves</h3>${r.saves ? html`<ul class="anl">${Object.entries(r.saves).map(([n, s]) => html`<li key=${n}><span>${n}</span><b>${s}</b></li>`)}</ul>` : html`<p class="nrc">No saves recorded.</p>`}</section>
+              <section class="an"><h3>Commentary</h3>${r.commentary ? html`<p>${r.commentary}</p>` : (r.events || []).some(e => e.text) ? html`<ul class="scl">${r.events.filter(e => e.text).map((e, j) => html`<li key=${j}>${e.min}' ${e.text}</li>`)}</ul>` : html`<p class="nrc">No commentary recorded.</p>`}</section>
+              <section class="an"><h3>Match report</h3>${R ? html`<pre class="rptx">${R.text}</pre>` : r.report ? html`<p>${r.report}</p>` : html`<p class="nrc">No report yet. <a href="#reports">Write one →</a></p>`}</section>
+            </div>
+            ${(r.screenshots || []).length ? html`<h3>Screenshots</h3><div class="rpls">${r.screenshots.filter(x => /^(assets\/|https:\/\/)/.test(x.src || "")).map((x, j) => html`<figure key=${j}><img src=${x.src} alt=${x.caption || "Match screenshot"} loading="lazy"/>${x.caption ? html`<figcaption>${x.caption}</figcaption>` : ""}</figure>`)}</div>` : ""}</div>`}</section>`; })}
+      ${!list.length && html`<p class="nrc">No matches for these filters.</p>`}`}
+    <//></main>`;
+}
+PAGES.replays = Replays;
 
 window.CFC_MATCH = { buildReport, printEl, facts, preview, crest, brand, drawQR, passCard, events, conflicts, ics, keyOf, ls, TZ, vs, fmtD, fmtT };
 })();

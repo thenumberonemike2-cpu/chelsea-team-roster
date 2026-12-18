@@ -95,7 +95,9 @@ window.CLUB_DATA = {
        formation "2-3-1", captain "vivid", lineup ["names", …starters], subs [{ on: "name", off: "name", min: 20 }],
        positions { name: "CB" }, ratings { name: 7.5 }, saves { name: 4 },
        goals[i].x / .y = where the shot was taken (0–100 across / 0–100 up the pitch),
-       heat { name: [[x, y], …] } recorded touch positions (0–100), cards [{ player, type: "yellow" | "red", min }] */
+       heat { name: [[x, y], …] } recorded touch positions (0–100), cards [{ player, type: "yellow" | "red", min }],
+       season "S6", video "https://…" (full match), highlights "https://…", screenshots [{ src: "assets/…", caption: "" }], commentary "text",
+       goals[i].replay = { ball: [[t, x, y], …], players: { name: [[t, x, y], …] } } — RECORDED positions only (t = seconds); powers the 2D goal replay */
   RESULTS: [],
 
   /* Training sessions (calendar). start = ISO time WITH timezone.
