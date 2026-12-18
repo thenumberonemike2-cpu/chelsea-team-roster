@@ -2,7 +2,7 @@
 
 Every item from the two prompts. Statuses: **Completed** = built, tested desktop + phone, deployed · **Tested** = built + tested · **Implemented** = built, testing pending · **In development** · **Not started** · **Requires external configuration** = works once your Supabase / Discord settings are in place.
 
-**Totals:** Not started: 308 · In development: 161 · Tested: 9 · Requires external configuration: 1 · Completed: 3
+**Totals:** Not started: 253 · In development: 148 · Tested: 73 · Requires external configuration: 2 · Completed: 6
 
 # Part A — Account & membership system
 
@@ -10,36 +10,36 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Supabase Auth (no frontend-only login) | In development | Shared client js/auth.js written |
-| Sign in with Discord (primary) | In development | PKCE flow written; needs Discord OAuth app + Supabase provider |
-| Email registration | Not started |  |
-| Email login | Not started |  |
-| Email verification | Not started |  |
-| Password recovery | Not started |  |
-| Remember me | Not started |  |
-| Secure session management | Not started |  |
-| Sign out | Not started |  |
-| Account deletion | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Optional two-factor authentication | Not started |  |
-| Public site works without an account | Not started |  |
+| Supabase Auth (no frontend-only login) | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Sign in with Discord (primary) | Requires external configuration | PKCE flow built + tested with a mock; needs your Discord OAuth app + Supabase Discord provider (see ACCOUNTS-SETUP.md) |
+| Email registration | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Email login | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Email verification | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Password recovery | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Remember me | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Secure session management | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Sign out | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Account deletion | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Optional two-factor authentication | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected; staff permissions require the second step once it's on (database-enforced, 4 checks) |
+| Public site works without an account | Completed | Every public page works signed out (crawl of all pages) |
 
 ## A2. Account navigation
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Account button top-right | Not started |  |
-| Signed out: Sign In / Create Account | Not started |  |
-| Signed in: avatar + username | Not started |  |
-| Animated dropdown | Not started |  |
-| My Profile | Not started |  |
+| Account button top-right | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Signed out: Sign In / Create Account | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Signed in: avatar + username | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Animated dropdown | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| My Profile | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | My Dashboard | Not started |  |
-| Notifications | Not started |  |
+| Notifications | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | My Schedule | Not started |  |
 | Achievements | Not started |  |
-| Account Settings | Not started |  |
-| Management Dashboard (if authorised) | Not started |  |
-| Sign Out | Not started |  |
-| Smooth transitions + hover effects | Not started |  |
+| Account Settings | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Management Dashboard (if authorised) | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Sign Out | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Smooth transitions + hover effects | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A3. Account roles
 
@@ -66,13 +66,13 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Item | Status | Notes |
 | --- | --- | --- |
 | Discord account connection | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Roblox username | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Roblox profile link | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Verification request | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Roblox username | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Roblox profile link | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Verification request | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Management approval | In development | Database + security policies done and tested (118 checks); website screens not built yet |
 | Verified player badge | In development | Database + security policies done and tested (118 checks); website screens not built yet |
 | Connection to an existing roster profile | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Website users never auto-added to the official roster | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Website users never auto-added to the official roster | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | League registrations stay with the leagues | In development | Database + security policies done and tested (118 checks); website screens not built yet |
 
 ## A5. Personal player dashboard  ·  `#account`
@@ -109,8 +109,8 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Display name | Not started |  |
-| Profile picture | Not started |  |
+| Display name | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Profile picture | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Favourite player | Not started |  |
 | Favourite position | Not started |  |
 | Match predictions | Not started |  |
@@ -137,21 +137,21 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Awards | Not started |  |
 | Management messages | Not started |  |
 | Website updates | Not started |  |
-| Unread counter | Not started |  |
-| Mark as read | Not started |  |
-| Mark all as read | Not started |  |
-| Preferences | Not started |  |
-| History | Not started |  |
-| Animated dropdown | Not started |  |
+| Unread counter | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Mark as read | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Mark all as read | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Preferences | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| History | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Animated dropdown | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A9. Official team rules  ·  `#rules`
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Rules page | Not started |  |
-| Comms rule included word for word | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Verified players acknowledge the rules | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Accepted version + date stored | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Rules page | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Comms rule included word for word | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Verified players acknowledge the rules | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Accepted version + date stored | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Management updates rules + asks for re-acknowledgement | In development | Database + security policies done and tested (118 checks); website screens not built yet |
 
 ## A10. Management (accounts)  ·  `#control`
@@ -187,38 +187,38 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Display name | Not started |  |
-| Profile picture | Not started |  |
-| Connected Discord | Not started |  |
-| Roblox username | Not started |  |
-| Password | Not started |  |
-| Timezone | Not started |  |
-| Notification preferences | Not started |  |
-| Profile visibility | Not started |  |
-| Theme | Not started |  |
-| Graphics quality | Not started |  |
-| Animation intensity | Not started |  |
-| Radio preferences | Not started |  |
-| Sound effects | Not started |  |
-| Account deletion | Not started |  |
-| Account-wide vs this-device settings | Not started |  |
+| Display name | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Profile picture | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Connected Discord | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Roblox username | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Password | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Timezone | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Notification preferences | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Profile visibility | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Theme | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Graphics quality | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Animation intensity | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Radio preferences | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Sound effects | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Account deletion | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Account-wide vs this-device settings | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A13. Visual design
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Cinematic login background | Not started |  |
-| Chelsea crest | Not started |  |
-| Premium login cards | Not started |  |
-| Discord purple button | Not started |  |
-| Animated input borders | Not started |  |
-| Smooth login/register transitions | Not started |  |
-| Animated profile badges | Not started |  |
+| Cinematic login background | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Chelsea crest | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Premium login cards | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Discord purple button | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Animated input borders | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Smooth login/register transitions | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Animated profile badges | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Premium dashboard cards | Not started |  |
-| Loading animations | Not started |  |
-| Success + error notifications | Not started |  |
-| Mobile layouts | Not started |  |
-| Interface sounds (when enabled) | Not started |  |
+| Loading animations | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Success + error notifications | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Mobile layouts | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
+| Interface sounds (when enabled) | Tested | Uses the existing sound-effects system |
 
 ## A14. Security and privacy
 
@@ -235,7 +235,7 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Rate limiting | In development | Supabase Auth limits + database limits (verification, notifications) |
 | Protected sessions | In development | PKCE + token refresh |
 | Minimal personal data | In development | No real names, ages or addresses collected |
-| Account deletion | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Account deletion | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Minors considered | In development | No age/real-world data asked |
 
 ## A15. Technical
@@ -249,8 +249,8 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Existing data preserved | Tested | Re-run safe; 106 older checks still pass |
 | Starting 7 + all formations kept | Completed |  |
 | No features removed | In development |  |
-| Fallback when Supabase isn't configured | Not started |  |
-| No pretend auth before setup | In development |  |
+| Fallback when Supabase isn't configured | Completed | Clear 'accounts aren't switched on yet' message; no pretend sign-in |
+| No pretend auth before setup | Completed |  |
 
 # Part B — Chelsea Control Centre
 
@@ -574,7 +574,7 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | Rules updates | In development | Database + security policies done and tested (118 checks); website screens not built yet |
 | Scheduling | In development | Database + security policies done and tested (118 checks); website screens not built yet |
 | Preview | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| History | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| History | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## B19. Feature management
 

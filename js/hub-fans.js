@@ -10,25 +10,11 @@ const cfg = () => C.sbCfg();
 const low = s => String(s || "").toLowerCase();
 
 /* ---------- fan accounts (separate from club admins; any Supabase account) ---------- */
-const fanAuth = (() => {
-  const K = "cfc:fan-session"; let s = null; try { s = JSON.parse(localStorage.getItem(K)); } catch (e) {}
-  const subs = new Set(), save = v => { s = v; try { v ? localStorage.setItem(K, JSON.stringify(v)) : localStorage.removeItem(K); } catch (e) {} subs.forEach(f => f(v)); };
-  const auth = async (path, body, tok) => { const c = cfg(); const r = await fetch(`${c.url}/auth/v1/${path}`, { method: "POST", headers: { apikey: c.anonKey, "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify(body || {}) });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.msg || j.message || "Request failed"); return j; };
-  const keep = t => save({ token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000, uid: t.user.id, email: t.user.email });
-  async function fresh() { if (!s) return null; if (Date.now() < s.exp) return s;
-    try { keep(await auth("token?grant_type=refresh_token", { refresh_token: s.refresh })); return s; } catch (e) { save(null); return null; } }
-  async function req(method, path, body, prefer) { const ss = await fresh(), c = cfg();
-    const r = await fetch(`${c.url}/rest/v1/${path}`, { method, headers: { apikey: c.anonKey, Authorization: "Bearer " + (ss ? ss.token : c.anonKey), "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
-    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(r.status === 401 || r.status === 403 || /row-level security/.test(j.message || "") ? "Not allowed (closed, past the deadline, or already done)." : j.message || "Request failed (" + r.status + ")"); }
-    return r.status === 204 ? null : r.json().catch(() => null); }
-  return {
-    get: () => s, sub: f => { subs.add(f); return () => subs.delete(f); },
-    async signUp(email, password) { const t = await auth("signup", { email, password }); if (t.access_token) { keep(t); return "in"; } return "confirm"; },
-    async signIn(email, password) { keep(await auth("token?grant_type=password", { email, password })); },
-    async signOut() { const ss = s; save(null); if (ss) auth("logout", {}, ss.token).catch(() => {}); },
-    req, rpc: (fn, args) => req("POST", "rpc/" + fn, args || {})
-  };
+const fanAuth = (() => { // same account as the rest of the site (js/auth.js)
+  const A = window.CFC_AUTH, view = s => (s ? { token: s.token, uid: s.uid, email: s.email } : null);
+  const req = async (...a) => { try { return await A.req(...a); } catch (e) { throw /isn't allowed/.test(e.message) ? new Error("Not allowed (closed, past the deadline, or already done).") : e; } };
+  return { get: () => view(A.session()), sub: f => A.sub(s => f(view(s))), signUp: (e, p) => A.signUp(e, p, true), signIn: (e, p) => A.signIn(e, p, true), signOut: () => A.signOut(),
+    req, rpc: (fn, args) => req("POST", "rpc/" + fn, args || {}) };
 })();
 function useFan() { const [s, set] = useState(fanAuth.get()); useEffect(() => fanAuth.sub(set), []); return s; }
 const NoBackend = ({ what, admin }) => html`<${Empty} icon="users" title="Needs the club's online database">${what} ${admin ? "save to" : "work with fan accounts stored securely in"} the club's Supabase project. Once management connects it (see SUPABASE-SETUP.md), this page goes live. Nothing is faked or stored only in your browser.<//>`;

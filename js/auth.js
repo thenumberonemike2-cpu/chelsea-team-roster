@@ -9,7 +9,7 @@
   let s = ls.get(localStorage, K) || ls.get(sessionStorage, K), me = s ? ls.get(sessionStorage, MEK) : null;
   const subs = new Set(), emit = () => { subs.forEach(f => { try { f(s, me); } catch (e) {} }); dispatchEvent(new Event("cfc:auth")); };
   const save = v => { s = v; ls.set(localStorage, K, null); ls.set(sessionStorage, K, null); if (v) ls.set(v.remember ? localStorage : sessionStorage, K, v); if (!v) { me = null; ls.set(sessionStorage, MEK, null); } emit(); };
-  const keep = (t, remember) => save({ token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000, uid: t.user.id, email: t.user.email, provider: (t.user.app_metadata || {}).provider || "email", remember: remember !== false });
+  const keep = (t, remember, mfa) => save({ mfa: mfa || undefined, token: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000, uid: t.user.id, email: t.user.email, provider: (t.user.app_metadata || {}).provider || "email", remember: remember !== false });
   const nice = (j, st) => { const m = j.error_description || j.msg || j.message || j.error || ""; if (/Invalid login credentials/i.test(m)) return "Wrong email or password.";
     if (/Email not confirmed/i.test(m)) return "Please confirm your email first (check your inbox)."; if (/rate limit|too many/i.test(m) || st === 429) return "Too many attempts. Please wait a minute and try again.";
     if (/already registered/i.test(m)) return "An account with this email already exists. Try signing in."; if (/Password should be/i.test(m)) return m; return m || "Something went wrong (" + st + ")."; };
@@ -28,6 +28,8 @@
   const home = () => location.origin + location.pathname;
   const jwt = t => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) { return {}; } };
 
+  // Second step still needed for this fresh token? (checked before the session is stored, so nothing treats it as signed in)
+  async function needs(t) { try { const u = await auth("user", null, "GET", t.access_token); const v = (u.factors || []).filter(x => x.factor_type === "totp" && x.status === "verified"); return v.length && jwt(t.access_token).aal !== "aal2" ? v[0].id : false; } catch (e) { return false; } }
   // Who am I: profile, role, permissions (read from the database; used only to show/hide UI — the database enforces).
   async function loadMe() { if (!s) return null;
     try { let p = (await req("GET", `cfc_profiles?select=*&user_id=eq.${s.uid}`) || [])[0];
@@ -39,12 +41,12 @@
     } catch (e) { return me; } }
 
   const A = {
-    configured: () => !!cfg(), session: () => (cfg() ? s : null), me: () => (cfg() && s ? me : null), sub: f => { subs.add(f); return () => subs.delete(f); },
+    configured: () => !!cfg(), session: () => (cfg() && s && !s.mfa ? s : null), pending: () => (cfg() && s && s.mfa ? s : null), me: () => (cfg() && s && !s.mfa ? me : null), sub: f => { subs.add(f); return () => subs.delete(f); },
     has: p => !!(me && !me.suspended && (me.perms.includes("*") || me.perms.includes(p))), loadMe, req, rpc, fresh,
     async signUp(email, password, remember, name) { const ch = await pkce();
       const t = await auth(`signup?redirect_to=${encodeURIComponent(home())}`, { email, password, data: name ? { full_name: name } : {}, code_challenge: ch, code_challenge_method: "s256" });
       if (t.access_token) { keep(t, remember); await loadMe(); return "in"; } return "confirm"; },
-    async signIn(email, password, remember) { keep(await auth("token?grant_type=password", { email, password }), remember); await loadMe(); return A.mfaNeeded(); },
+    async signIn(email, password, remember) { const t = await auth("token?grant_type=password", { email, password }), f = await needs(t); keep(t, remember, f); if (!f) await loadMe(); return f; },
     async discord(remember) { if (!cfg()) throw new Error("Accounts aren't set up on this site yet."); const ch = await pkce();
       ls.set(localStorage, RK, { hash: location.hash && !/^#(login|register)/.test(location.hash) ? location.hash : "#account", remember: remember !== false });
       location.assign(`${cfg().url}/auth/v1/authorize?provider=discord&redirect_to=${encodeURIComponent(home())}&code_challenge=${ch}&code_challenge_method=s256&scopes=identify%20email`); },
@@ -58,7 +60,7 @@
     async factors() { const ss = await fresh(); const u = await auth("user", null, "GET", ss.token); return (u.factors || []).filter(f => f.factor_type === "totp"); },
     async mfaEnroll() { const ss = await fresh(); return auth("factors", { factor_type: "totp", friendly_name: "Authenticator " + new Date().toISOString().slice(0, 10) }, "POST", ss.token); },
     async mfaVerify(factorId, code) { const ss = await fresh(); const c = await auth(`factors/${factorId}/challenge`, {}, "POST", ss.token);
-      const t = await auth(`factors/${factorId}/verify`, { challenge_id: c.id, code: String(code).replace(/\D/g, "") }, "POST", ss.token); keep(t, s.remember); await loadMe(); },
+      const t = await auth(`factors/${factorId}/verify`, { challenge_id: c.id, code: String(code).replace(/\D/g, "") }, "POST", ss.token); keep(t, s.remember); await loadMe(); }, // keep() drops the pending-MFA flag
     async mfaRemove(factorId) { const ss = await fresh(); await auth(`factors/${factorId}`, null, "DELETE", ss.token); },
     async mfaNeeded() { if (!s) return false; try { const f = (await A.factors()).filter(x => x.status === "verified"); return f.length && jwt(s.token).aal !== "aal2" ? f[0].id : false; } catch (e) { return false; } },
     redirectError: null,
@@ -67,11 +69,11 @@
       if (!code && !err) return false; const back = ls.get(localStorage, RK) || {}; ls.set(localStorage, RK, null);
       ["code", "error", "error_code", "error_description", "type"].forEach(k => u.searchParams.delete(k));
       if (err) { A.redirectError = err.replace(/\+/g, " "); history.replaceState(null, "", u.pathname + u.search + "#login"); return true; }
-      try { const t = await auth("token?grant_type=pkce", { auth_code: code, code_verifier: ls.get(localStorage, VK) }); ls.set(localStorage, VK, null); keep(t, back.remember !== false); await loadMe();
+      try { const t = await auth("token?grant_type=pkce", { auth_code: code, code_verifier: ls.get(localStorage, VK) }); ls.set(localStorage, VK, null); { const f = await needs(t); keep(t, back.remember !== false, f); if (f) { history.replaceState(null, "", u.pathname + u.search + "#login"); dispatchEvent(new HashChangeEvent("hashchange")); return true; } } await loadMe();
         history.replaceState(null, "", u.pathname + u.search + (A.recovering() ? "#account~security" : back.hash || "#account"));
       } catch (e) { A.redirectError = /code verifier|flow state/i.test(e.message) ? "That link was opened in a different browser. Please sign in here instead." : e.message; history.replaceState(null, "", u.pathname + u.search + "#login"); }
       dispatchEvent(new HashChangeEvent("hashchange")); return true; }
   };
   window.CFC_AUTH = A;
-  if (cfg()) { A.handleRedirect().then(done => { if (!done && s) loadMe(); }); }
+  if (cfg()) { A.handleRedirect().then(done => { if (!done && s && !s.mfa) loadMe(); }); }
 })();

@@ -199,7 +199,7 @@ const Disc = ({ p, c }) => html`<span class="disc" style=${{ "--c": c || POS[p.p
 const Av = ({ p }) => p.photo ? html`<img class="av" src=${p.photo} alt="" loading="lazy" draggable="false"/>` : html`<span class="av">${(CLUBS[keyBadge(p)] || {}).img ? html`<img src=${CLUBS[keyBadge(p)].img} alt="" draggable="false"/>` : html`<span class="mono" style=${{ width: "70%", height: "70%" }}>${initials(p.name)}</span>`}</span>`;
 const Arm = ({ n }) => { const c = captainOf(n); return c ? html`<span class=${"arm" + (c === "VC" ? " v" : "")} title=${c === "C" ? "Captain" : "Vice-captain"}>${c}</span>` : null; };
 const Ico = ({ d }) => html`<svg viewBox="0 0 24 24" fill="none" stroke="#d6b25e" stroke-width="1.6" aria-hidden="true"><path d=${d}/></svg>`;
-const I = { play: "M6 4l14 8-14 8z", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2", users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.6", cal: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5", ball: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4 4 3-1.5 5h-5L8 10z", news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7", swap: "M4 8h14l-3-3M20 16H6l3 3", cup: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2" };
+const I = { play: "M6 4l14 8-14 8z", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2", users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.6", cal: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5", ball: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4 4 3-1.5 5h-5L8 10z", news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7", swap: "M4 8h14l-3-3M20 16H6l3 3", cup: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2" , bell: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0", shield: "M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z", lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"};
 const Empty = ({ icon, title, art, children }) => html`<div class="empty">${art ? html`<img class="eart" src=${art} alt="" loading="lazy"/>` : html`<${Ico} d=${I[icon || "cal"]}/>`}<b>${title}</b><p>${children}</p></div>`;
 const Cup = () => html`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 6h28v14a14 14 0 0 1-28 0z" fill="#d6b25e"/><path d="M18 10H8a10 10 0 0 0 10 12M46 10h10a10 10 0 0 1-10 12" fill="none" stroke="#d6b25e" stroke-width="4"/><rect x="28" y="34" width="8" height="12" fill="#b8932a"/><rect x="18" y="46" width="28" height="8" fill="#d6b25e"/><rect x="14" y="54" width="36" height="6" fill="#b8932a"/></svg>`;
 const Form = ({ s }) => html`<span class="form">${String(s || "").toUpperCase().split("").filter(c => /[WDL]/.test(c)).slice(-5).map((c, i) => html`<span key=${i} class=${"res " + c}>${c}</span>`)}</span>`;
@@ -324,7 +324,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const HUBS = { fans: ["vote", "predict", "fan", "manage"], club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room", "hq", "kits", "stadium"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
+const HUBS = { account: ["login", "register", "account", "rules"], fans: ["vote", "predict", "fan", "manage"], club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room", "hq", "kits", "stadium"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
 const HUB_OF = Object.fromEntries(Object.entries(HUBS).flatMap(([f, rs]) => rs.map(r => [r, f])));
 const ROUTES = [...Object.keys(HUB_OF), "home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
@@ -340,6 +340,7 @@ function Nav({ route }) {
   const [open, setOpen] = useState(false);
   const box = useRef(), [ind, setInd] = useState(null);
   useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; }, [open]);
+  useEffect(() => setOpen(false), [route]); // any navigation closes the phone menu
   useLayoutEffect(() => { const place = () => { const el = box.current && box.current.querySelector(`[data-top="${topOf(route)}"]`);
       if (!el) { setInd(null); return; } const a = box.current.getBoundingClientRect(), b = el.getBoundingClientRect(); setInd({ left: b.left - a.left + 12, width: b.width - 24 }); };
     place(); addEventListener("resize", place); const t = setTimeout(place, 400); return () => { removeEventListener("resize", place); clearTimeout(t); }; }, [route]);
@@ -352,9 +353,30 @@ function Nav({ route }) {
             <div class="menu">${sub.map(([s, st], j) => html`<a key=${s} style=${{ "--i": j }} href=${"#" + s} aria-current=${route === s ? "page" : null}>${st}</a>`)}</div></div>`
         : html`<a key=${k} data-top=${k} href=${"#" + k} aria-current=${route === k ? "page" : null}>${t}</a>`)}
       <button class="srch" aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" onClick=${() => { setOpen(false); dispatchEvent(new Event("cfc:search")); }}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <${AccountNav} route=${route}/>
       <a class="cta" href="#recruitment" aria-current=${route === "recruitment" ? "page" : null}>Join the club</a>
       ${ind && html`<span class="ind" style=${{ left: ind.left + "px", width: ind.width + "px" }}></span>`}
     </nav></div></header>`;
+}
+function AccountNav({ route }) { // top-right account button: sign in / create account, or avatar + menu with unread counter
+  const A = window.CFC_AUTH, [, re] = useState(0), [open, setOpen] = useState(false), [unread, setUnread] = useState(0), box = useRef();
+  useEffect(() => A.sub(() => re(x => x + 1)), []);
+  const ss = A.session(), m = A.me(), uid = ss && ss.uid;
+  useEffect(() => { if (!uid) return setUnread(0); const f = () => A.rpc("cfc_unread_count").then(n => setUnread(+n || 0)).catch(() => {});
+    f(); const t = setInterval(f, 60000); addEventListener("focus", f); addEventListener("cfc:notif", f); return () => { clearInterval(t); removeEventListener("focus", f); removeEventListener("cfc:notif", f); }; }, [uid]);
+  useEffect(() => { if (uid) A.rpc("cfc_unread_count").then(n => setUnread(+n || 0)).catch(() => {}); }, [route]);
+  useEffect(() => { if (!open) return; const f = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }; const k = e => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", f); addEventListener("keydown", k); return () => { document.removeEventListener("pointerdown", f); removeEventListener("keydown", k); }; }, [open]);
+  useEffect(() => setOpen(false), [route]);
+  const name = ss ? (m ? m.display_name : "My account") : "Sign in", av = m && m.avatar_url;
+  const items = !ss ? [["login", "Sign in", "user"], ["register", "Create account", "cog"]] : [["account", "My profile", "user"], ["account~dashboard", "My dashboard", "grid"], ["account~notifications", "Notifications", "bell", unread], ["account~schedule", "My schedule", "cal"],
+    ["account~achievements", "Achievements", "cup"], ["account~settings", "Account settings", "cog"], ...(A.has("view_dashboard") ? [["control", "Management dashboard", "shield"]] : [])];
+  return html`<div class=${"acn " + (ss ? "in" : "out") + (open ? " open" : "")} ref=${box}>
+    <button class="acbtn" aria-haspopup="true" aria-expanded=${open} onClick=${() => { setOpen(!open); sfx("click"); }}>
+      <span class="acav">${av ? html`<img src=${av} alt="" referrerpolicy="no-referrer"/>` : ss ? html`<b>${name.slice(0, 1).toUpperCase()}</b>` : html`<span class="aci user"></span>`}${unread ? html`<i class="acdot" aria-label=${unread + " unread"}>${unread > 9 ? "9+" : unread}</i>` : ""}</span>
+      <span class="acnm">${name}${ss ? html`<small>${m ? m.roleLabel : ""}</small>` : ""}</span></button>
+    <div class="acmenu" role="menu">${items.map(([h, t, ic, n], i) => html`<a key=${h} role="menuitem" href=${"#" + h} style=${{ "--i": i }} onClick=${() => setOpen(false)}><span class=${"aci " + ic}></span>${t}${n ? html`<em>${n}</em>` : ""}</a>`)}
+      ${ss && html`<button role="menuitem" class="acout" style=${{ "--i": items.length }} onClick=${() => { setOpen(false); A.signOut(); toast("Signed out"); location.hash = "#home"; }}><span class="aci out"></span>Sign out</button>`}</div></div>`;
 }
 function Atmo() {
   const [n, setN] = useState(() => getGfx().particles); useEffect(() => { const f = () => setN(getGfx().particles); addEventListener("cfc:gfx", f); return () => removeEventListener("cfc:gfx", f); }, []);
@@ -1535,7 +1557,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181743";
+const HUB_V = "202612181815";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1693,7 +1715,16 @@ function FFCredit() {
   const [, set] = useState(0); useEffect(() => { ffSync.subs.add(set); return () => ffSync.subs.delete(set); }, []);
   return ffSync.on ? html`<a class="ffcredit" href="#ff" title="Some entries are synced automatically from official league announcements"><img src="assets/footyflow/favicon-64.png" alt=""/>Powered by FootyFlow</a>` : null;
 }
-window.CFC = { D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
+const devicePrefs = { // this device's look + sound settings (accounts can save them account-wide)
+  get: () => { const g = getGfx(); let fx = "full", au = {}; try { fx = localStorage.getItem(FX_KEY) || "full"; au = JSON.parse(localStorage.getItem("cfc:audio")) || {}; } catch (e) {}
+    return { theme: g.theme, quality: g.quality || "", fx, sounds: !au.muted, music: !(au.on && au.on.music === false) }; },
+  apply: p => { if (!p) return; const g = { ...getGfx() }; if (p.theme && THEMES[p.theme]) g.theme = p.theme; if (p.quality && QUALITY[p.quality]) Object.assign(g, QUALITY[p.quality].g, { quality: p.quality });
+    saveGfx(g, ["full", "reduced", "off"].includes(p.fx) ? p.fx : null);
+    try { const au = JSON.parse(localStorage.getItem("cfc:audio")) || {}; if (typeof p.sounds === "boolean") au.muted = !p.sounds; if (typeof p.music === "boolean") au.on = { ...(au.on || {}), music: p.music }; localStorage.setItem("cfc:audio", JSON.stringify(au)); } catch (e) {}
+    dispatchEvent(new Event("cfc:gfx")); },
+  themes: () => Object.entries(THEMES).map(([k, t]) => [k, t.name]), qualities: () => Object.entries(QUALITY).map(([k, q]) => [k, q.name]) };
+if (window.CFC_AUTH) window.CFC_AUTH.sub((ss, m) => { try { if (m && m.prefs && m.prefs.site && !sessionStorage.getItem("cfc:prefs-applied")) { sessionStorage.setItem("cfc:prefs-applied", "1"); devicePrefs.apply(m.prefs.site); } } catch (e) {} });
+window.CFC = { devicePrefs, D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
   Hero, Band, H2, Empty, Badge, Disc, Av, Tags, Radar, Modal, Ico, I, Img, fonts, loadImg, cover, backdrop, goldText, txt, fit, brandRow, lineupCard, playerCard, sfx, adminSession, adminAuth, sbCfg, gated, useLayoutEffect,
   CONTENT, liveStore, useLive, EV, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
   ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
