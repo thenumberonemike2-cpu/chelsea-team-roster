@@ -365,5 +365,47 @@ function Analytics() {
 }
 PAGES.analytics = Analytics;
 
+/* ================= 31. Fantasy Chelsea ================= */
+const CHALLENGES = [
+  { id: "rfl", t: "RFL experience XI", d: "Every starter has played in the RFL (now or before).", ok: L => L.xi.every(n => n && [...C.byName[n].clubs, ...C.byName[n].former].includes("rfl")) },
+  { id: "natural", t: "Natural positions", d: "Every starter plays their primary position.", ok: L => L.xi.every((n, i) => n && C.byName[n].pos === ROLE(layout(L.f)[i].r)) },
+  { id: "travelled", t: "Well travelled", d: "Every starter has at least one other club or league on their record.", ok: L => L.xi.every(n => n && (C.byName[n].clubs.length + C.byName[n].former.length) > 0) },
+  { id: "bench", t: "Full bench", d: "Pick every substitute too.", ok: L => L.xi.every(Boolean) && L.subs.every(Boolean) }
+];
+function Fantasy({ setJob }) {
+  const F0 = C.officialL() ? C.officialL().f : fNames()[0], mk = f => ({ f, xi: Array(layout(f).length).fill(null), subs: Array(C.BENCH).fill(null) });
+  const fromHash = () => { const q = new URLSearchParams((decodeURIComponent(location.hash).split("~")[1]) || ""); const f = q.get("f"); if (!f || !FORMATIONS[f]) return null;
+    const L = mk(f), xi = (q.get("xi") || "").split(","), sb = (q.get("s") || "").split(","); L.xi = L.xi.map((_, i) => C.byName[xi[i]] ? xi[i] : null); L.subs = L.subs.map((_, i) => C.byName[sb[i]] ? sb[i] : null); return L; };
+  const [L, setL] = useState(() => { const h = fromHash(); if (h) return h; const v = ls.get("cfc:fantasy", null); return v && FORMATIONS[v.f] && v.xi && v.xi.length === layout(v.f).length ? v : mk(F0); });
+  const [strict, setStrict] = useState(() => ls.get("cfc:fantasy-strict", true)), [slot, setSlot] = useState(null);
+  const save = n => { setL(n); ls.set("cfc:fantasy", n); };
+  const slots = layout(L.f), used = new Set([...L.xi, ...L.subs].filter(Boolean));
+  const allowed = (p, i) => i == null || i >= 100 || !strict || plays(p, ROLE(slots[i].r));
+  const put = n => { if (slot == null) return; const x = [...L.xi], sb = [...L.subs]; [x, sb].forEach(a => { const j = a.indexOf(n); if (j >= 0) a[j] = null; });
+    if (slot >= 100) sb[slot - 100] = n; else x[slot] = n; save({ ...L, xi: x, subs: sb }); setSlot(null); };
+  const clear = i => { const x = [...L.xi], sb = [...L.subs]; if (i >= 100) sb[i - 100] = null; else x[i] = null; save({ ...L, xi: x, subs: sb }); };
+  const setF = f => { const n = mk(f), keep = L.xi.filter(Boolean); layout(f).forEach((s, i) => { const j = keep.findIndex(m => !strict || plays(C.byName[m], ROLE(s.r))); if (j >= 0) n.xi[i] = keep.splice(j, 1)[0]; }); n.subs = L.subs.slice(); save(n); };
+  const share = () => { const u = location.href.split("#")[0] + "#fantasy~" + new URLSearchParams({ f: L.f, xi: L.xi.map(x => x || "").join(","), s: L.subs.map(x => x || "").join(",") }).toString(); C.copyLink(u, "Fantasy lineup link"); };
+  const pool = PLAYERS.filter(p => POS[p.pos] && p.pos !== "TBC"), full = L.xi.every(Boolean);
+  const label = i => i >= 100 ? "Sub " + (i - 99) : slots[i].r;
+  return html`<main class="page"><${Hero} sm kick="FANS" title="FANTASY CHELSEA"><p>Build your own Starting 7 from the real squad. This is your fan team. It's separate from the official lineup and only saved on your device.</p><//>
+    <${Band} first><div class="fan">
+      <section class="panel pad"><div class="anctl"><label class="fl"><span>Formation</span><select value=${L.f} onChange=${e => setF(e.target.value)}>${fNames().map(f => html`<option key=${f}>${f}</option>`)}</select></label>
+          <label class="chkk"><input type="checkbox" checked=${strict} onChange=${e => { setStrict(e.target.checked); ls.set("cfc:fantasy-strict", e.target.checked); }}/>Position rules (players only in their primary or secondary position)</label></div>
+        <p class="muted small">${slot == null ? "Pick a position, then a player." : `Choosing for ${label(slot)} — pick a player below.`}</p>
+        <ol class="eml fsl">${slots.map((s, i) => { const n = L.xi[i], p = n && C.byName[n];
+          return html`<li key=${i} class=${slot === i ? "act" : n && !plays(p, ROLE(s.r)) ? "secondary" : ""}><button class="fsb" onClick=${() => setSlot(slot === i ? null : i)} aria-pressed=${slot === i} aria-label=${`${s.r}: ${n || "empty"}`}><em style=${{ background: POS[ROLE(s.r)].c }}>${s.r}</em>${p ? html`<${Av} p=${p}/><b>${n}</b>` : html`<b class="muted">Pick…</b>`}</button>${n && html`<button class="fx" aria-label=${"Remove " + n} onClick=${() => clear(i)}>✕</button>`}</li>`; })}</ol>
+        <h4>Substitutes</h4><ol class="eml fsl">${L.subs.map((n, j) => { const i = 100 + j, p = n && C.byName[n];
+          return html`<li key=${i} class=${slot === i ? "act" : ""}><button class="fsb" onClick=${() => setSlot(slot === i ? null : i)} aria-pressed=${slot === i} aria-label=${`Substitute ${j + 1}: ${n || "empty"}`}><em style=${{ background: "#555" }}>SUB</em>${p ? html`<${Av} p=${p}/><b>${n}</b>` : html`<b class="muted">Pick…</b>`}</button>${n && html`<button class="fx" aria-label=${"Remove " + n} onClick=${() => clear(i)}>✕</button>`}</li>`; })}</ol>
+        <div class="btns"><button class="btn mag" disabled=${!full} onClick=${() => setJob({ title: "Fantasy Chelsea", file: "fantasy-chelsea.png", make: () => C.lineupCard({ ...L, cap: null, vc: null }, { kick: "FANTASY CHELSEA", title: "MY STARTING 7", note: "Fan selection · not an official Chelsea lineup" }) })}>Export graphic</button>
+          <button class="btn o" disabled=${!L.xi.some(Boolean)} onClick=${share}>Copy share link</button><button class="btn o" onClick=${() => { save(mk(L.f)); setSlot(null); }}>Clear</button></div></section>
+      <section class="panel pad"><h3>Players</h3>${slot == null ? html`<p class="muted small">Select a position on the left first.</p>` : ""}
+        <div class="emp">${pool.map(p => { const ok = allowed(p, slot), inn = used.has(p.name);
+          return html`<button key=${p.name} class=${"emb" + (inn ? " out" : "")} disabled=${slot == null || !ok} onClick=${() => put(p.name)} style=${{ "--c": POS[p.pos].c }} title=${!ok ? "Not their position (turn off position rules to allow)" : ""}><${Av} p=${p}/><span><b>${p.name}</b><small>${POS[p.pos].one}${sec(p).length ? " · " + sec(p).join("/") : ""}</small></span><em>${inn ? "Picked" : ""}</em></button>`; })}</div>
+        <h3>Squad builder challenges</h3><ul class="anl">${CHALLENGES.map(c => { const done = full && c.ok(L); return html`<li key=${c.id}><span><b>${c.t}</b><br/><small class="muted">${c.d}</small></span><b class=${done ? "okc" : "muted"}>${done ? "✓ Complete" : "Not yet"}</b></li>`; })}</ul></section>
+    </div><//></main>`;
+}
+PAGES.fantasy = Fantasy;
+
 window.CFC_SQUAD = { analytics, record, netData, chemEdges, ls, sec, plays, isAvail, fill, roleCount };
 })();
