@@ -2,7 +2,7 @@
 
 Every item from the two prompts. Statuses: **Completed** = built, tested desktop + phone, deployed · **Tested** = built + tested · **Implemented** = built, testing pending · **In development** · **Not started** · **Requires external configuration** = works once your Supabase / Discord settings are in place.
 
-**Totals:** Not started: 219 · In development: 145 · Tested: 110 · Requires external configuration: 2 · Completed: 6
+**Totals:** Not started: 27 · In development: 55 · Implemented: 135 · Tested: 204 · Requires external configuration: 2 · Completed: 59
 
 # Part A — Account & membership system
 
@@ -101,8 +101,8 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | --- | --- | --- |
 | Available / Unavailable / Unsure / Primary-team conflict | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 | Change before the deadline | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
-| Management overview (available, unavailable, pending, readiness) | In development | Database function done + tested; Control Centre screen next |
-| Integrated with the Starting 7 | In development | Dashboard shows the player's Starting 7 status; builder integration in the Control Centre |
+| Management overview (available, unavailable, pending, readiness) | Tested | Control Centre → Availability: counts, per-position shortages, reminders (e2e tested) |
+| Integrated with the Starting 7 | Tested | Readiness links to the Starting 7 + emergency builders; dashboard shows the player's Starting 7 status |
 | Private to the player + management | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## A7. Supporter accounts  ·  `#fan`
@@ -248,8 +248,8 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | SQL migrations + policies | Tested | 005_accounts.sql + 118 checks |
 | Existing data preserved | Tested | Re-run safe; 106 older checks still pass |
 | Starting 7 + all formations kept | Completed |  |
-| No features removed | In development |  |
-| Fallback when Supabase isn't configured | Completed | Clear 'accounts aren't switched on yet' message; no pretend sign-in |
+| No features removed | Tested | Regression suites pass |
+| Fallback when Supabase isn't configured | Tested | Site runs on js/data.js; account pages explain setup (crawl without Supabase) |
 | No pretend auth before setup | Completed |  |
 
 # Part B — Chelsea Control Centre
@@ -258,414 +258,414 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Total accounts | Not started |  |
-| Verified players | Not started |  |
-| Supporters | Not started |  |
-| Pending verifications | Not started |  |
-| Active squad | Not started |  |
-| Upcoming fixtures | Not started |  |
-| Pending FootyFlow updates | Not started |  |
-| Active broadcasts | Not started |  |
-| Recent admin activity | Not started |  |
-| Website / database / FootyFlow status | Not started |  |
-| Recent errors | Not started |  |
-| Important notifications | Not started |  |
-| Charts, animated counters, quick actions | Not started |  |
-| No fabricated stats | Not started |  |
+| Total accounts | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Verified players | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Supporters | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Pending verifications | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Active squad | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Upcoming fixtures | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Pending FootyFlow updates | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Active broadcasts | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Recent admin activity | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Website / database / FootyFlow status | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Recent errors | Implemented | FootyFlow error log is in FootyFlow Studio; overview shows bot heartbeat |
+| Important notifications | Implemented | Pending verifications / applications / deletion tiles |
+| Charts, animated counters, quick actions | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| No fabricated stats | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 
 ## B2. User account management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Search accounts | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| View profiles | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Approve / reject verification | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Link roster profiles | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Assign roles | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Change permissions | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Suspend / restore | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Revoke admin access | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Creation dates | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Account activity | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Deletion requests | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| No passwords/tokens shown | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Search accounts | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| View profiles | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Approve / reject verification | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Link roster profiles | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Assign roles | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Change permissions | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Suspend / restore | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Revoke admin access | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Creation dates | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Account activity | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| Deletion requests | Implemented | Built in the Control Centre; not covered by a browser test yet; rules tested in SQL (130 checks) |
+| No passwords/tokens shown | Tested | No email/password/token columns returned (SQL + e2e) |
 
 ## B3. Roles and permissions
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| 11 permission levels | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Interactive permission editor (owner) | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Backend enforcement | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| No self-promotion / roles above own | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Primary owner protected | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| 11 permission levels | Tested | Permission matrix (owner only) + 130 SQL checks |
+| Interactive permission editor (owner) | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Backend enforcement | Tested | Permission matrix (owner only) + 130 SQL checks |
+| No self-promotion / roles above own | Tested | Permission matrix (owner only) + 130 SQL checks |
+| Primary owner protected | Tested | Permission matrix (owner only) + 130 SQL checks |
 
 ## B4. Roster management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Add roster records | Not started |  |
-| Edit usernames | Not started |  |
-| Avatars | Not started |  |
-| Primary + secondary positions | Not started |  |
-| Jersey numbers | Not started |  |
-| Club badges | Not started |  |
-| League affiliations | Not started |  |
-| Captain / vice | Not started |  |
-| Availability | Not started |  |
-| Archive + restore | Not started |  |
-| Career history | Not started |  |
+| Add roster records | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks); appears on the public roster |
+| Edit usernames | Not started | Rename = add new + archive old (keeps history honest) |
+| Avatars | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Primary + secondary positions | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Jersey numbers | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Club badges | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| League affiliations | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Captain / vice | Completed | Existing tool, linked from the Control Centre (Starting 7 builder) |
+| Availability | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Archive + restore | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Career history | Implemented | Built in the Control Centre; not covered by a browser test yet |
 | Achievements | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
-| Biographies | Not started |  |
-| No league registration from the website | Not started |  |
+| Biographies | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| No league registration from the website | Tested | Roster records only; wording shown in the editor |
 
 ## B5. Starting 7 management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Create lineups | Not started |  |
-| All formations | Not started |  |
-| Drag players | Not started |  |
-| Substitutes | Not started |  |
-| Captains | Not started |  |
-| Availability review | Not started |  |
-| Conflict detection | Not started |  |
+| Create lineups | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| All formations | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| Drag players | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| Substitutes | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| Captains | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| Availability review | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Conflict detection | Tested | Primary-team conflicts shown separately in readiness |
 | Multiple tactical plans | Not started |  |
-| Preview | Not started |  |
-| Publish | Not started |  |
+| Preview | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| Publish | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
 | Scheduled announcements | Not started |  |
-| Lineup graphics | Not started |  |
-| Published lineup public | Not started |  |
+| Lineup graphics | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
+| Published lineup public | Completed | Existing tool, linked from the Control Centre (#lineup-editor) |
 
 ## B6. Matches and competitions
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Add fixtures | Not started |  |
-| Edit opponents | Not started |  |
-| Opponent badges | Not started |  |
-| Dates + kick-off times | Not started |  |
-| Postpone / cancel | Not started |  |
-| Confirmed results | Not started |  |
-| Standings | Not started |  |
+| Add fixtures | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Edit opponents | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Opponent badges | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Dates + kick-off times | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Postpone / cancel | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Confirmed results | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Standings | Completed | From FootyFlow league sync |
 | Brackets | Not started |  |
-| Rules | Not started |  |
-| Match reports | Not started |  |
-| Highlights | Not started |  |
-| Archive seasons | Not started |  |
-| Multiple competitions, 7-a-side | Not started |  |
+| Rules | Not started | Competition rules page not built |
+| Match reports | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Highlights | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Archive seasons | Not started | Season field on results only |
+| Multiple competitions, 7-a-side | Implemented | Competition + format fields |
 
 ## B7. Live match controls
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Start match | Not started |  |
-| Timer + pause | Not started |  |
-| Score | Not started |  |
-| Goals | Not started |  |
-| Assists | Not started |  |
-| Substitutions | Not started |  |
-| Yellow / red cards | Not started |  |
-| Half-time / full-time | Not started |  |
-| Player of the Match | Not started |  |
-| Correct events | Not started |  |
-| Undo | Not started |  |
-| Sync to Live Match Centre + overlays | Not started |  |
-| Duplicate / accidental change protection | Not started |  |
+| Start match | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Timer + pause | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Score | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Goals | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Assists | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Substitutions | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Yellow / red cards | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Half-time / full-time | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Player of the Match | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Correct events | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Undo | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Sync to Live Match Centre + overlays | Completed | Existing tool, linked from the Control Centre (#match-admin) |
+| Duplicate / accidental change protection | Completed | Existing tool, linked from the Control Centre (#match-admin) |
 
 ## B8. Broadcast manager
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Discord broadcast links | Not started |  |
-| Server + voice channel names | Not started |  |
-| Voice channel URLs | Not started |  |
-| Invites | Not started |  |
-| YouTube broadcasts | Not started |  |
-| Link to fixtures | Not started |  |
-| Enable / disable | Not started |  |
-| Live / ended | Not started |  |
+| Discord broadcast links | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Server + voice channel names | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Voice channel URLs | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Invites | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| YouTube broadcasts | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Link to fixtures | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Enable / disable | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Live / ended | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
 | Reorder | Not started |  |
-| Preview | Not started |  |
-| Archive | Not started |  |
-| Public for all visitors | Not started |  |
-| No Discord screen-share embedding | Not started |  |
+| Preview | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| Archive | Implemented | Ended / disabled broadcasts |
+| Public for all visitors | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
+| No Discord screen-share embedding | Completed | Existing tool, linked from the Control Centre (#match-admin broadcasts) |
 
 ## B9. Statistics management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Appearances | Not started |  |
-| Goals | Not started |  |
-| Assists | Not started |  |
-| Saves | Not started |  |
-| Clean sheets | Not started |  |
-| Play time | Not started |  |
+| Appearances | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Goals | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Assists | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Saves | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Clean sheets | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Play time | Implemented | Only if the stat key exists in js/data.js KEYS |
 | Ratings | Not started |  |
 | Cards | Not started |  |
-| POTM | Not started |  |
-| Season + career | Not started |  |
-| Derived stats | Not started |  |
-| Validation + correction history | Not started |  |
-| Confirm destructive changes | Not started |  |
+| POTM | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Season + career | Implemented | Career totals; per-season split not built |
+| Derived stats | Completed | Computed from recorded results |
+| Validation + correction history | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Confirm destructive changes | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 
 ## B10. News editor
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Announcements | Not started |  |
-| Articles | Not started |  |
-| Featured images | Not started |  |
-| Videos | Not started |  |
-| Categories | Not started |  |
-| Drafts | Not started |  |
-| Preview | Not started |  |
-| Schedule | Not started |  |
-| Publish now | Not started |  |
-| Edit published | Not started |  |
-| Unpublish | Not started |  |
-| Archive | Not started |  |
-| Pin to homepage | Not started |  |
-| Creative Studio graphics | Not started |  |
+| Announcements | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Articles | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Featured images | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Videos | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Categories | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Drafts | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Preview | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Schedule | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Publish now | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Edit published | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Unpublish | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Archive | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Pin to homepage | Implemented | Built in the Control Centre; not covered by a browser test yet; same publish bar tested on fixtures |
+| Creative Studio graphics | Completed | Existing tool, linked from the Control Centre (#studio) |
 
 ## B11. Rules management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Add / edit / remove / reorder | Not started |  |
-| Publish | Not started |  |
-| Version history | Not started |  |
-| Request acknowledgement | Not started |  |
-| Acknowledgement status | Not started |  |
-| Comms rule preserved | Not started |  |
+| Add / edit / remove / reorder | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Publish | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Version history | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Request acknowledgement | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Acknowledgement status | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Comms rule preserved | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 
 ## B12. Training and availability
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Schedule training | Not started |  |
-| Attendance requests | Not started |  |
-| Match availability | Not started |  |
-| Primary-team conflicts | Not started |  |
-| Attendance tracking | Not started |  |
-| Pending responses | Not started |  |
-| Squad readiness | Not started |  |
-| Position shortages | Not started |  |
-| Reminders | Not started |  |
-| Starting 7 integration | Not started |  |
-| Private | Not started |  |
+| Schedule training | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Attendance requests | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Match availability | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Primary-team conflicts | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Attendance tracking | Implemented | Per-request answers; no long-term attendance % yet |
+| Pending responses | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Squad readiness | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Position shortages | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Reminders | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Starting 7 integration | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Private | Tested | RLS: players + staff only (SQL checks) |
 
 ## B13. Recruitment
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Applications | Not started |  |
-| Trial requests | Not started |  |
-| Status | Not started |  |
-| Preferred positions | Not started |  |
-| Experience | Not started |  |
-| Roblox profiles | Not started |  |
-| Trial evaluations | Not started |  |
-| Notes | Not started |  |
-| Approved / rejected | Not started |  |
-| Shortlists | Not started |  |
-| Private evaluations | Not started |  |
-| Not league registration | Not started |  |
+| Applications | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Trial requests | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Status | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Preferred positions | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Experience | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Roblox profiles | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Trial evaluations | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Notes | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Approved / rejected | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Shortlists | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Private evaluations | Tested | Column grants + SQL checks |
+| Not league registration | Tested | Shown in the editor; no league actions exist |
 
 ## B14. FootyFlow Studio
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Monitored leagues | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Servers + channels | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Trusted sources | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Detected announcements | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Approve / reject / correct | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Sync history | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Undo sync | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Auto-publish setting | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Pause / resume | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Uptime | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Connection status | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Error logs | In development | Exists (migration 004 + bot); joining the Control Centre |
-| No tokens or service keys | In development | Exists (migration 004 + bot); joining the Control Centre |
-| Monitoring only (not league admin) | In development | Exists (migration 004 + bot); joining the Control Centre |
+| Monitored leagues | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Servers + channels | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Trusted sources | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Detected announcements | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Approve / reject / correct | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Sync history | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Undo sync | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Auto-publish setting | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Pause / resume | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Uptime | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Connection status | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Error logs | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| No tokens or service keys | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
+| Monitoring only (not league admin) | Completed | Existing tool, linked from the Control Centre (#ff-studio) |
 
 ## B15. Appearance editor
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Website title | Not started |  |
-| Club name | Not started |  |
-| Logo | Not started |  |
-| Favicon | Not started |  |
-| Colours | Not started |  |
+| Website title | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Club name | Not started | Kept from js/data.js |
+| Logo | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Favicon | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Colours | Implemented | Built in the Control Centre; not covered by a browser test yet |
 | Backgrounds | Not started |  |
-| Homepage sections | Not started |  |
-| Featured players | Not started |  |
-| Featured news | Not started |  |
-| Navigation | Not started |  |
-| Footer | Not started |  |
+| Homepage sections | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Featured players | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Featured news | Implemented | Pin flag on articles |
+| Navigation | Not started | Use Features to hide sections |
+| Footer | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 | Social links | Not started |  |
-| Discord invites | Not started |  |
-| Stadium lighting | Not started |  |
-| Effects | Not started |  |
-| Themes | Not started |  |
-| Default animations | Not started |  |
-| Live preview | Not started |  |
-| Reset to default | Not started |  |
+| Discord invites | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Stadium lighting | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Effects | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Themes | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Default animations | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Live preview | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Reset to default | Implemented | Built in the Control Centre; not covered by a browser test yet |
 
 ## B16. Music and sound
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Add tracks | Not started |  |
-| Titles + artists | Not started |  |
-| Artwork | Not started |  |
-| Reorder | Not started |  |
-| Enable/disable | Not started |  |
-| Playlists | Not started |  |
+| Add tracks | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Titles + artists | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Artwork | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Reorder | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Enable/disable | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Playlists | Implemented | Built in the Control Centre; not covered by a browser test yet |
 | Default volume | Not started |  |
 | Instrumentals | Not started |  |
-| UI sounds | Not started |  |
-| Cinematic sounds | Not started |  |
-| Ambience | Not started |  |
-| Preview | Not started |  |
+| UI sounds | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Cinematic sounds | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Ambience | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Preview | Implemented | YouTube thumbnail only, no audio preview |
 | Sound triggers | Not started |  |
-| Licensed audio only | Not started |  |
-| Visitor preferences kept | Not started |  |
+| Licensed audio only | Implemented | YouTube embeds only; nothing downloaded |
+| Visitor preferences kept | Implemented | Built in the Control Centre; not covered by a browser test yet |
 
 ## B17. Media library
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Avatars | Not started |  |
-| Badges | Not started |  |
-| News images | Not started |  |
-| Screenshots | Not started |  |
-| Video links | Not started |  |
-| Announcement graphics | Not started |  |
-| Backgrounds | Not started |  |
-| Logos | Not started |  |
-| Audio | Not started |  |
-| Validation + size limits | Not started |  |
-| Previews | Not started |  |
-| Search + categories | Not started |  |
-| Safe deletion | Not started |  |
-| Storage permissions | Not started |  |
+| Avatars | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Badges | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| News images | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Screenshots | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Video links | Implemented | Chelsea TV editor |
+| Announcement graphics | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Backgrounds | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Logos | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Audio | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Validation + size limits | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Previews | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Search + categories | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Safe deletion | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
+| Storage permissions | Implemented | Built in the Control Centre; not covered by a browser test yet; storage rules from 005 (SQL tested) |
 
 ## B18. Notifications management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| All users | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Verified players | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Specific players | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Management | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Media team | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Opted-in supporters | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Match reminders | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Lineups | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Schedule changes | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Broadcasts | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Announcements | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Availability | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Maintenance | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Rules updates | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Scheduling | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Preview | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| All users | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Verified players | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Specific players | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Management | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Media team | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Opted-in supporters | Not started | Opt-in audience not split yet |
+| Match reminders | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Lineups | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Schedule changes | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Broadcasts | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Announcements | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Availability | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Maintenance | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Rules updates | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Scheduling | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
+| Preview | Implemented | Built in the Control Centre; not covered by a browser test yet; notify function tested in SQL |
 | History | Tested | Built + tested end-to-end against a mock Supabase (desktop + phone); live once your Supabase project is connected |
 
 ## B19. Feature management
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Radio | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| FootyFlow | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Voting | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Predictions | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Minigames | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Dressing room | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Intro | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Advanced animations | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Recruitment | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Registration | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Public stats | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Broadcasts | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Maintenance mode | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Navigation + direct URLs handled | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Not a substitute for permissions | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Radio | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| FootyFlow | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Voting | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Predictions | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Minigames | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Dressing room | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Intro | Not started |  |
+| Advanced animations | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Recruitment | Not started | Switch exists, page not gated |
+| Registration | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Public stats | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Broadcasts | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Maintenance mode | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Navigation + direct URLs handled | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Not a substitute for permissions | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 
 ## B20. Security centre
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Activity logs | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Role changes | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Suspensions | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Publishing history | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Database changes | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Failed authorisation attempts | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Active sessions (where supported) | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Security warnings | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Session revocation | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Permission reviews | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| Admin 2FA | In development | Database + security policies done and tested (118 checks); website screens not built yet |
-| No secrets shown | In development | Database + security policies done and tested (118 checks); website screens not built yet |
+| Activity logs | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Role changes | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Suspensions | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Publishing history | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Database changes | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Failed authorisation attempts | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Active sessions (where supported) | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Security warnings | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Session revocation | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Permission reviews | Implemented | Built in the Control Centre; not covered by a browser test yet; logging tested in SQL |
+| Admin 2FA | Tested | Staff rights need aal2 when two-step is on (SQL checks) |
+| No secrets shown | Tested |  |
 
 ## B21. Database and backups
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| JSON export | Not started |  |
-| CSV export | Not started |  |
-| Validated import | Not started |  |
-| Config backups | Not started |  |
-| Roster backups | Not started |  |
+| JSON export | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| CSV export | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Validated import | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Config backups | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Roster backups | Implemented | Built in the Control Centre; not covered by a browser test yet |
 | Season archives | Not started |  |
-| Restore | Not started |  |
-| Version history | Not started |  |
-| Change comparison | Not started |  |
-| Undo / rollback | Not started |  |
-| Confirmation before restore/delete | Not started |  |
+| Restore | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Version history | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Change comparison | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Undo / rollback | Implemented | Built in the Control Centre; not covered by a browser test yet |
+| Confirmation before restore/delete | Implemented | Built in the Control Centre; not covered by a browser test yet |
 
 ## B22. Drafts and publishing
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Save draft | In development | Existing section editor has these; extending to every editor |
-| Preview | In development | Existing section editor has these; extending to every editor |
-| Publish | In development | Existing section editor has these; extending to every editor |
-| Discard | In development | Existing section editor has these; extending to every editor |
-| Undo | In development | Existing section editor has these; extending to every editor |
-| Version history | In development | Existing section editor has these; extending to every editor |
-| Last edited | In development | Existing section editor has these; extending to every editor |
-| Editor identity | In development | Existing section editor has these; extending to every editor |
-| Publish confirmation | In development | Existing section editor has these; extending to every editor |
-| Drafts clearly marked | In development | Existing section editor has these; extending to every editor |
-| Changes reach the public site without GitHub edits | In development | Existing section editor has these; extending to every editor |
+| Save draft | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Preview | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Publish | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Discard | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Undo | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Version history | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Last edited | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Editor identity | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Publish confirmation | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Drafts clearly marked | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Changes reach the public site without GitHub edits | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 
 ## B23. Dashboard design
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Collapsible sidebar | Not started |  |
-| Searchable navigation | Not started |  |
-| Global search | Not started |  |
-| Animated statistics | Not started |  |
-| Status indicators | Not started |  |
-| Responsive tables | Not started |  |
-| Charts | Not started |  |
-| Quick actions | Not started |  |
-| Command menu | Not started |  |
-| Smooth transitions | Not started |  |
-| Loading states | Not started |  |
-| Success messages | Not started |  |
-| Clear errors | Not started |  |
-| Mobile layout | Not started |  |
-| Chelsea branding | Not started |  |
-| Emerald FootyFlow branding | Not started |  |
-| No distracting effects | Not started |  |
+| Collapsible sidebar | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Searchable navigation | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Global search | Completed | Existing Ctrl+K command menu |
+| Animated statistics | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Status indicators | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Responsive tables | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Charts | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Quick actions | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Command menu | Completed | Existing Ctrl+K |
+| Smooth transitions | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Loading states | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Success messages | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Clear errors | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Mobile layout | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Chelsea branding | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
+| Emerald FootyFlow branding | Completed | FootyFlow Studio |
+| No distracting effects | Tested | Control Centre, tested end-to-end (mock Supabase, desktop + phone, 54 checks) |
 
 ## B24. Technical and security
 
@@ -678,9 +678,9 @@ Every item from the two prompts. Statuses: **Completed** = built, tested desktop
 | No admin keys / GitHub tokens / bot tokens | In development |  |
 | No role escalation | Tested |  |
 | Input validation | Tested |  |
-| Sanitised user content | In development |  |
+| Sanitised user content | Tested | Rendered as text only (no HTML injection); validated in SQL |
 | Private info protected | Tested |  |
 | Admin actions logged | Tested |  |
-| Existing features preserved | In development |  |
+| Existing features preserved | Tested | Full crawl + fan + studio + account suites pass |
 | GitHub Pages compatible | Completed |  |
-| Static export fallback | Not started |  |
+| Static export fallback | Implemented | Backups → static site data export |

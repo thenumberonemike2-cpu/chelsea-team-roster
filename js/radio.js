@@ -42,7 +42,7 @@ function ensureCtx() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   applyLevels(); return ctx;
 }
-const lvl = k => S.muted || !S.on[k] ? 0 : S[k];
+const lvl = k => S.muted || !S.on[k] || (window.CFC_SFX_OFF && window.CFC_SFX_OFF.has(k)) ? 0 : S[k];
 function applyLevels() {
   if (!ctx) { ytVolume(); return; }
   const t = ctx.currentTime;
@@ -139,7 +139,7 @@ const SFX = {
 const KIND = n => /^(intro|tunnel|player-intro|lineup|signing|transfer|trophy|award|countdown|announcement|impact|riser|shimmer|sweep)$/.test(n) ? "cine" : /^(kickoff|restart|halftime|fulltime|goal|reaction|sub|score|victory)$/.test(n) ? "match" : "ui";
 function play(name) {
   if (!SFX[name] || !ctx || ctx.state !== "running" || hidden) return;
-  if (S.muted || !S.on[KIND(name)]) return;
+  if (S.muted || !S.on[KIND(name)] || (window.CFC_SFX_OFF && window.CFC_SFX_OFF.has(KIND(name)))) return; // club-wide switch from the Control Centre
   const now = performance.now(); if (now - (last[name] || 0) < (MIN_GAP[name] || 150) || voices > 40) return; last[name] = now; // no machine-gun repeats
   try { SFX[name](); } catch (e) {}
 }

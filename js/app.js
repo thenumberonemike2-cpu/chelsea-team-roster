@@ -324,7 +324,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const HUBS = { account: ["login", "register", "account", "rules"], fans: ["vote", "predict", "fan", "manage"], club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room", "hq", "kits", "stadium"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
+const HUBS = { control: ["control"], account: ["login", "register", "account", "rules"], fans: ["vote", "predict", "fan", "manage"], club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room", "hq", "kits", "stadium"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
 const HUB_OF = Object.fromEntries(Object.entries(HUBS).flatMap(([f, rs]) => rs.map(r => [r, f])));
 const ROUTES = [...Object.keys(HUB_OF), "home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
@@ -348,7 +348,7 @@ function Nav({ route }) {
     <a class="brand" href="#home"><img src=${TEAM.logo} alt=""/><span><b>${TEAM.name}</b><small>${TEAM.tagline}</small></span></a>
     <button class="burger" aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(!open)}>${open ? "✕" : "☰"}</button>
     <nav class=${"links" + (open ? " open" : "")} ref=${box} onClick=${e => e.target.closest("a") && setOpen(false)}>
-      ${TOP.map(([k, t, sub]) => sub
+      ${TOP.map(([k, t, sub]) => [k, t, sub && sub.filter(([sr]) => !routeOff(sr))]).filter(([k, , sub]) => !routeOff(k) && (!sub || sub.length)).map(([k, t, sub]) => sub
         ? html`<div key=${k} class=${"dd" + (topOf(route) === k ? " on" : "")}><button data-top=${k} aria-haspopup="true">${t}</button>
             <div class="menu">${sub.map(([s, st], j) => html`<a key=${s} style=${{ "--i": j }} href=${"#" + s} aria-current=${route === s ? "page" : null}>${st}</a>`)}</div></div>`
         : html`<a key=${k} data-top=${k} href=${"#" + k} aria-current=${route === k ? "page" : null}>${t}</a>`)}
@@ -481,14 +481,14 @@ function Home({ go, setJob, open }) {
       <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting 7</a>
         <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
     <//>
-    <${Facts}/>
+    ${!HOME_HIDE.has("facts") && html`<${Facts}/>`}
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
     <${HomeXI} open=${open}/>
-    <${Potd} open=${open}/>
-    <${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadGlance} go=${go}/><//>
-    <${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//><${PositionCards} go=${go}/><//>
-    <${Marquee} open=${open}/>
-    <${Band}><${H2} t="Latest news"><a href="#news">All news →</a><//><${NewsList} n=${3}/><//>
+    ${!HOME_HIDE.has("potd") && html`<${Potd} open=${open}/>`}
+    ${!HOME_HIDE.has("glance") && html`<${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadGlance} go=${go}/><//>`}
+    ${!HOME_HIDE.has("positions") && html`<${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//><${PositionCards} go=${go}/><//>`}
+    ${!HOME_HIDE.has("marquee") && html`<${Marquee} open=${open}/>`}
+    ${!HOME_HIDE.has("news") && html`<${Band}><${H2} t="Latest news"><a href="#news">All news →</a><//><${NewsList} n=${3}/><//>`}
     ${(D.MEDIA || []).some(m => m.homepage) && html`<${Band}><${H2} t="Chelsea TV"><a href="#tv">All videos →</a><//><div class="tvhome">${D.MEDIA.filter(m => m.homepage).slice(0, 3).map(m => html`<a key=${m.id || m.url} class="tvh" href=${"#tv~" + encodeURIComponent(m.id || m.url)}><img src=${m.thumb || (ytId(m.url) ? `https://i.ytimg.com/vi/${ytId(m.url)}/hqdefault.jpg` : TEAM.logo)} alt="" loading="lazy"/><span>${m.title}</span></a>`)}</div><//>`}
   </main>`;
 }
@@ -615,7 +615,7 @@ function Facts() { // ticker of facts counted live from the roster (nothing type
   return html`<div class="facts" role="region" aria-label="Club facts"><div class="factt">${[0, 1].map(k => html`<span key=${k} aria-hidden=${k > 0}>${F.map((t, i) => html`<b key=${i}><img src=${TEAM.logo} alt=""/>${t}</b>`)}</span>`)}</div></div>`;
 }
 function Potd({ open }) { // "Player of the day": a different squad member each day, picked by the date (not a rating)
-  const ps = PLAYERS.filter(p => p.photo); if (!ps.length) return null;
+  const fe = PLAYERS.filter(p => p.photo && FEATURED.includes(p.name)), ps = fe.length ? fe : PLAYERS.filter(p => p.photo); if (!ps.length) return null;
   const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), p = ps[(day * 7919) % ps.length], ps0 = POS[p.pos] || POS.TBC;
   const clubs = [...(p.clubs || []).map(k => [k, 0]), ...(p.former || []).map(k => [k, 1])].map(([k, f]) => CLUBS[k] ? [k, CLUBS[k], f] : null).filter(Boolean).slice(0, 5);
   return html`<${Band}><${H2} t="Player of the day"><p>A different squad member in the spotlight every day</p><//>
@@ -1560,7 +1560,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181825";
+const HUB_V = "202612181849";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1590,11 +1590,40 @@ const NEW_SIGNINGS = []; // official signings not yet given a profile in data.js
 const ffSync = { on: false, n: 0, subs: new Set(), err: null, at: null, hash: "", last: {}, busy: null, again: false };
 const replaceAll = (arr, items) => { arr.length = 0; arr.push(...items); };
 async function sbGet(t, q) { const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${t}?${q}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + (adminAuth.token() || c.anonKey) }, cache: "no-store" }); if (!r.ok) throw new Error(`${t} ${r.status}`); return r.json(); }
+/* ---------- online appearance / radio / feature switches (Control Centre) ---------- */
+const TEAM0 = { tagline: TEAM.tagline, season: TEAM.season, logo: TEAM.logo, discord: TEAM.discord }, TITLE0 = document.title;
+let APPEAR = null, PREVIEW = null;
+const appearOk = v => typeof v === "string" && /^(assets\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(v);
+function applyAppearance(a, preview) {
+  if (!preview) APPEAR = a; const x = preview ? a : (PREVIEW || a) || {};
+  TEAM.tagline = x.tagline && x.tagline.length <= 40 ? x.tagline : TEAM0.tagline; TEAM.season = x.season && x.season.length <= 30 ? x.season : TEAM0.season;
+  TEAM.logo = appearOk(x.logo) ? x.logo : TEAM0.logo; TEAM.discord = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(x.discord || "") ? x.discord : TEAM0.discord;
+  TEAM.footerText = typeof x.footerText === "string" ? x.footerText.slice(0, 300) : ""; document.title = x.siteTitle && x.siteTitle.length <= 80 ? x.siteTitle : TITLE0;
+  const fav = document.querySelector("link[rel~=icon]"); if (fav && appearOk(x.favicon)) fav.href = x.favicon;
+  HOME_HIDE.clear(); (Array.isArray(x.hideHome) ? x.hideHome : []).forEach(k => HOME_HIDE.add(k)); FEATURED.length = 0; (Array.isArray(x.featured) ? x.featured : []).forEach(n => FEATURED.push(n));
+  try { if (!localStorage.getItem(GFX_KEY) && (x.defaultTheme && THEMES[x.defaultTheme] || /^#[0-9a-f]{6}$/i.test(x.accent || "") || x.lighting === false)) applyGfx({ ...getGfx(), ...(THEMES[x.defaultTheme] ? { theme: x.defaultTheme } : {}), ...(/^#[0-9a-f]{6}$/i.test(x.accent || "") ? { accent: x.accent } : {}), ...(x.lighting === false ? { lights: false } : {}) });
+    else if (preview || PREVIEW === null) applyGfx(); if (!localStorage.getItem(FX_KEY) && ["reduced", "off"].includes(x.defaultFx)) applyFx(x.defaultFx); } catch (e) {}
+  dispatchEvent(new Event("cfc:appearance"));
+}
+const previewAppearance = a => { PREVIEW = a; applyAppearance(a || APPEAR || {}, !!a); };
+const HOME_HIDE = new Set(), FEATURED = [];
+const SOUNDTRACK_BASE = window.SOUNDTRACK ? JSON.parse(JSON.stringify(window.SOUNDTRACK)) : null; window.SOUNDTRACK_BASE = SOUNDTRACK_BASE;
+function applyRadio(r) { const ST = window.SOUNDTRACK; if (!ST || !SOUNDTRACK_BASE) return;
+  const src = r && Array.isArray(r.playlists) && r.playlists.length ? r.playlists.filter(p => p && /^[a-z0-9-]{2,24}$/.test(p.id) && Array.isArray(p.tracks)).map(p => ({ ...p, tracks: p.tracks.filter(t => t && t.title && /^[\w-]{11}$/.test(t.youtube || "")) })) : SOUNDTRACK_BASE.playlists;
+  if (JSON.stringify(src) !== JSON.stringify(ST.playlists)) { ST.playlists.length = 0; ST.playlists.push(...JSON.parse(JSON.stringify(src))); }
+  window.CFC_SFX_OFF = new Set(r && Array.isArray(r.disabledSfx) ? r.disabledSfx : []); }
+const FEAT = {}; const featureOn = k => FEAT[k] !== false;
+const FEAT_ROUTES = { voting: ["vote"], predictions: ["predict"], minigames: ["games"], dressing_room: ["dressing-room"], recruitment: [], public_stats: ["stats", "analytics", "compare"], broadcasts: ["watch"] };
+function applyFeatures(rows) { const before = JSON.stringify(FEAT); for (const k in FEAT) delete FEAT[k]; (rows || []).forEach(r => { FEAT[r.key] = !!r.enabled; });
+  document.documentElement.dataset.radio = featureOn("radio") ? "on" : "off"; if (!featureOn("advanced_fx") && document.documentElement.dataset.fx === "full") applyFx("reduced");
+  if (JSON.stringify(FEAT) !== before) dispatchEvent(new Event("cfc:features")); }
+const routeOff = r => Object.entries(FEAT_ROUTES).some(([k, rs]) => !featureOn(k) && rs.includes(r)) || (!featureOn("footyflow") && /^ff(-|$)/.test(r));
 function ffMerge(T) {
   const us = TEAM.name.toLowerCase(), low = s => String(s || "").toLowerCase();
   // online-edited sections first (the arrays merged below then build on them)
   const CT = {}; for (const r of T.content || []) { const c = CONTENT[r.key]; if (r.status !== "published" || (r.publish_at && new Date(r.publish_at) > Date.now())) continue; /* signed-in editors can read drafts; the site never shows them */ if (c && (c[1] === "array" ? Array.isArray(r.data) : r.data && typeof r.data === "object" && !Array.isArray(r.data))) CT[c[0]] = r.data; }
   { const rr = (T.content || []).find(r => r.key === "roster" && r.status === "published" && !(r.publish_at && new Date(r.publish_at) > Date.now())); CT.__roster = rr && rr.data && !Array.isArray(rr.data) ? rr.data : {}; }
+  { const sr = (T.content || []).find(r => r.key === "stats" && r.status === "published" && !(r.publish_at && new Date(r.publish_at) > Date.now())); CT.__stats = sr && sr.data && !Array.isArray(sr.data) ? sr.data : {}; }
   for (const [k] of Object.values(CONTENT)) { const v = CT[k] !== undefined ? CT[k] : ORIG[k];
     if (Array.isArray(D[k]) && Array.isArray(v)) { if (BASE[k]) replaceAll(BASE[k], v); else replaceAll(D[k], v); }
     else if (D[k] && v && typeof D[k] === "object" && typeof v === "object" && !Array.isArray(v)) { for (const x in D[k]) delete D[k][x]; Object.assign(D[k], JSON.parse(JSON.stringify(v))); } else D[k] = v; }
@@ -1619,12 +1648,25 @@ function ffMerge(T) {
     if (a.status === "current" && a.previous_club) { const k = keyOf(a.previous_club); if (k && k !== "chelsea" && !p.clubs.includes(k) && !p.former.includes(k)) p.former.push(k); } }
   for (const s of T.suspensions) { const p = byLow[low(s.player)]; if (p && s.active) p.ffSusp = s.length || "suspended"; }
   // online roster / stats editor (cfc_content "roster"): per-player field overrides, only known fields, only existing players
-  const RO = CT.__roster || {}; for (const p of ps) { const o = RO[low(p.name)]; if (!o || typeof o !== "object") continue;
+  const RO = CT.__roster || {};
+  for (const n of Array.isArray(RO.__add) ? RO.__add : []) { // confirmed roster records added from the Control Centre
+    if (!n || typeof n.name !== "string" || !/^[A-Za-z0-9_ .-]{2,24}$/.test(n.name) || byLow[low(n.name)]) continue;
+    const x = { name: n.name, pos: POS[n.pos] && n.pos !== "TBC" ? n.pos : "TBC", clubs: [], former: [], added: true, ffSusp: null, ffLeft: null }; ps.push(x); byLow[low(x.name)] = x; }
+  const ck = a => Array.isArray(a) ? a.filter(k => CLUBS[k] && k !== "chelsea").slice(0, 12) : null;
+  for (const p of ps) { const o = RO[low(p.name)]; if (!o || typeof o !== "object") continue;
+    if (ck(o.clubs)) p.clubs = ck(o.clubs); if (ck(o.former)) p.former = ck(o.former);
+    if (Array.isArray(o.achievements)) p.achievements = o.achievements.filter(x => typeof x === "string").map(x => x.slice(0, 120)).slice(0, 30);
+    if (typeof o.bio === "string") p.bio = o.bio.slice(0, 1000);
+    if (Array.isArray(o.timeline)) p.timeline = o.timeline.filter(x => x && typeof x.text === "string" && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({ date: x.date, text: x.text.slice(0, 160) })).slice(0, 50);
+    if (o.archived === true && !p.ffLeft) p.ffLeft = "archived";
     if (POS[o.pos] && o.pos !== "TBC") p.pos = o.pos; if (o.number === null || (Number.isInteger(o.number) && o.number >= 0 && o.number <= 99)) p.number = o.number;
     if (typeof o.photo === "string" && /^(assets\/[\w./-]+|https:\/\/[^\s"'<>]+)?$/.test(o.photo) && o.photo) p.photo = o.photo; if (Array.isArray(o.secondary)) p.secondary = o.secondary.filter(x => POS[x]);
     if (typeof o.available === "boolean") p.available = o.available; if (typeof o.availabilityNote === "string") p.availabilityNote = o.availabilityNote.slice(0, 120);
     if (o.stats && typeof o.stats === "object") p.stats = Object.fromEntries(KEYS.map(([k]) => [k, o.stats[k]]).filter(([, v]) => Number.isInteger(v) && v >= 0 && v < 10000)); }
+  for (const p of ps) { const o = (CT.__stats || {})[low(p.name)]; if (o && typeof o === "object") p.stats = { ...(p.stats || {}), ...Object.fromEntries(KEYS.map(([k]) => [k, o[k]]).filter(([, v]) => Number.isInteger(v) && v >= 0 && v < 10000)) }; }
   replaceAll(PLAYERS, ps.filter(p => !p.ffLeft)); FORMER.push(...ps.filter(p => p.ffLeft));
+  { const pub = k => { const r = (T.content || []).find(x => x.key === k && x.status === "published" && !(x.publish_at && new Date(x.publish_at) > Date.now())); return r && r.data && typeof r.data === "object" && !Array.isArray(r.data) ? r.data : null; };
+    applyAppearance(pub("appearance")); applyRadio(pub("radio")); applyFeatures(T.features); }
   for (const k in byName) delete byName[k]; ps.forEach(p => byName[p.name] = p);
   // matches: FootyFlow rows are keyed, so reschedules/corrections replace instead of duplicating
   const fx = [...BASE.FIXTURES];
@@ -1673,7 +1715,8 @@ const FF_TABLES = {
   activity: ["ff_activity", "select=key,kind,title,body,source_url,created_at&order=created_at.desc&limit=40"],
   broadcasts: ["ff_broadcasts", "select=key,label,home,away,kickoff,platform,voice_url,invite,youtube,status,enabled,league_name&order=kickoff.desc.nullsfirst&limit=40"],
   site: ["cfc_site", "select=key,data,updated_at"],
-  content: ["cfc_content", "select=key,data,status,publish_at&status=eq.published"]  // RLS hides drafts and not-yet-scheduled rows
+  content: ["cfc_content", "select=key,data,status,publish_at&status=eq.published"], // RLS hides drafts and not-yet-scheduled rows
+  features: ["cfc_features", "select=key,enabled"]
 };
 function ffRefresh() { // one refresh at a time; a request made while one runs triggers exactly one more afterwards
   if (!sbCfg()) return Promise.resolve();
@@ -1727,7 +1770,7 @@ const devicePrefs = { // this device's look + sound settings (accounts can save 
     dispatchEvent(new Event("cfc:gfx")); },
   themes: () => Object.entries(THEMES).map(([k, t]) => [k, t.name]), qualities: () => Object.entries(QUALITY).map(([k, q]) => [k, q.name]) };
 if (window.CFC_AUTH) window.CFC_AUTH.sub((ss, m) => { try { if (m && m.prefs && m.prefs.site && !sessionStorage.getItem("cfc:prefs-applied")) { sessionStorage.setItem("cfc:prefs-applied", "1"); devicePrefs.apply(m.prefs.site); } } catch (e) {} });
-window.CFC = { devicePrefs, D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
+window.CFC = { devicePrefs, previewAppearance, featureOn, ffRefresh, FORMER, HOME_HIDE, FEATURED, D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
   Hero, Band, H2, Empty, Badge, Disc, Av, Tags, Radar, Modal, Ico, I, Img, fonts, loadImg, cover, backdrop, goldText, txt, fit, brandRow, lineupCard, playerCard, sfx, adminSession, adminAuth, sbCfg, gated, useLayoutEffect,
   CONTENT, liveStore, useLive, EV, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
   ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
@@ -1810,9 +1853,12 @@ function App() {
     const pp = /^player-/.test(shown) && bySlug()[shown]; document.title = /^ff(-|$)/.test(shown) ? "FootyFlow — Football automation, simplified." : (pp ? pp.name + " · " : n ? n + " · " : "") + "Chelsea Team Roster"; }, [shown]);
   const P = { ...Object.fromEntries(Object.keys(HUB_OF).map(r => [r, HubLoader])), home: Home, roster: Roster, lineup: StartingXI, admin: AdminHub, "lineup-editor": gated(LineupEditor), tactics: TacticsLab, studio: Studio, radio: RadioPage, live: MatchCentre, watch: Watch, "match-admin": gated(MatchAdmin), fixtures: Fixtures, results: Results, table: Table, stats: Stats, transfers: Transfers, news: News, management: Management, about: About, recruitment: Recruitment }[shown] || (/^ff(-|$)/.test(shown) ? FFLoader : /^player-/.test(shown) ? PlayerPage : Home);
   useEffect(() => { document.documentElement.classList.toggle("ovl", shown === "overlay"); }, [shown]);
+  const [, reFeat] = useState(0); useEffect(() => { const f = () => reFeat(x => x + 1); addEventListener("cfc:features", f); addEventListener("cfc:appearance", f); return () => { removeEventListener("cfc:features", f); removeEventListener("cfc:appearance", f); }; }, []);
   if (shown === "overlay") return html`<${P} key=${shown} route=${shown} setJob=${setJob}/>`; // bare page for OBS / screen share
+  const staff = window.CFC_AUTH && window.CFC_AUTH.has("view_dashboard"), maint = FEAT.maintenance === true && !staff && !["login", "register", "account", "control"].includes(shown);
+  const Page = maint ? Maintenance : routeOff(shown) && !staff ? FeatureOff : P;
   return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
-    <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + (shown === "manage" ? "" : ":" + ffv)} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
+    <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${Page} key=${shown + (shown === "manage" ? "" : ":" + ffv)} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
     <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/><${Tunnel} route=${route}/>${shown === "home" && html`<${Victory}/>`}
@@ -1821,8 +1867,10 @@ function App() {
         <a class="btn mag sm" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
       ${[["Squad", [["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["stats", "Stats"], ["dressing-room", "Dressing room"]]], ["Matches", [["live", "Match centre"], ["fixtures", "Fixtures"], ["results", "Results"], ["calendar", "Calendar"], ["replays", "Replays"]]],
          ["Club", [["news", "News"], ["transfers", "Transfers"], ["trophies", "Trophy cabinet"], ["hq", "Club HQ"], ["recruitment", "Join the club"]]], ["Fans", [["tv", "Chelsea TV"], ["games", "Minigames"], ["cards", "Cards"], ["vote", "Fan votes"], ["ff", "FootyFlow"]]]].map(([h, ls]) => html`<nav key=${h} class="fcol" aria-label=${h}><h4>${h}</h4>${ls.map(([r, t]) => html`<a key=${r} href=${"#" + r}>${t}</a>`)}</nav>`)}</div>
-      <div class="wrap fbot"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
+      <div class="wrap fbot"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}${TEAM.footerText ? " · " + TEAM.footerText : ""}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
 }
+function Maintenance() { return html`<main class="page authpg"><div class="authbg" aria-hidden="true"><i></i><i></i></div><section class="authcard"><img class="authcrest" src=${TEAM.logo} alt=""/><h1>Back soon</h1><p class="muted">${TEAM.name} is doing some maintenance. Check our Discord for updates.</p><a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Open Discord</a></section></main>`; }
+function FeatureOff() { return html`<main class="page"><${Hero} sm kick="CLUB" title="UNAVAILABLE"><p>This part of the site is switched off by club management right now.</p><//><${Band} first><a class="btn mag" href="#home">Back to the homepage</a><//></main>`; }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
 }
