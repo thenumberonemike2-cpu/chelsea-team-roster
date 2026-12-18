@@ -1566,3 +1566,10 @@ html[data-tilt=off] .tilting{transform:none!important}
 .cflip{animation:cflip .6s ease}@keyframes cflip{from{transform:rotateY(90deg) scale(.9)}}@media (prefers-reduced-motion:reduce){.cflip{animation:none}.ccard{transform:none}}
 /* phone: keep modal buttons clear of the (always-visible) radio video tile */
 @media(max-width:600px){.ov{place-items:start center;overflow-y:auto;padding-bottom:260px}}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.game{padding:16px}.game h3{margin-top:0}
+.goalv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:6px solid #eee;border-bottom:0;padding:6px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 2px,transparent 2px 14px),#0c2a14;min-height:130px}
+.gz{background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.25);color:var(--ink);font:800 16px "Saira Condensed",Impact,sans-serif;cursor:pointer;transition:background .2s}.gz:hover:not(:disabled){background:rgba(var(--gold-rgb),.2)}
+.gz.dive{background:rgba(91,143,255,.25)}.gz.scored{background:rgba(60,200,100,.35)}.gz.saved{background:rgba(230,70,70,.35)}
+.pens{display:flex;gap:6px;margin:10px 0}.pens span{width:18px;height:18px;border-radius:50%;border:2px solid var(--mut)}.pens .g{background:#3cc864;border-color:#3cc864}.pens .m{background:#e64646;border-color:#e64646}
+.gimg{height:200px;overflow:hidden;background:#000;margin-bottom:10px}.gimg img{width:100%;height:100%;object-fit:cover;filter:brightness(0) blur(2px);transition:filter .5s}.gimg.shown img{filter:none}
+.gopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.btn.bad{background:#7a1f1f;border-color:#e64646;color:#fff}.qq{font-weight:700;font-size:17px}

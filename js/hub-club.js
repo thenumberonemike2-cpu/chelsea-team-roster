@@ -365,5 +365,52 @@ function Cards({ setJob }) {
 }
 PAGES.cards = Cards;
 
+/* ================= 32. Minigames (free, local high scores only) ================= */
+const best = (k, v) => { const b = C.store.get("cfc:games", {}); if (v != null && v > (b[k] || 0)) { b[k] = v; C.store.set("cfc:games", b); } return b[k] || 0; };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function Penalties() { // 5 kicks; the keeper dives to a random third, so every shot is a fair 2-in-3 guess
+  const Z = ["Left", "Centre", "Right"], [k, setK] = useState([]), [last, setLast] = useState(null), done = k.length >= 5, goals = k.filter(Boolean).length;
+  const shoot = z => { if (done) return; const dive = Math.floor(Math.random() * 3), g = dive !== z; setLast({ z, dive, g }); const nk = [...k, g]; setK(nk); C.sfx(g ? "success" : "error"); if (nk.length === 5) best("pens", nk.filter(Boolean).length); };
+  return html`<section class="panel game"><h3>Penalty shootout</h3><p class="muted small">Pick a corner. The keeper guesses too. Best: ${best("pens")}/5</p>
+    <div class="goalv" aria-live="polite">${Z.map((z, i) => html`<button key=${z} class=${"gz" + (last && last.dive === i ? " dive" : "") + (last && last.z === i ? (last.g ? " scored" : " saved") : "")} disabled=${done} onClick=${() => shoot(i)} aria-label=${"Shoot " + z}>${last && last.z === i ? (last.g ? "⚽ GOAL" : "🧤 SAVED") : z}</button>`)}</div>
+    <div class="pens">${Array.from({ length: 5 }, (_, i) => html`<span key=${i} class=${i < k.length ? (k[i] ? "g" : "m") : ""}></span>`)}</div>
+    ${done && html`<p><b>${goals}/5</b> ${goals >= 4 ? "Ice cold." : goals >= 3 ? "Solid." : "The keeper had your number."} <button class="btn sm o" onClick=${() => { setK([]); setLast(null); }}>Again</button></p>`}</section>`;
+}
+function Guess() {
+  const pool = C.PLAYERS.filter(p => p.photo), [r, setR] = useState(() => round()), [score, setScore] = useState(0), [n, setN] = useState(0), [pick, setPick] = useState(null);
+  function round() { if (pool.length < 4) return null; const o = shuffle(pool).slice(0, 4); return { a: o[0], opts: shuffle(o) }; }
+  if (!r) return html`<section class="panel game"><h3>Guess the player</h3><p class="nrc">Needs at least 4 players with photos.</p></section>`;
+  const answer = p => { if (pick) return; setPick(p.name); const ok = p.name === r.a.name; if (ok) setScore(score + 1); C.sfx(ok ? "success" : "error"); };
+  const next = () => { if (n + 1 >= 10) { best("guess", score); setN(10); return; } setN(n + 1); setPick(null); setR(round()); };
+  if (n >= 10) return html`<section class="panel game"><h3>Guess the player</h3><p><b>${score}/10</b> · Best: ${best("guess")}</p><button class="btn sm o" onClick=${() => { setN(0); setScore(0); setPick(null); setR(round()); }}>Play again</button></section>`;
+  return html`<section class="panel game"><h3>Guess the player</h3><p class="muted small">Round ${n + 1}/10 · Score ${score} · Best ${best("guess")}</p>
+    <div class=${"gimg" + (pick ? " shown" : "")}><img src=${r.a.photo} alt=${pick ? r.a.name : "Mystery player"}/></div>
+    <div class="gopts">${r.opts.map(p => html`<button key=${p.name} class=${"btn sm " + (pick ? (p.name === r.a.name ? "mag" : p.name === pick ? "bad" : "o") : "o")} onClick=${() => answer(p)}>${p.name}</button>`)}</div>
+    ${pick && html`<button class="btn sm" onClick=${next}>${n === 9 ? "Finish" : "Next →"}</button>`}</section>`;
+}
+function quizQs() { // confirmed TRIVIA plus questions generated straight from recorded data
+  const q = (D.TRIVIA || []).filter(t => t && t.q && (t.options || []).length > 1 && t.options[t.answer] != null).map(t => ({ q: t.q, o: t.options, a: t.answer }));
+  const opts = (right, wrong) => { const o = shuffle([right, ...shuffle(wrong.filter(x => x !== right)).slice(0, 3)]); return { o, a: o.indexOf(right) }; };
+  const names = C.PLAYERS.map(p => p.name);
+  C.PLAYERS.filter(p => C.POS[p.pos] && p.pos !== "TBC").slice(0, 30).forEach(p => q.push({ q: `What position does ${p.name} play?`, ...opts(C.POS[p.pos].one, Object.values(C.POS).map(x => x.one)) }));
+  const lu = C.D.LINEUP; if (lu && lu.formation) q.push({ q: "Which formation is the official Starting 7 in?", ...opts(lu.formation, Object.keys(C.FORMATIONS)) });
+  const top = Object.entries(C.STATS).filter(([, s]) => s && s.goals > 0).sort((a, b) => b[1].goals - a[1].goals); if (top[0] && (!top[1] || top[1][1].goals < top[0][1].goals)) q.push({ q: "Who is Chelsea's top recorded scorer?", ...opts(top[0][0], names) });
+  return shuffle(q).slice(0, 10);
+}
+function Quiz() {
+  const [qs, setQs] = useState(quizQs), [i, setI] = useState(0), [sc, setSc] = useState(0), [pick, setPick] = useState(null);
+  if (qs.length < 3) return html`<section class="panel game"><h3>Chelsea quiz</h3><p class="nrc">Not enough confirmed facts for a quiz yet.</p></section>`;
+  if (i >= qs.length) return html`<section class="panel game"><h3>Chelsea quiz</h3><p><b>${sc}/${qs.length}</b> · Best: ${best("quiz", sc)}</p><button class="btn sm o" onClick=${() => { setQs(quizQs()); setI(0); setSc(0); setPick(null); }}>New quiz</button></section>`;
+  const Q = qs[i], go = k => { if (pick != null) return; setPick(k); if (k === Q.a) setSc(sc + 1); C.sfx(k === Q.a ? "success" : "error"); };
+  return html`<section class="panel game"><h3>Chelsea quiz</h3><p class="muted small">Question ${i + 1}/${qs.length} · Score ${sc}</p><p class="qq">${Q.q}</p>
+    <div class="gopts">${Q.o.map((o, k) => html`<button key=${k} class=${"btn sm " + (pick != null ? (k === Q.a ? "mag" : k === pick ? "bad" : "o") : "o")} onClick=${() => go(k)}>${o}</button>`)}</div>
+    ${pick != null && html`<button class="btn sm" onClick=${() => { setI(i + 1); setPick(null); }}>${i === qs.length - 1 ? "Finish" : "Next →"}</button>`}</section>`;
+}
+function Games() {
+  return html`<main class="page"><${Hero} sm kick="CLUB" title="MINIGAMES"><p>Penalty shootout, guess the player and the Chelsea quiz. Free to play: high scores stay in your browser, no accounts, no prizes, no money.</p><//>
+    <${Band} first><div class="games"><${Penalties}/><${Guess}/><${Quiz}/></div><//></main>`;
+}
+PAGES.games = Games;
+
 window.CFC_CLUB = { links };
 })();
