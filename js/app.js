@@ -78,12 +78,35 @@ const fxDefault = () => mq("(prefers-reduced-motion: reduce)") ? "off" : (mq("(p
 const getFx = () => { try { return localStorage.getItem(FX_KEY) || fxDefault(); } catch (e) { return fxDefault(); } };
 const applyFx = v => { document.documentElement.dataset.fx = v; };
 applyFx(getFx());
+/* Themes (black & gold default) + detailed graphics settings. Saved locally; applied before first paint. */
+const THEMES = {
+  gold: { name: "Black & gold", v: {} },
+  blue: { name: "Classic Chelsea blue", v: { "--bg": "#040b1f", "--c1": "#0a1430", "--c2": "#0f1c40", "--line": "#22356a", "--panel": "#0b1636", "--deep": "#060f28", "--gold": "#8fb4ff", "--gold2": "#d4e2ff", "--gold-rgb": "143,180,255", "--mut": "#a7b2cc" } },
+  midnight: { name: "Midnight", v: { "--bg": "#000000", "--c1": "#08080c", "--c2": "#0e0e15", "--line": "#23232e", "--panel": "#0a0a10", "--deep": "#050508", "--gold": "#b9a3ff", "--gold2": "#ddd2ff", "--gold-rgb": "185,163,255" } },
+  championship: { name: "Championship", v: { "--bg": "#0c0904", "--c1": "#16110a", "--c2": "#1f180d", "--line": "#3a2d16", "--panel": "#18120a", "--deep": "#100c06", "--gold": "#f5c542", "--gold2": "#ffe08a", "--gold-rgb": "245,197,66" } },
+  night: { name: "Stadium night", v: { "--bg": "#03100a", "--c1": "#071a10", "--c2": "#0b2417", "--line": "#173a27", "--panel": "#081c12", "--deep": "#04130c", "--gold": "#d6e86a", "--gold2": "#eef7b5", "--gold-rgb": "214,232,106", "--mut": "#9fb3a6" } },
+  day: { name: "Stadium day", v: { "--bg": "#1c2a23", "--c1": "#24362d", "--c2": "#2c4236", "--line": "#41604f", "--panel": "#233429", "--deep": "#1a271f", "--gold": "#ffd166", "--gold2": "#ffe7a8", "--gold-rgb": "255,209,102", "--mut": "#c4d1c8" } }
+};
+const GFX_KEY = "cfc:gfx", GFX0 = { theme: "gold", accent: "", quality: "", particles: 22, lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false };
+const getGfx = () => { try { return { ...GFX0, ...JSON.parse(localStorage.getItem(GFX_KEY) || "{}") }; } catch (e) { return { ...GFX0 }; } };
+const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+const lum = ([r, g, b]) => { const f = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function applyGfx(g = getGfx()) {
+  const r = document.documentElement, t = THEMES[g.theme] || THEMES.gold;
+  Object.keys(THEMES.blue.v).concat("--mut").forEach(k => r.style.removeProperty(k)); Object.entries(t.v).forEach(([k, v]) => r.style.setProperty(k, v));
+  const ac = hexRgb(g.accent); if (ac) { const bg = hexRgb(getComputedStyle(r).getPropertyValue("--bg").trim()) || [7, 8, 10]; let c = ac;
+    while (contrast(c, bg) < 4.5 && c.some(v => v < 255)) c = c.map(v => Math.min(255, Math.round(v + (255 - v) * .15))); // lighten until readable
+    r.style.setProperty("--gold", `rgb(${c})`); r.style.setProperty("--gold2", `rgb(${c.map(v => Math.min(255, v + 50))})`); r.style.setProperty("--gold-rgb", c.join(",")); }
+  Object.assign(r.dataset, { lights: g.lights ? "on" : "off", bg: g.bg ? "on" : "off", tilt: g.tilt ? "on" : "off", parallax: g.parallax ? "on" : "off", blur: g.blur ? "on" : "off", trans: g.trans, weather: g.weather, theme: g.theme });
+}
+applyGfx();
 const fxFull = () => document.documentElement.dataset.fx === "full";
 const fxOn = () => document.documentElement.dataset.fx !== "off";
 
 /* one rAF-throttled scroll listener: reading progress + parallax offset */
 (() => { let q = false; const r = document.documentElement;
-  const upd = () => { q = false; const h = r.scrollHeight - innerHeight; r.style.setProperty("--prog", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0); r.style.setProperty("--sy", fxFull() ? Math.round(scrollY) : 0); };
+  const upd = () => { q = false; const h = r.scrollHeight - innerHeight; r.style.setProperty("--prog", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0); r.style.setProperty("--sy", fxFull() && r.dataset.parallax !== "off" ? Math.round(scrollY) : 0); };
   addEventListener("scroll", () => { if (!q) { q = true; requestAnimationFrame(upd); } }, { passive: true }); addEventListener("resize", upd); setTimeout(upd, 0); })();
 
 /* reveal once on scroll (.rv, .stg) and pause hero animations off-screen */
@@ -105,7 +128,7 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
     if (el && el !== t) reset(el); el = t; if (!t || !fxFull()) return;
     const r = t.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
     if (t.classList.contains("glow")) { t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); return; }
-    if (t.classList.contains("tilt")) { t.classList.add("tilting"); t.style.setProperty("--rx", ((.5 - y) * 9).toFixed(2) + "deg"); t.style.setProperty("--ry", ((x - .5) * 11).toFixed(2) + "deg"); t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); }
+    if (t.classList.contains("tilt") && document.documentElement.dataset.tilt !== "off") { t.classList.add("tilting"); t.style.setProperty("--rx", ((.5 - y) * 9).toFixed(2) + "deg"); t.style.setProperty("--ry", ((x - .5) * 11).toFixed(2) + "deg"); t.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); t.style.setProperty("--my", (y * 100).toFixed(1) + "%"); }
     else if (t.classList.contains("mag")) t.style.transform = `translate(${((x - .5) * 8).toFixed(1)}px,${((y - .5) * 6).toFixed(1)}px)`; };
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
@@ -320,7 +343,8 @@ function Nav({ route }) {
     </nav></div></header>`;
 }
 function Atmo() {
-  const dots = useMemo(() => Array.from({ length: 22 }, (_, i) => ({ left: Math.random() * 100 + "%", "--d": 16 + Math.random() * 16 + "s", "--dl": -Math.random() * 30 + "s", "--x": (Math.random() * 120 - 60) + "px", "--c": i % 6 ? "#f2d68b" : "#8fb0ff", width: i % 3 ? "2px" : "3px", height: i % 3 ? "2px" : "3px" })), []);
+  const [n, setN] = useState(() => getGfx().particles); useEffect(() => { const f = () => setN(getGfx().particles); addEventListener("cfc:gfx", f); return () => removeEventListener("cfc:gfx", f); }, []);
+  const dots = useMemo(() => Array.from({ length: Math.max(0, Math.min(60, n | 0)) }, (_, i) => ({ left: Math.random() * 100 + "%", "--d": 16 + Math.random() * 16 + "s", "--dl": -Math.random() * 30 + "s", "--x": (Math.random() * 120 - 60) + "px", "--c": i % 6 ? "#f2d68b" : "#8fb0ff", width: i % 3 ? "2px" : "3px", height: i % 3 ? "2px" : "3px" })), [n]);
   return html`<div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div></div>
     ${dots.map((s, i) => html`<i key=${i} style=${s}></i>`)}</div>`;
 }
@@ -1430,7 +1454,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181155";
+const HUB_V = "202612181200";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1585,22 +1609,68 @@ window.CFC = { D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byNam
   liveStore, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
   ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };
 /* effects settings panel */
+/* Optional weather (rain / snow) — one canvas, paused when hidden, off unless the visitor turns it on. */
+function Weather() {
+  const ref = useRef(), [g, setG] = useState(getGfx); useEffect(() => { const f = () => setG(getGfx()); addEventListener("cfc:gfx", f); return () => removeEventListener("cfc:gfx", f); }, []);
+  const on = g.weather !== "off" && fxOn();
+  useEffect(() => { if (!on) return; const cv = ref.current, ctx = cv.getContext("2d"); let raf = 0, W = 0, H = 0, ps = [];
+    const snow = g.weather === "snow", count = Math.round(({ low: 40, medium: 80, high: 140, ultra: 240 }[g.quality] || 120) * (snow ? .6 : 1));
+    const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; ps = Array.from({ length: count }, () => ({ x: Math.random() * W, y: Math.random() * H, v: snow ? .4 + Math.random() * .8 : 9 + Math.random() * 7, r: snow ? 1 + Math.random() * 2.2 : 1, d: Math.random() * 6.28 })); };
+    const tick = () => { raf = 0; if (document.visibilityState !== "visible") return; ctx.clearRect(0, 0, W, H); ctx.fillStyle = ctx.strokeStyle = snow ? "rgba(255,255,255,.8)" : "rgba(170,200,255,.45)"; ctx.lineWidth = 1;
+      if (!snow) ctx.beginPath();
+      for (const p of ps) { if (snow) { p.d += .01; p.x += Math.sin(p.d) * .4; p.y += p.v; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); } else { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 12); p.y += p.v; p.x -= .6; }
+        if (p.y > H) { p.y = -14; p.x = Math.random() * W; } if (p.x < -10) p.x = W; }
+      if (!snow) ctx.stroke(); raf = requestAnimationFrame(tick); };
+    const vis = () => { if (document.visibilityState === "visible" && !raf) raf = requestAnimationFrame(tick); };
+    size(); raf = requestAnimationFrame(tick); addEventListener("resize", size); document.addEventListener("visibilitychange", vis);
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); document.removeEventListener("visibilitychange", vis); ctx.clearRect(0, 0, W, H); }; }, [on, g.weather, g.quality]);
+  return on ? html`<canvas ref=${ref} class="wx" aria-hidden="true"></canvas>` : null;
+}
+/* first visit only: if the device struggles (slow frames / few cores), start on lighter settings */
+(() => { try { if (localStorage.getItem(GFX_KEY) || localStorage.getItem(FX_KEY)) return; } catch (e) { return; }
+  const weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+  let n = 0, t0 = 0; const s = t => { if (!t0) t0 = t; n++; if (t - t0 < 1500) return requestAnimationFrame(s);
+    const fps = n * 1000 / (t - t0); if (weak || fps < 40) { const q = fps < 25 || weak ? "low" : "medium"; saveGfx({ ...getGfx(), ...QUALITY[q].g, quality: q, auto: true }, QUALITY[q].fx); setTimeout(() => toast(`Effects lowered to ${QUALITY[q].name} for smoother performance (change it under ✦)`), 1500); } };
+  addEventListener("load", () => setTimeout(() => requestAnimationFrame(s), 800)); })();
+const QUALITY = {
+  low: { name: "Low", fx: "off", g: { particles: 0, lights: false, bg: false, tilt: false, parallax: false, blur: false, trans: "none", weather: "off" } },
+  medium: { name: "Medium", fx: "reduced", g: { particles: 10, lights: true, bg: false, tilt: false, parallax: false, blur: false, trans: "subtle" } },
+  high: { name: "High", fx: "full", g: { particles: 22, lights: true, bg: true, tilt: true, parallax: true, blur: true, trans: "full" } },
+  ultra: { name: "Ultra", fx: "full", g: { particles: 44, lights: true, bg: true, tilt: true, parallax: true, blur: true, trans: "full" } }
+};
+let fxSetter = null;
+function saveGfx(g, fx) { try { localStorage.setItem(GFX_KEY, JSON.stringify(g)); } catch (e) {} applyGfx(g); if (fx) { try { localStorage.setItem(FX_KEY, fx); } catch (e) {} applyFx(fx); fxSetter && fxSetter(fx); } dispatchEvent(new Event("cfc:gfx")); }
 function FxPanel({ fx, setFx }) {
-  const [open, setOpen] = useState(false), box = useRef();
-  useEffect(() => { if (!open) return; const f = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }, k = e => e.key === "Escape" && setOpen(false);
+  fxSetter = setFx;
+  const [open, setOpen] = useState(false), box = useRef(), [g, setG] = useState(getGfx);
+  useEffect(() => { if (!open) return; setG(getGfx()); const f = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }, k = e => e.key === "Escape" && setOpen(false);
     addEventListener("pointerdown", f); addEventListener("keydown", k); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", k); }; }, [open]);
-  return html`<div class="fxw" ref=${box}><button class="fxbtn" aria-label="Visual effects settings" aria-expanded=${open} onClick=${() => setOpen(!open)}>✦</button>
-    ${open && html`<div class="fxp" role="group" aria-label="Visual effects"><b>Visual effects</b>
-      ${[["full", "Full effects", "Cinematic motion, 3D cards, parallax"], ["reduced", "Reduced effects", "Simple fades, lighter on battery"], ["off", "Effects off", "No animation"]].map(([k, t, d]) => html`<button key=${k} aria-pressed=${fx === k} onClick=${() => { setFx(k); setOpen(false); }}><span>${t}</span><small>${d}</small></button>`)}
+  const up = (o, fxv) => { const n = { ...g, ...o, auto: false }; setG(n); saveGfx(n, fxv); };
+  const tg = (k, t, d) => html`<label class="fxt"><input type="checkbox" checked=${!!g[k]} onChange=${e => up({ [k]: e.target.checked, quality: "" })}/><span><b>${t}</b>${d ? html`<small>${d}</small>` : ""}</span></label>`;
+  return html`<div class="fxw" ref=${box}><button class="fxbtn" aria-label="Visual effects and theme settings" aria-expanded=${open} onClick=${() => setOpen(!open)}>✦</button>
+    ${open && html`<div class="fxp fxp2" role="group" aria-label="Visual effects"><b>Visual effects</b>
+      ${[["full", "Full effects", "Cinematic motion, 3D cards, parallax"], ["reduced", "Reduced motion", "Simple fades, lighter on battery"], ["off", "Effects off", "No animation"]].map(([k, t, d]) => html`<button key=${k} aria-pressed=${fx === k} onClick=${() => { setFx(k); setOpen(false); }}><span>${t}</span><small>${d}</small></button>`)}
+      <details class="fxd"><summary>Graphics quality & details</summary>
+        <div class="fxq" role="group" aria-label="Quality">${Object.entries(QUALITY).map(([k, q]) => html`<button key=${k} class="tab" aria-pressed=${g.quality === k} onClick=${() => up({ ...q.g, quality: k }, q.fx)}>${q.name}</button>`)}</div>
+        ${g.auto && html`<small class="muted">Chosen automatically for this device.</small>`}
+        <label class="fxr"><span>Particle density <b>${g.particles}</b></span><input type="range" min="0" max="60" step="2" value=${g.particles} onInput=${e => up({ particles: +e.target.value, quality: "" })}/></label>
+        <label class="fxr"><span>Transitions</span><select value=${g.trans} onChange=${e => up({ trans: e.target.value, quality: "" })}><option value="full">Full</option><option value="subtle">Subtle</option><option value="none">None</option></select></label>
+        <label class="fxr"><span>Weather</span><select value=${g.weather} onChange=${e => up({ weather: e.target.value })}><option value="off">Off</option><option value="rain">Rain</option><option value="snow">Snow</option></select></label>
+        ${tg("lights", "Stadium lighting", "Spotlights and beams")}${tg("bg", "Background animation", "Moving fog and lights")}${tg("tilt", "Card tilt", "3D tilt on hover")}${tg("parallax", "Parallax", "Depth while scrolling")}
+        ${tg("blur", "Motion blur", "Blur between pages")}${tg("intro", "Cinematic introduction", "The intro on your first visit each session")}</details>
+      <details class="fxd"><summary>Theme</summary>
+        <div class="fxth">${Object.entries(THEMES).map(([k, t]) => html`<button key=${k} class=${"fxsw sw-" + k} aria-pressed=${g.theme === k} onClick=${() => up({ theme: k, accent: "" })}><i></i>${t.name}</button>`)}</div>
+        <label class="fxr"><span>Custom accent colour</span><span class="fxac"><input type="color" value=${g.accent || "#d6b25e"} onInput=${e => up({ accent: e.target.value })} aria-label="Custom accent colour"/>${g.accent && html`<button class="linkish" onClick=${() => up({ accent: "" })}>Clear</button>`}</span></label>
+        <small class="muted">Accents are lightened automatically if they'd be hard to read.</small></details>
       <button class="fxaudio" onClick=${() => { setOpen(false); dispatchEvent(new Event("cfc:audio-open")); }}><span>🎧 Audio & music settings</span><small>Volumes, sound effects, Chelsea Radio</small></button>
-      <small class="muted">Saved on this device</small></div>`}</div>`;
+      <div class="fxfoot"><small class="muted">Saved on this device</small><button class="linkish" onClick=${() => { try { localStorage.removeItem(GFX_KEY); localStorage.removeItem(FX_KEY); } catch (e) {} const d = fxDefault(); saveGfx({ ...GFX0 }); applyFx(d); setFx(d); setG({ ...GFX0 }); toast("Settings reset"); }}>Reset settings</button></div></div>`}</div>`;
 }
 function App() {
   const route = useRoute(), [shown, setShown] = useState(route), [leaving, setLeaving] = useState(false), [ffv, setFfv] = useState(0);
   useEffect(() => { const f = n => setFfv(v => v + 1); ffSync.subs.add(f); return () => ffSync.subs.delete(f); }, []);
   useEffect(() => { const f = () => setFfv(v => v + 1); addEventListener("cfc:auth", f); return () => removeEventListener("cfc:auth", f); }, []); // re-render gated pages after sign in/out
   const [sel, setSel] = useState(null), [job, setJob] = useState(null), [fx, setFxS] = useState(getFx);
-  const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn(); if (on) document.documentElement.classList.add("intro-on"); return on; });
+  const [intro, setIntro] = useState(() => { let seen = false; try { seen = !!sessionStorage.getItem("cfc:intro"); } catch (e) {} const on = !seen && fxOn() && getGfx().intro !== false; if (on) document.documentElement.classList.add("intro-on"); return on; });
   const setFx = v => { sfx("settings"); try { localStorage.setItem(FX_KEY, v); } catch (e) {} applyFx(v); setFxS(v); scanReveal(); toast({ full: "Full effects on", reduced: "Reduced effects on", off: "Effects turned off" }[v]); };
   const step = d => setSel(p => PLAYERS[(PLAYERS.indexOf(p) + d + PLAYERS.length) % PLAYERS.length]);
   const go = k => { store.set("cfc:roster", { ...store.get("cfc:roster", { q: "", view: "grid" }), pos: k, q: "" }); location.hash = "roster"; };
@@ -1615,7 +1685,7 @@ function App() {
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${P} key=${shown + ":" + ffv} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
-    <${Toast}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>
+    <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/>
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
     <footer><div class="wrap"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
