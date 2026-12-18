@@ -31,6 +31,7 @@ Supabase's free plan is enough.
 1. In the project, open **SQL Editor** → **New query**.
 2. Open `footyflow/supabase/migrations/001_footyflow.sql` (in the FootyFlow download), copy all of it, paste, press **Run**. You should see "Success. No rows returned".
 3. New query again. Do the same with `002_site_admin.sql`.
+4. And again with `003_club_platform.sql` (staff roles, online editors with drafts/scheduling/history, private scouting, availability, fan accounts, polls and predictions).
 
 Both files are safe to run again later. They don't delete data.
 
@@ -59,7 +60,10 @@ Roles:
 | --- | --- |
 | `owner` | Starting 7 lineup, live match, broadcasts; can read the audit log |
 | `manager` | Same as owner |
-| `editor` | Live match and broadcasts only |
+| `editor` | Live match, broadcasts, results, fixtures, transfers, competitions, training, news |
+| `media` | Broadcasts, news, media (Chelsea TV), awards, social links, Hall of Fame, history, kits |
+| `commentator` | Live match (commentator panel) and broadcasts |
+| `player` | Their own match availability only (the account's `username` must match their roster name) |
 
 To remove an admin, delete their row from `ff_admins` (and the user under Authentication if you like).
 A signed-in account with no `ff_admins` row is refused by the site and by the database.
@@ -97,12 +101,19 @@ Type it on the bot's PC yourself. Never send this key to anyone.
 - In a private window (not signed in), the Starting 7 editor asks you to sign in.
 - In Supabase **Table Editor** → `cfc_audit` you see one row per publish.
 
+## Fan accounts (voting, predictions, profiles)
+
+Fans sign in with their own Supabase account (email + password). In **Authentication → Providers → Email**, keep sign-ups
+**enabled** and **Confirm email** on. Fans never get a row in `ff_admins`, so they can't publish anything.
+Each fan can only read and change their own profile, vote once per poll while it's open, and predict before kick-off.
+
 ## What stays public and what doesn't
 
 - Public (readable with the anon key): roster names, Roblox IDs, join/leave dates, fixtures, results,
   standings, suspensions, activity, enabled broadcasts, and the published lineup/live match.
+- Not public: drafts and scheduled content before its time, private scouting reports, availability, attendance, individual votes and predictions, fan emails.
 - Not public: player Discord IDs (`ff_players.discord_id` is not granted to visitors), approval proposals,
   bot settings, queues, errors and the audit log.
 
 These rules were tested against a real Postgres engine with `npm run test:sql` in the bot folder
-(23 checks). They were not tested against a live Supabase project, because none is connected yet.
+(87 checks). They were not tested against a live Supabase project, because none is connected yet.

@@ -41,7 +41,7 @@ const resultOf = r => +r.for > +r.against ? "W" : +r.for < +r.against ? "L" : "D
 const initials = s => String(s || "?").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map(w => w[0]).join("").slice(0, 3).toUpperCase() || "?";
 /* club reference: CLUBS key, image path, or plain name */
 const club = x => CLUBS[x] ? CLUBS[x] : /[/.]/.test(x || "") ? { name: "", img: x } : { name: x || "", img: "", mono: initials(x) };
-const clubName = x => club(x).name || x || "";
+const clubName = x => (club(x).name || x || "") + (CLUBS[x] && CLUBS[x].type === "league" ? " (league)" : ""); // RFL / IFA are leagues, not teams
 const captainOf = n => n && (n === TEAM.captain || STAFF.some(s => s.name === n && s.role === "Captain")) ? "C" : n && (n === TEAM.viceCaptain || STAFF.some(s => s.name === n && s.role === "Vice-Captain")) ? "VC" : null;
 const sorted = (a, f) => [...a].sort(f);
 const sortedResults = () => sorted(RESULTS, (a, b) => (toDate(b.date) || 0) - (toDate(a.date) || 0));
@@ -155,8 +155,8 @@ function Badge({ k, x, ex, size, tip }) {
     ${c.img ? html`<img src=${c.img} alt="" loading="lazy"/>` : html`<span class="mono">${c.mono || initials(c.name)}</span>`}</span>`;
 }
 const Badges = ({ p }) => html`${p.clubs.map(k => html`<${Badge} key=${"c" + k} k=${k}/>`)}${p.former.filter(k => !p.clubs.includes(k)).map(k => html`<${Badge} key=${"f" + k} k=${k} ex/>`)}`;
-const Tags = ({ p }) => html`${p.incomplete ? html`<span class="tag inc">Officially signed · profile coming soon</span>` : ""}${p.ffSusp ? html`<span class="tag susp">Suspended · ${p.ffSusp}</span>` : ""}${p.ffLeft ? html`<span class="tag ex">Left ${fmtDate(p.ffLeft)}</span>` : ""}${p.clubs.map(k => html`<span key=${"c" + k} class="tag">${CLUBS[k].name}</span>`)}${p.former.map(k => html`<span key=${"f" + k} class="tag ex">Ex-${CLUBS[k].name}</span>`)}`;
-const keyBadge = p => p.clubs[0] || p.former[0];
+const Tags = ({ p }) => html`${p.incomplete ? html`<span class="tag inc">Officially signed · profile coming soon</span>` : ""}${p.ffSusp ? html`<span class="tag susp">Suspended · ${p.ffSusp}</span>` : ""}${p.ffLeft ? html`<span class="tag ex">Left ${fmtDate(p.ffLeft)}</span>` : ""}${p.clubs.map(k => html`<span key=${"c" + k} class=${"tag" + (CLUBS[k].type === "league" ? " lg" : "")}>${CLUBS[k].name}${CLUBS[k].type === "league" ? " league" : ""}</span>`)}${p.former.map(k => html`<span key=${"f" + k} class="tag ex">Ex-${CLUBS[k].name}</span>`)}`;
+const keyBadge = p => p.clubs.find(k => !(CLUBS[k] || {}).type) || p.clubs[0] || p.former.find(k => !(CLUBS[k] || {}).type) || p.former[0]; // prefer a club badge over a league badge
 function BigBadge({ p, cls }) { const c = CLUBS[keyBadge(p)] || CLUBS.chelsea; return c.img ? html`<img class=${cls || "big"} src=${c.img} alt=${c.name}/>` : html`<span class=${"mono " + (cls || "big")}>${c.mono}</span>`; }
 const Disc = ({ p, c }) => html`<span class="disc" style=${{ "--c": c || POS[p.pos].c }}>${p.photo ? html`<img class="ph" src=${p.photo} alt="" draggable="false"/>` : (CLUBS[keyBadge(p)] || {}).img ? html`<img class="bg" src=${CLUBS[keyBadge(p)].img} alt="" draggable="false"/>` : html`<span class="mono">${initials(p.name)}</span>`}</span>`;
 const Av = ({ p }) => p.photo ? html`<img class="av" src=${p.photo} alt="" loading="lazy" draggable="false"/>` : html`<span class="av">${(CLUBS[keyBadge(p)] || {}).img ? html`<img src=${CLUBS[keyBadge(p)].img} alt="" draggable="false"/>` : html`<span class="mono" style=${{ width: "70%", height: "70%" }}>${initials(p.name)}</span>`}</span>`;
@@ -419,8 +419,8 @@ function Row({ p, open, out }) {
   return html`<button class=${"row" + (out ? " out" : "")} data-k=${p.name} style=${{ "--c": POS[p.pos].c }} onClick=${() => !out && open(p)}>
     <span class="p">${p.pos}</span><${Av} p=${p}/>
     <span class="nm"><b>${p.name}</b><${Arm} n=${p.name}/><${Badges} p=${p}/></span>
-    <span class="c3 meta" style=${{ marginTop: 0 }}>${p.clubs.map(k => CLUBS[k].name).join(" · ") || "—"}</span>
-    <span class="c4 meta" style=${{ marginTop: 0 }}>${p.former.map(k => "Ex-" + CLUBS[k].name).join(" · ") || "—"}</span>
+    <span class="c3 meta" style=${{ marginTop: 0 }}>${p.clubs.map(k => CLUBS[k].name + (CLUBS[k].type === "league" ? " (league)" : "")).join(" · ") || "—"}</span>
+    <span class="c4 meta" style=${{ marginTop: 0 }}>${p.former.map(k => "Ex-" + CLUBS[k].name + (CLUBS[k].type === "league" ? " (league)" : "")).join(" · ") || "—"}</span>
     <span class="go">→</span></button>`;
 }
 function PitchView({ list, open }) {
@@ -471,8 +471,10 @@ function Profile({ p, close, step, setJob }) {
     ["Secondary positions", p.secondary && p.secondary.length ? p.secondary.map(k => html`<span key=${k} class="tag">${POS[k] ? POS[k].one : k}</span>`) : none],
     ["Jersey number", p.number != null ? html`<b style=${{ font: "800 24px var(--hd)" }}>#${p.number}</b>` : html`<span class="muted">Not assigned</span>`],
     ["Armband", cap ? (cap === "C" ? "Captain" : "Vice-captain") : html`<span class="muted">—</span>`],
-    ["Club / league", p.clubs.length ? p.clubs.map(k => chip(k, false)) : none],
-    ["Previous clubs & league experience", p.former.length ? p.former.map(k => chip(k, true)) : none],
+    ["Current club", aff(p).clubs.length ? aff(p).clubs.map(k => chip(k, false)) : none],
+    ["Current league", aff(p).leagues.length ? aff(p).leagues.map(k => chip(k, false)) : none],
+    ["Previous clubs", aff(p).exClubs.length ? aff(p).exClubs.map(k => chip(k, true)) : none],
+    ["Previous league experience", aff(p).exLeagues.length ? aff(p).exLeagues.map(k => chip(k, true)) : none],
     ["Achievements", p.achievements && p.achievements.length ? p.achievements.map((a, i) => html`<span key=${i} class="tag ex">🏆 ${a}</span>`) : none],
     ["Season stats", KEYS.some(([k]) => s[k] != null) ? html`<div class="mini">${KEYS.map(([k, l], i) => html`<div key=${k} style=${{ "--i": i }}><b><${Digits} v=${s[k] != null ? s[k] : "—"}/></b><span>${l}</span></div>`)}</div>` : html`<span class="muted">Not recorded yet</span>`]];
   return html`<${Modal} onClose=${close} label=${p.name + " profile"} style=${{ "--c": POS[p.pos].c }} render=${cl => html`
@@ -1153,7 +1155,7 @@ function AdminHub({ next }) {
       ${!sbCfg() ? html`<div class="panel pad"><h3>Local draft mode</h3><p class="muted">Secure sign-in isn't set up yet, so the admin tools make <b>local drafts</b> (this browser only). Publish them by pasting the generated code into <code>js/data.js</code> on GitHub — GitHub's own login protects that.</p>${tools}</div>
         <div class="panel pad"><h3>Turn on secure sign-in</h3><p class="muted">Connect Supabase (free) to sign in with a real account and publish straight from the site. Steps are in <code>SUPABASE-SETUP.md</code> in the repo.</p></div>`
       : !s ? html`<${SignIn} next=${next}/><div class="panel pad"><h3>No account?</h3><p class="muted">Admin accounts are created by the club owner in the Supabase dashboard (see SUPABASE-SETUP.md). You can still make local drafts and publish them through GitHub.</p>${tools}</div>`
-      : html`<div class="panel pad"><h3>Admin tools</h3>${tools}<p class="muted" style=${{ marginTop: "14px" }}>${s.role === "editor" ? "Editors can publish the live match and broadcasts. Owners and managers can also publish the lineup." : "You can publish the lineup, live match and broadcasts."} Every publish is logged.</p>
+      : html`<div class="panel pad"><h3>Admin tools</h3>${tools}<p class="muted" style=${{ marginTop: "14px" }}>${{ owner: "You can publish everything.", manager: "You can publish everything.", editor: "You can publish the live match, broadcasts, results, fixtures and news.", media: "You can publish broadcasts, news, media, awards and social links.", commentator: "You can publish the live match and broadcasts.", player: "Player accounts can submit their own match availability." }[s.role] || ""} Every publish is logged.</p>
           <button class="btn sm o" onClick=${() => { adminAuth.signOut(); toast("Signed out"); }}>Sign out</button></div>`}
     </div><//></main>`;
 }
@@ -1355,9 +1357,9 @@ function MatchAdmin() {
         <label class="fl" style=${{ marginTop: "16px" }}><span>Match report</span><textarea value=${d.live.report} onInput=${e => setL("report", e.target.value)} rows="4"></textarea></label>
         <div class="prevw"><small class="muted">Preview</small><${Scoreboard} L=${L}/></div></div></div>`}
     ${tab === "p" && html`<div class="panel pad adc"><${DraftMode} what="the live match and broadcasts"/>
-        <div class="btns" style=${{ marginBottom: "12px" }}><${PublishBtn} roles="any" label="Publish live match" summary=${`${L.active ? "LIVE · " + L.opponent + " " + L.score.join("–") : "No match live"} · ${L.events.length} event(s)`}
+        <div class="btns" style=${{ marginBottom: "12px" }}><${PublishBtn} roles=${["owner", "manager", "editor", "commentator"]} label="Publish live match" summary=${`${L.active ? "LIVE · " + L.opponent + " " + L.score.join("–") : "No match live"} · ${L.events.length} event(s)`}
             run=${s => adminAuth.publish("cfc_site", { key: "live", updated_by: s.user, updated_at: new Date().toISOString(), data: cleanLive(d.live) }, "publish live match")}/>
-          <${PublishBtn} roles="any" label="Publish broadcasts" summary=${`${d.b.map(cleanB).filter(Boolean).length} valid broadcast link(s); removed ones are taken down`}
+          <${PublishBtn} roles=${["owner", "manager", "editor", "media", "commentator"]} label="Publish broadcasts" summary=${`${d.b.map(cleanB).filter(Boolean).length} valid broadcast link(s); removed ones are taken down`}
             run=${async s => { const list = d.b.map(cleanB).filter(b => b && !String(b.id).startsWith("ff-"));
               for (const b of list) await adminAuth.rest("POST", "ff_broadcasts", { key: "site-" + b.id, label: b.title || null, voice_url: b.channelUrl || null, invite: b.invite || null, youtube: b.platform === "youtube" ? b.url || null : null, platform: b.platform === "youtube" ? "YouTube" : "Discord", status: b.status === "live" ? "live" : b.status === "ended" ? "ended" : "scheduled", enabled: b.enabled !== false, home: null, away: null });
               const keep = list.map(b => "site-" + b.id).join(","); await adminAuth.rest("DELETE", "ff_broadcasts", null, `?key=like.site-*${keep ? `&key=not.in.(${keep})` : ""}`);
@@ -1428,7 +1430,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612181122";
+const HUB_V = "202612181139";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1446,6 +1448,13 @@ function FFLoader(props) {
    affiliation badges, suspensions, standings (if none typed), fixtures/results/transfers/news and broadcasts. */
 const sbCfg = () => { const c = TEAM.footyflow || {}; return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url || "") && c.anonKey ? c : null; };
 const BASE = { PLAYERS: PLAYERS.map(p => ({ ...p, clubs: [...p.clubs], former: [...p.former] })), FIXTURES: [...FIXTURES], RESULTS: [...RESULTS], TRANSFERS: [...TRANSFERS], STANDINGS: [...STANDINGS], NEWS: [...NEWS], B: null, LINEUP: D.LINEUP, LIVE: D.LIVE };
+/* Sections management can edit online (Supabase cfc_content, migration 003). A published section replaces the
+   js/data.js copy; if it's removed online, the data.js copy comes back. key → [data.js name, expected type] */
+const CONTENT = { news: ["NEWS", "array"], fixtures: ["FIXTURES", "array"], results: ["RESULTS", "array"], transfers: ["TRANSFERS", "array"], standings: ["STANDINGS", "array"],
+  competitions: ["COMPETITIONS", "array"], training: ["TRAINING", "array"], other_fixtures: ["OTHER_FIXTURES", "array"], scouting: ["SCOUTING", "array"], shortlist: ["SHORTLIST", "array"], free_agents: ["FREE_AGENTS", "array"],
+  media: ["MEDIA", "array"], awards: ["AWARDS", "array"], trophies: ["TROPHIES", "array"], objectives: ["OBJECTIVES", "array"], hall_of_fame: ["HALL_OF_FAME", "array"], social: ["SOCIAL", "array"],
+  kits: ["KITS", "array"], seasons: ["SEASONS", "array"], trivia: ["TRIVIA", "array"], relationships: ["RELATIONSHIPS", "array"], history: ["HISTORY", "object"] };
+const ORIG = Object.fromEntries(Object.values(CONTENT).map(([k]) => [k, Array.isArray(D[k]) ? D[k].map(x => x) : D[k]]));
 const FORMER = []; // players FootyFlow saw officially released (profiles still work)
 const NEW_SIGNINGS = []; // official signings not yet given a profile in data.js
 const ffSync = { on: false, n: 0, subs: new Set(), err: null, at: null, hash: "", last: {}, busy: null, again: false };
@@ -1453,6 +1462,10 @@ const replaceAll = (arr, items) => { arr.length = 0; arr.push(...items); };
 async function sbGet(t, q) { const c = sbCfg(); const r = await fetch(`${c.url}/rest/v1/${t}?${q}`, { headers: { apikey: c.anonKey, Authorization: "Bearer " + (adminAuth.token() || c.anonKey) }, cache: "no-store" }); if (!r.ok) throw new Error(`${t} ${r.status}`); return r.json(); }
 function ffMerge(T) {
   const us = TEAM.name.toLowerCase(), low = s => String(s || "").toLowerCase();
+  // online-edited sections first (the arrays merged below then build on them)
+  const CT = {}; for (const r of T.content || []) { const c = CONTENT[r.key]; if (r.status !== "published" || (r.publish_at && new Date(r.publish_at) > Date.now())) continue; /* signed-in editors can read drafts; the site never shows them */ if (c && (c[1] === "array" ? Array.isArray(r.data) : r.data && typeof r.data === "object" && !Array.isArray(r.data))) CT[c[0]] = r.data; }
+  for (const [k] of Object.values(CONTENT)) { const v = CT[k] !== undefined ? CT[k] : ORIG[k];
+    if (Array.isArray(D[k]) && Array.isArray(v)) { if (BASE[k]) replaceAll(BASE[k], v); else replaceAll(D[k], v); } else D[k] = v; }
   const keyOf = n => (Object.entries(CLUBS).find(([k, c]) => k === low(n) || low(c.name) === low(n)) || [null])[0];
   const side = r => low(r.home) === us ? true : low(r.away) === us ? false : null;
   // players: start from data.js every time
@@ -1521,7 +1534,8 @@ const FF_TABLES = {
   transfers: ["ff_transfers", "select=key,player,kind,from_club,to_club,announced_at,league_name&order=announced_at.desc&limit=100"],
   activity: ["ff_activity", "select=key,kind,title,body,source_url,created_at&order=created_at.desc&limit=40"],
   broadcasts: ["ff_broadcasts", "select=key,label,home,away,kickoff,platform,voice_url,invite,youtube,status,enabled,league_name&order=kickoff.desc.nullsfirst&limit=40"],
-  site: ["cfc_site", "select=key,data,updated_at"]
+  site: ["cfc_site", "select=key,data,updated_at"],
+  content: ["cfc_content", "select=key,data,status,publish_at&status=eq.published"]  // RLS hides drafts and not-yet-scheduled rows
 };
 function ffRefresh() { // one refresh at a time; a request made while one runs triggers exactly one more afterwards
   if (!sbCfg()) return Promise.resolve();

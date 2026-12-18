@@ -175,8 +175,48 @@ window.CLUB_DATA = {
     broadcast: ""
   },
 
-  /* Honours. e.g. { title: "RFL S6 Champions", season: "S6", note: "" } */
+  /* Honours — ONLY trophies Chelsea has actually won.
+     e.g. { title: "RFL S6 Champions", season: "S6", date: "2027-02-01", competition: "RFL", squad: ["names"], note: "", image: "" }
+     Future goals go in OBJECTIVES (shown locked and labelled as objectives). */
   TROPHIES: [],
+  OBJECTIVES: [],          // e.g. { title: "Win the IFA Cup", season: "S6" }
+
+  /* Awards — real winners only. type: potm | potw | potmonth | golden_boot | golden_glove | best_def | best_mid | best_att |
+     goal_month | totw | mvp | loyalty | milestone.  e.g. { type: "potmonth", season: "S6", period: "January", winner: "Ihkira", note: "", team: [] (totw) } */
+  AWARDS: [],
+
+  /* Hall of Fame — inductees chosen by management.
+     e.g. { name: "vivid", inducted: "2027-03-01", category: "legend" | "captain" | "long_serving" | "record" | "contributor", years: "S4–S6", achievements: ["…"], bio: "", photo: "" } */
+  HALL_OF_FAME: [],
+
+  /* Club history (museum, timeline, yearbook) — supplied by management only.
+     founded: "2026-06-01", founder: "", identity: "", philosophy: "", values: ["…"],
+     timeline: [{ date: "2026-06-01", title: "Club founded", text: "", image: "" }], managers: [{ name: "", from: "", to: "" }],
+     victories: [{ date: "", title: "", text: "" }], screenshots: [{ src: "assets/…", caption: "" }] */
+  HISTORY: { timeline: [], managers: [], victories: [], screenshots: [], values: [] },
+
+  /* Season archives. The current season is built live from the data above; finished seasons are frozen here
+     (copy them in when a season ends — the site never overwrites them).
+     e.g. { id: "S5", name: "RFL S5", squad: ["names"], results: [], fixtures: [], standings: [], transfers: [], awards: [], trophies: [],
+            management: [{ name, role }], news: [], media: [], records: [{ title: "Biggest win", value: "5–0 v X" }], stats: { name: { apps, goals, assists } } } */
+  SEASONS: [],
+
+  /* Chelsea TV / replay centre — only videos you have the right to show (your own uploads or embeddable links).
+     e.g. { id: "v1", title: "Goal of the season", url: "https://www.youtube.com/watch?v=…", category: "highlights" | "goals" | "saves" | "edits" |
+            "montages" | "trailers" | "interviews" | "documentaries" | "replays" | "full-match", season: "S6", comp: "RFL S6", date: "2027-01-03",
+            players: ["Ihkira"], match: "2027-01-03" (result date), featured: true, homepage: true, thumb: "assets/…" (optional), playlist: "Best of S6" } */
+  MEDIA: [],
+
+  /* Kits — real kits only (Roblox clothing / group links you own or are allowed to share).
+     e.g. { id: "home", name: "Home kit", season: "S6", colors: ["#034694", "#ffffff"], image: "assets/kits/home.png", robloxShirt: "https://www.roblox.com/catalog/…", robloxPants: "", current: true } */
+  KITS: [],
+
+  /* Social hub. type: discord | league | broadcast | voice | roblox_group | roblox_game | youtube | tiktok | footyflow | other
+     e.g. { type: "league", name: "RFL", url: "https://discord.gg/…", description: "", badge: "rfl" (CLUBS key) or "assets/…" } */
+  SOCIAL: [],
+
+  /* Trivia — confirmed facts only. e.g. { q: "Which formation…?", options: ["2-3-1", "3-1-2", "2-2-2"], answer: 1, category: "chelsea" | "competitive" | "rf24", source: "" } */
+  TRIVIA: [],
 
   /* Recruitment. status: "open" | "closed" | ""  positions: ["GK","ATT"]  requirements: ["..."] */
   RECRUITMENT: {
