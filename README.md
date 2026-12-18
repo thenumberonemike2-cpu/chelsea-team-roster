@@ -149,6 +149,9 @@ Scores and dates are typed in by you; the studio never invents results.
   - Images and libraries come from the cache.
   - If you ever need to force everyone to refresh the cache, change `const V = "cfc-v1"` to `"cfc-v2"` in `sw.js`.
 
+## Cache busting
+After editing `js/*.js` or `css/style.css`, change the `?v=…` number on the `<script>` and `<link>` tags in `index.html`. Phones then pick up the new version straight away, instead of after GitHub's cache expires (up to 10 minutes).
+
 ## Chelsea Radio (music + sound)
 The persistent music player lives bottom-right and keeps playing across pages. The site also has original synthesized sound effects for the interface, cinematic moments and matchday.
 - Songs are set in `js/soundtrack.js`.
