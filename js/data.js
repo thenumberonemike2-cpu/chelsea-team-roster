@@ -46,11 +46,11 @@ window.CLUB_DATA = {
      optional: photo, number, secondary ["DEF"...], achievements ["..."],
                stats { apps, goals, assists, cleanSheets, saves, potm }          */
   PLAYERS: [
-    { name: "form",        pos: "GK",  clubs: ["metz"],       former: ["rfl"] },
-    { name: "vivid",       pos: "GK",  clubs: [],             former: ["rfl"] },
-    { name: "ansf",        pos: "GK",  clubs: ["sudwald"],    former: [] },
+    { name: "form",        pos: "GK",  clubs: ["metz"],       former: ["rfl"], photo: "assets/players/form.webp" },
+    { name: "vivid",       pos: "GK",  clubs: [],             former: ["rfl"], photo: "assets/players/vivid.webp" },
+    { name: "ansf",        pos: "GK",  clubs: ["sudwald"],    former: [], photo: "assets/players/ansf.webp" },
     { name: "seizecesar",  pos: "GK",  clubs: [],             former: [], photo: "assets/players/seizecesar.webp" },
-    { name: "liamish",     pos: "DEF", clubs: ["rfl"],        former: [] },
+    { name: "liamish",     pos: "DEF", clubs: ["rfl"],        former: [], photo: "assets/players/liamish.webp" },
     { name: "carlos",      pos: "DEF", clubs: ["elbe"],       former: [], photo: "assets/players/carlos.webp" },
     { name: "doofy",       pos: "DEF", clubs: ["rfl"],        former: [], photo: "assets/players/doofy.webp" },
     { name: "4_zemn",      pos: "DEF", clubs: ["valla"],      former: [], photo: "assets/players/4_zemn.webp" },
@@ -59,7 +59,7 @@ window.CLUB_DATA = {
     { name: "gen1pokemon", pos: "MID", clubs: [],             former: ["ifa"] },
     { name: "just_lunamn", pos: "MID", clubs: ["mex", "rfl"], former: [], photo: "assets/players/just_lunamn.webp" },
     { name: "Ihkira",      pos: "ATT", clubs: ["elbe"],       former: [], photo: "assets/players/Ihkira.webp" },
-    { name: "nenxfl",      pos: "ATT", clubs: [],             former: ["rfl"] },
+    { name: "nenxfl",      pos: "ATT", clubs: [],             former: ["rfl"], photo: "assets/players/nenxfl.webp" },
     { name: "nemaxfv",     pos: "ATT", clubs: [],             former: ["ifa"], photo: "assets/players/nemaxfv.webp" },
     { name: "Nemadyx",     pos: "ATT", clubs: [],             former: [], photo: "assets/players/Nemadyx.webp" }
   ],
