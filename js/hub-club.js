@@ -1,7 +1,7 @@
 /* Club hub — social hub (and later Chelsea TV, trophies, Hall of Fame, awards, museum, archives, kits…).
    Loaded only when one of these pages opens. Real, management-approved data only. */
 (() => {
-const C = window.CFC, { html, useState, useMemo } = C;
+const C = window.CFC, { html, useState, useEffect, useRef, useMemo } = C;
 const { D, CLUBS, Hero, Band, Empty } = C;
 const PAGES = window.CFC_PAGES, TEAM = C.TEAM;
 const safe = u => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
@@ -41,6 +41,47 @@ function Social() {
     <//></main>`;
 }
 PAGES.social = Social;
+
+/* ================= 16. Chelsea TV ================= */
+const CATS = { highlights: "Match highlights", goals: "Best goals", saves: "Best saves", edits: "Player edits", montages: "Montages", trailers: "Match trailers", interviews: "Interviews", documentaries: "Documentaries", replays: "Match replays", "full-match": "Full matches" };
+const ytId = u => C.ytId(u), thumb = m => m.thumb || (ytId(m.url) ? `https://i.ytimg.com/vi/${ytId(m.url)}/hqdefault.jpg` : "");
+const media = () => (D.MEDIA || []).filter(m => m && m.title && safe(m.url)).map((m, i) => ({ ...m, id: m.id || "m" + i, url: safe(m.url) }));
+function Player({ m, close }) {
+  const id = ytId(m.url);
+  return html`<${C.Modal} onClose=${close} label=${m.title} cls="tvmd" render=${cl => html`<div class="tvpl"><button class="x" onClick=${cl} aria-label="Close">✕</button>
+    ${id ? html`<div class="tvfr"><iframe src=${`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`} title=${m.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+      : html`<div class="tvext">${thumb(m) ? html`<img src=${thumb(m)} alt=""/>` : ""}<p>This video is hosted elsewhere.</p><a class="btn mag" href=${m.url} target="_blank" rel="noopener noreferrer">Watch on the original site ↗</a></div>`}
+    <div class="tvmeta"><h3>${m.title}</h3><p class="muted small">${[CATS[m.category] || m.category, m.comp, m.season, m.date].filter(Boolean).join(" · ")}</p>${(m.players || []).length ? html`<p class="small">Featuring ${m.players.map((n, i) => html`${i ? ", " : ""}<a href=${"#" + C.slug(n)}>${n}</a>`)}</p>` : ""}${m.description ? html`<p>${m.description}</p>` : ""}</div></div>`}/>`;
+}
+const Thumb = ({ m, open, big }) => html`<button data-video="1" class=${"tvc" + (big ? " big" : "")} onClick=${() => open(m)} aria-label=${"Play " + m.title}>
+  <span class="tvi">${thumb(m) ? html`<img src=${thumb(m)} alt="" loading="lazy"/>` : html`<img class="tvlogo" src=${TEAM.logo} alt=""/>`}<i class="tvplay" aria-hidden="true">▶</i>${m.category ? html`<em>${CATS[m.category] || m.category}</em>` : ""}</span>
+  <span class="tvt"><b>${m.title}</b><small>${[m.season, m.date].filter(Boolean).join(" · ")}</small></span></button>`;
+function TV() {
+  const all = useMemo(media, []), hash = decodeURIComponent((location.hash.split("~")[1]) || "");
+  const [q, setQ] = useState(""), [cat, setCat] = useState("all"), [season, setSeason] = useState("all"), [who, setWho] = useState("all"), [sel, setSel] = useState(() => all.find(m => m.id === hash || m.url === hash) || null), [fi, setFi] = useState(0);
+  const feat = all.filter(m => m.featured), seasons = [...new Set(all.map(m => m.season).filter(Boolean))], players = [...new Set(all.flatMap(m => m.players || []))].sort();
+  const shown = all.filter(m => (cat === "all" || m.category === cat) && (season === "all" || m.season === season) && (who === "all" || (m.players || []).includes(who)) && (!q || (m.title + " " + (m.description || "") + " " + (m.players || []).join(" ")).toLowerCase().includes(q.toLowerCase())));
+  const lists = [...new Set(all.map(m => m.playlist).filter(Boolean))];
+  const dir = (C.liveStore.data.b || []).filter(b => b.enabled && (b.url || b.invite || b.channelUrl)).map(b => ({ name: b.title || b.match || "Broadcast", url: b.url || b.invite || b.channelUrl, p: b.platform }))
+    .concat((D.SOCIAL || []).filter(x => ["youtube", "broadcast", "voice"].includes(x.type) && safe(x.url)).map(x => ({ name: x.name, url: safe(x.url), p: x.type === "youtube" ? "youtube" : "discord" })));
+  useEffect(() => { if (feat.length < 2 || !C.fxOn()) return; const t = setInterval(() => document.visibilityState === "visible" && setFi(i => (i + 1) % feat.length), 7000); return () => clearInterval(t); }, [feat.length]);
+  const F = feat[fi % Math.max(1, feat.length)];
+  return html`<main class="page"><${Hero} sm kick="MEDIA" title="CHELSEA TV"><p>Highlights, goals, saves, edits, interviews and full matches from ${TEAM.name}.</p><//>
+    <${Band} first>
+      ${F && html`<section class="tvfeat" aria-roledescription="carousel" aria-label="Featured videos"><button data-video="1" class="tvfb" onClick=${() => setSel(F)} style=${{ backgroundImage: thumb(F) ? `url(${thumb(F)})` : "none" }}>
+          <span class="tvfx"><small>Featured${CATS[F.category] ? " · " + CATS[F.category] : ""}</small><b>${F.title}</b><em>▶ Watch</em></span></button>
+        ${feat.length > 1 && html`<div class="tvdots" role="tablist">${feat.map((m, i) => html`<button key=${m.id} role="tab" aria-selected=${i === fi % feat.length} aria-label=${m.title} onClick=${() => setFi(i)}></button>`)}</div>`}</section>`}
+      ${!all.length ? html`<${Empty} icon="play" title="No videos yet">Add videos you have the right to show (your own uploads or embeddable YouTube links) to MEDIA in js/data.js, or publish them online. Set <code>featured: true</code> for the carousel and <code>homepage: true</code> to show one on the homepage.<//>` : html`
+      <div class="anctl"><label class="fl"><span>Search</span><input type="search" value=${q} onInput=${e => setQ(e.target.value)} placeholder="Title, player…"/></label>
+        <label class="fl"><span>Category</span><select value=${cat} onChange=${e => setCat(e.target.value)}><option value="all">All</option>${Object.entries(CATS).filter(([k]) => all.some(m => m.category === k)).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}</select></label>
+        ${seasons.length > 1 && html`<label class="fl"><span>Season</span><select value=${season} onChange=${e => setSeason(e.target.value)}><option value="all">All</option>${seasons.map(s => html`<option key=${s}>${s}</option>`)}</select></label>`}
+        ${players.length > 0 && html`<label class="fl"><span>Player</span><select value=${who} onChange=${e => setWho(e.target.value)}><option value="all">All</option>${players.map(s => html`<option key=${s}>${s}</option>`)}</select></label>`}</div>
+      ${lists.length && cat === "all" && !q ? lists.map(l => html`<section key=${l} class="tvrow"><h3>${l}</h3><div class="tvgrid">${all.filter(m => m.playlist === l).map(m => html`<${Thumb} key=${m.id} m=${m} open=${setSel}/>`)}</div></section>`) : ""}
+      <section class="tvrow"><h3>${q || cat !== "all" || season !== "all" || who !== "all" ? `Results (${shown.length})` : "All videos"}</h3>${shown.length ? html`<div class="tvgrid">${shown.map(m => html`<${Thumb} key=${m.id} m=${m} open=${setSel}/>`)}</div>` : html`<p class="nrc">No videos match.</p>`}</section>`}
+      <section class="tvrow"><h3>Broadcast directory</h3>${dir.length ? html`<ul class="anl">${dir.map((d, i) => html`<li key=${i}><span>${d.p === "youtube" ? "▶ YouTube" : "🎧 Discord"} · ${d.name}</span><b><a href=${d.url} target="_blank" rel="noopener noreferrer">Open ↗</a></b></li>`)}</ul>` : html`<p class="nrc">No broadcast channels listed yet.</p>`}<p class="muted small"><a href="#watch">Watch live →</a></p></section>
+    <//>${sel && html`<${Player} m=${sel} close=${() => setSel(null)}/>`}</main>`;
+}
+PAGES.tv = TV;
 
 window.CFC_CLUB = { links };
 })();
