@@ -11,7 +11,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 
 /* ---------------- settings & presets ---------------- */
-const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, autoSource: "radio", away: "originals", preset: "cinematic" };
+const DEF = { master: .8, music: .7, ui: .45, cine: .7, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true, crossfade: true, duck: true, pauseOnVideo: true, adFree: false, remember: true, autoplay: true, autoSource: "radio", away: "tile", preset: "cinematic" };
 const PRESETS = {
   cinematic: { label: "Cinematic", d: "Everything on — the full game-menu feel", s: { music: .7, ui: .45, cine: .8, amb: .5, match: .7, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: true } },
   matchday: { label: "Matchday", d: "Crowd and whistles up, music lower", s: { music: .45, ui: .35, cine: .6, amb: .85, match: .9, on: { music: true, ui: true, cine: true, amb: true, match: true }, muted: false, hover: false } },
@@ -21,9 +21,10 @@ const PRESETS = {
 };
 const saved = load();
 let S = { ...DEF, ...(saved.s || {}), on: { ...DEF.on, ...((saved.s || {}).on || {}) } };
+if ((saved.v || 1) < 2) { S.autoSource = "radio"; S.away = "tile"; } // club decision: RF24 plays first everywhere (small video tile — YouTube must stay visible)
 const subs = new Set();
 const emit = () => subs.forEach(f => f({}));
-const persist = () => save({ ...load(), s: S });
+const persist = () => save({ ...load(), s: S, v: 2 });
 function setS(patch, custom = true) { S = { ...S, ...patch, on: { ...S.on, ...(patch.on || {}) } }; if (custom && !patch.preset) S.preset = "custom"; persist(); applyLevels(); emit(); }
 function applyPreset(k) { if (k === "custom") return; S = { ...DEF, ...PRESETS[k].s, on: { ...DEF.on, ...(PRESETS[k].s.on || {}) }, crossfade: S.crossfade, duck: S.duck, pauseOnVideo: S.pauseOnVideo, adFree: S.adFree, remember: S.remember, preset: k }; persist(); applyLevels(); emit(); }
 
@@ -332,7 +333,7 @@ const unlock = e => {
   autoTried = true; const wantRF = S.autoSource !== "originals" && !S.adFree;
   if (wantRF && !onRadio() && S.away !== "tile") { st.ytResume = { idx: st.shuffle ? Math.floor(Math.random() * tracks("radio").length) : 0, t: 0 }; } // RF24 waits for the Radio page
   const pl = wantRF && (onRadio() || S.away === "tile") ? "radio" : "originals", L = tracks(pl); if (!L.length) return;
-  if (pl === "radio" && !onRadio()) set({ mode: "card" }); // YouTube's video must be visible while it plays
+  if (pl === "radio" && !onRadio() && S.away !== "tile") set({ mode: "card" }); // YouTube's video must be visible while it plays (the tile keeps it visible)
   start(pl, st.shuffle ? Math.floor(Math.random() * L.length) : 0, 0, true);
   if (pl === "radio") setTimeout(() => { if (!st.playing && st.kind === "yt") notice("Tap ▶ on the video to start the music — iPhones need one tap on it"); }, 3500);
 };
