@@ -1,0 +1,116 @@
+# Chelsea Team Roster
+
+Website for **Chelsea**, a virtual competitive football club on Roblox (RFL S6).
+It is a fan-made club site and is not the official website of Chelsea FC.
+
+Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/
+
+It is plain HTML, CSS and JavaScript. It needs no server, build step or paid service, so it runs on GitHub Pages as it is.
+
+## Files
+
+```
+index.html          page shell (title, favicon, link preview tags)
+css/style.css       all styling
+js/data.js          ALL club data — the only file you normally edit
+js/app.js           site code
+assets/crest.png    club crest (also the favicon)
+assets/badges/      club and league badges
+assets/players/     player portraits
+thumb.jpg           image shown when the link is shared (Discord etc.)
+.nojekyll           tells GitHub Pages to serve files as they are
+```
+
+## Updating the site
+
+1. Open `js/data.js` on GitHub and click the pencil icon.
+2. Edit the data, then click **Commit changes**.
+3. GitHub Pages updates the live site in about a minute.
+
+Lists left empty (`[]`) show a "nothing yet" message on the site. Only add real information. Squad totals, stats, the club's record and the league table points are all worked out automatically.
+
+### Players
+
+```js
+{ name: "username", pos: "MID", clubs: ["rfl"], former: ["ifa"],
+  photo: "assets/players/username.webp",       // optional
+  number: 8,                                   // optional jersey number
+  secondary: ["ATT"],                          // optional secondary positions
+  achievements: ["RFL S6 Team of the Season"], // optional
+  stats: { apps: 5, goals: 3, assists: 2, cleanSheets: 0, saves: 0, potm: 1 } } // optional
+```
+
+- `pos` is one of `GK`, `DEF`, `MID` or `ATT`.
+- `clubs` are current clubs or leagues. `former` are previous ones, shown as "Ex-…".
+- To add a portrait, upload the image to `assets/players/` and set `photo` to its path.
+- Stats you type in `stats` take priority. Anything you leave out is counted from `RESULTS`.
+
+### Captain and vice-captain
+
+Set them in `TEAM`:
+
+```js
+captain: "Ihkira", viceCaptain: "nemaxfv"
+```
+
+The armband shows on player cards and profiles, and in the Starting XI by default.
+
+### Club badges
+
+Add an entry to `CLUBS`. Opponents can go here too, so their badges show in fixtures, results, the table and transfers:
+
+```js
+opponentfc: { name: "Opponent FC", img: "assets/badges/opponentfc.webp" }
+```
+
+If there's no image yet, use `img: ""` with `mono: "OF"` to show a styled monogram. Marbella uses this until its logo is added.
+
+### Fixtures
+
+```js
+{ kickoff: "2027-01-10T20:00:00-05:00", opponent: "opponentfc", comp: "RFL S6", home: true, status: "confirmed" }
+```
+
+- Always include the timezone (`-05:00` is US Eastern). The countdown and times then show correctly in every visitor's local time.
+- `status` is `confirmed`, `tbc` or `postponed`. Only confirmed matches start the countdown.
+
+### Results
+
+```js
+{ date: "2027-01-03", opponent: "opponentfc", comp: "RFL S6", home: true, for: 2, against: 1,
+  goals: [{ scorer: "Ihkira", assist: "nemaxfv", min: 12 }], potm: "Ihkira",
+  lineup: ["form", "carlos"],  // optional: counts appearances
+  notes: "" }
+```
+
+### Other lists
+
+| List | Example |
+|---|---|
+| `STANDINGS` | `{ team: "Chelsea", p: 3, w: 2, d: 1, l: 0, gf: 6, ga: 2, form: "WDW" }`. Points are calculated. Add `badge: "clubkey"` for other teams. |
+| `NEWS` | `{ date: "2027-01-05", category: "Signing", title: "…", body: "…" }`. `category` is one of Signing, Match, Result, Announcement, Achievement or Recruitment. |
+| `TRANSFERS` | `{ date: "2027-01-02", player: "username", type: "in", from: "rfl", to: "chelsea" }` |
+| `STAFF` | `{ name: "username", role: "Manager" }`. `role` is one of Owner, Co-Owner, Manager, Assistant Manager, Captain, Vice-Captain or Coach. |
+| `TROPHIES` | `{ title: "RFL S6 Champions", season: "S6" }` |
+| `RECRUITMENT` | `status: "open"`, `positions: ["GK"]`, `requirements: ["…"]`, `info: "…"` |
+| `ABOUT` | `intro`, `history`, `ambitions: ["…"]` |
+
+## Features
+
+- **Roster:** grid, list and pitch views, search and position filters. The visitor's filters are saved in their browser.
+- **Player profiles:** badges, previous clubs, secondary positions, number, achievements and stats. Each profile has a **Download player card** button that saves a PNG.
+- **Starting XI:** formations 4-3-3, 4-4-2, 4-2-3-1 and 3-5-2. Players can be dragged and dropped with mouse or touch, or tapped to pick. There's a 7-player bench, captain and vice-captain, and the lineup is saved in the browser. It can be exported as an announcement PNG for Discord.
+- **Transfers:** "Welcome to Chelsea" and farewell graphics as PNG downloads.
+- **Fixtures:** live countdown and a matchday graphic.
+- **Results:** expandable match details.
+
+Downloads work on the live GitHub Pages site. Viewers that block downloads still show the image, so you can right-click or long-press it to save.
+
+## Adding more formations
+
+Add a formation to `FORMATIONS` in `data.js`. List the lines from the goalkeeper upwards, using these position codes:
+
+- GK
+- LB, CB, RB, LWB, RWB
+- CDM, CM, CAM, LM, RM
+- LW, RW, ST

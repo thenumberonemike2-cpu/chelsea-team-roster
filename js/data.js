@@ -1,0 +1,111 @@
+/* =====================================================================
+   CHELSEA (virtual competitive club) — ALL SITE DATA LIVES HERE
+   ---------------------------------------------------------------------
+   Edit this file, save, upload to GitHub. Every page reads from it.
+   Empty lists [] show a professional "nothing yet" state.
+   Full field-by-field guide: README.md
+   ===================================================================== */
+
+window.CLUB_DATA = {
+
+  TEAM: {
+    name: "Chelsea",
+    short: "CHE",
+    tagline: "Official squad",
+    season: "RFL S6",
+    discord: "https://discord.gg/YGpp89T4Ym",
+    logo: "assets/crest.png",
+    captain: "",        // username of the captain, e.g. "Ihkira"
+    viceCaptain: ""     // username of the vice-captain
+  },
+
+  /* About Us page. Leave "" / [] for anything not decided yet. */
+  ABOUT: {
+    intro: "Chelsea is a virtual competitive football club on Roblox, currently competing in RFL S6.",
+    history: "",
+    ambitions: []       // e.g. ["Win RFL S6", "Build a top academy"]
+  },
+
+  /* Club & league badges. Also add opponents here so their badges show
+     in fixtures, results, the table and transfers.
+     key: { name, img }   img = relative path, or "" for a styled monogram */
+  CLUBS: {
+    chelsea:  { name: "Chelsea",       img: "assets/crest.png" },
+    metz:     { name: "Stade de Metz", img: "assets/badges/metz.webp" },
+    rfl:      { name: "RFL",           img: "assets/badges/rfl.webp" },
+    sudwald:  { name: "Sudwald",       img: "assets/badges/sudwald.webp" },
+    elbe:     { name: "Elbestadt",     img: "assets/badges/elbe.webp" },
+    valla:    { name: "Valladolid",    img: "assets/badges/valla.webp" },
+    ifa:      { name: "IFA",           img: "assets/badges/ifa.webp" },
+    mex:      { name: "Mexico",        img: "assets/badges/mex.webp" },
+    marbella: { name: "Marbella",      img: "", mono: "MB" }
+  },
+
+  /* Players
+     name, pos (GK | DEF | MID | ATT), clubs [current keys], former [previous keys]
+     optional: photo, number, secondary ["DEF"...], achievements ["..."],
+               stats { apps, goals, assists, cleanSheets, saves, potm }          */
+  PLAYERS: [
+    { name: "form",        pos: "GK",  clubs: ["metz"],       former: ["rfl"] },
+    { name: "vivid",       pos: "GK",  clubs: [],             former: ["rfl"] },
+    { name: "ansf",        pos: "GK",  clubs: ["sudwald"],    former: [] },
+    { name: "seizecesar",  pos: "GK",  clubs: [],             former: [], photo: "assets/players/seizecesar.webp" },
+    { name: "liamish",     pos: "DEF", clubs: ["rfl"],        former: [] },
+    { name: "carlos",      pos: "DEF", clubs: ["elbe"],       former: [], photo: "assets/players/carlos.webp" },
+    { name: "doofy",       pos: "DEF", clubs: ["rfl"],        former: [], photo: "assets/players/doofy.webp" },
+    { name: "4_zemn",      pos: "DEF", clubs: ["valla"],      former: [], photo: "assets/players/4_zemn.webp" },
+    { name: "Pm200212",    pos: "MID", clubs: ["marbella"],   former: [], photo: "assets/players/Pm200212.webp" },
+    { name: "lalpooop",    pos: "MID", clubs: ["ifa"],        former: [], photo: "assets/players/lalpooop.webp" },
+    { name: "gen1pokemon", pos: "MID", clubs: [],             former: ["ifa"] },
+    { name: "just_lunamn", pos: "MID", clubs: ["mex", "rfl"], former: [], photo: "assets/players/just_lunamn.webp" },
+    { name: "Ihkira",      pos: "ATT", clubs: ["elbe"],       former: [], photo: "assets/players/Ihkira.webp" },
+    { name: "nenxfl",      pos: "ATT", clubs: [],             former: ["rfl"] },
+    { name: "nemaxfv",     pos: "ATT", clubs: [],             former: ["ifa"], photo: "assets/players/nemaxfv.webp" },
+    { name: "Nemadyx",     pos: "ATT", clubs: [],             former: [], photo: "assets/players/Nemadyx.webp" }
+  ],
+
+  /* Management. role: "Owner" | "Co-Owner" | "Manager" | "Assistant Manager" | "Captain" | "Vice-Captain" | "Coach"
+     e.g. { name: "username", role: "Manager", photo: "assets/players/username.webp" }   */
+  STAFF: [],
+
+  /* Fixtures. kickoff = ISO time WITH timezone so the countdown is right everywhere.
+     opponent = a CLUBS key (for the badge) or a plain name. status: "confirmed" | "tbc" | "postponed"
+     e.g. { kickoff: "2027-01-10T20:00:00-05:00", opponent: "Opponent FC", comp: "RFL S6", home: true, status: "confirmed" } */
+  FIXTURES: [],
+
+  /* Results.
+     e.g. { date: "2027-01-03", opponent: "Opponent FC", comp: "RFL S6", home: true, for: 2, against: 1,
+            goals: [{ scorer: "Ihkira", assist: "nemaxfv", min: 12 }], potm: "Ihkira", notes: "" } */
+  RESULTS: [],
+
+  /* League table. badge = CLUBS key or image path. form = last results, newest last, e.g. "WWDLW"
+     e.g. { team: "Chelsea", badge: "chelsea", p: 3, w: 2, d: 1, l: 0, gf: 6, ga: 2, form: "WDW" }  (points calculated) */
+  STANDINGS: [],
+
+  /* News. category: "Signing" | "Match" | "Result" | "Announcement" | "Achievement" | "Recruitment"
+     e.g. { date: "2027-01-05", category: "Announcement", title: "Headline", body: "Text" } */
+  NEWS: [],
+
+  /* Transfers. type: "in" | "out". from / to = CLUBS key or plain name.
+     e.g. { date: "2027-01-02", player: "username", type: "in", from: "rfl", to: "chelsea", photo: "", note: "" } */
+  TRANSFERS: [],
+
+  /* Honours. e.g. { title: "RFL S6 Champions", season: "S6", note: "" } */
+  TROPHIES: [],
+
+  /* Recruitment. status: "open" | "closed" | ""  positions: ["GK","ATT"]  requirements: ["..."] */
+  RECRUITMENT: {
+    status: "",
+    positions: [],
+    requirements: [],
+    info: ""
+  },
+
+  /* Lineup formations, lines from the goalkeeper upwards. */
+  FORMATIONS: {
+    "4-3-3":   [["GK"], ["LB", "CB", "CB", "RB"], ["CM", "CM", "CM"], ["LW", "ST", "RW"]],
+    "4-4-2":   [["GK"], ["LB", "CB", "CB", "RB"], ["LM", "CM", "CM", "RM"], ["ST", "ST"]],
+    "4-2-3-1": [["GK"], ["LB", "CB", "CB", "RB"], ["CDM", "CDM"], ["LW", "CAM", "RW"], ["ST"]],
+    "3-5-2":   [["GK"], ["CB", "CB", "CB"], ["LWB", "CM", "CDM", "CM", "RWB"], ["ST", "ST"]]
+  }
+};
