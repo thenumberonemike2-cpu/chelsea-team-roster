@@ -1816,3 +1816,12 @@ html[data-theme=chelsea] .grp h2{text-shadow:0 0 22px color-mix(in srgb,var(--c)
 html[data-theme=chelsea] .hd{background:radial-gradient(80% 120% at 0% 0%,color-mix(in srgb,var(--c) 32%,transparent),transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 2px,transparent 2px 22px),linear-gradient(135deg,#03184d,#034694 70%,#022a6e);overflow:hidden}
 html[data-theme=chelsea] .hd::after{content:"";position:absolute;right:-50px;top:-40px;width:260px;aspect-ratio:1;background:url(../assets/crest.png) center/contain no-repeat;opacity:.08;filter:grayscale(1) brightness(3);-webkit-mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);mask:radial-gradient(circle closest-side,#000 84%,transparent 86%);pointer-events:none}
 html[data-theme=chelsea] .hd .shotw{box-shadow:0 0 0 2px var(--c),0 18px 40px rgba(0,0,0,.5),0 0 40px -8px var(--c)}
+/* stats table + lineup pitch (Chelsea theme) */
+html[data-theme=chelsea] .tbl{background:rgba(4,22,70,.75);border-color:rgba(120,160,255,.22);box-shadow:0 16px 36px rgba(0,0,0,.35)}
+html[data-theme=chelsea] .tbl th{background:linear-gradient(180deg,#05307a,#03215c);color:#dfe7ff;border-bottom:2px solid var(--gold)}
+html[data-theme=chelsea] .tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+html[data-theme=chelsea] .tbl tbody tr{transition:background .2s}html[data-theme=chelsea] .tbl tbody tr:hover td{background:rgba(3,70,148,.45)}
+html[data-theme=chelsea] .tbl tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+html[data-theme=chelsea] .pitch{border:2px solid rgba(var(--gold-rgb),.55);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 8px rgba(3,70,148,.35),0 0 80px -10px rgba(120,170,255,.35)}
+html[data-theme=chelsea] .pitch::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 30% at 0% 0%,rgba(255,250,230,.16),transparent 70%),radial-gradient(40% 30% at 100% 0%,rgba(255,250,230,.16),transparent 70%),radial-gradient(40% 30% at 0% 100%,rgba(255,250,230,.1),transparent 70%),radial-gradient(40% 30% at 100% 100%,rgba(255,250,230,.1),transparent 70%)}
+html[data-theme=chelsea] .side .panel{border-top:3px solid var(--gold)}
