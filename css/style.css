@@ -2437,3 +2437,9 @@ html[data-fx=off] .wipe,html[data-fx=reduced] .wipe{display:none}
   radial-gradient(180px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 60%);
   -webkit-mask:linear-gradient(#000,#000);mask:linear-gradient(#000,#000)}
 html[data-fx=full] .card.tilting .glare::after{opacity:1}
+/* Labs changelog */
+.lchg{max-width:900px;margin:56px auto 0;padding:0 20px}.lchg h2{font-size:34px;margin-bottom:16px}
+.lcv{position:relative;padding:16px 18px 14px 26px;border-left:2px solid rgba(var(--gold-rgb),.35);margin-left:6px}
+.lcv::before{content:"";position:absolute;left:-7px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--c2,#171a1f);border:2px solid var(--gold)}
+.lcv.now::before{background:var(--gold);box-shadow:0 0 14px rgba(var(--gold-rgb),.8)}
+.lcv b{font:800 22px var(--hd);color:var(--gold2);margin-right:10px}.lcv small{color:var(--mut)}.lcv ul{margin:8px 0 0;padding-left:18px;color:#d8dbe6}.lcv li{margin:3px 0}

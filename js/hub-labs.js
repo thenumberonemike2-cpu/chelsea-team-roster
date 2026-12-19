@@ -4,7 +4,7 @@
 (() => {
 const C = window.CFC, { html, useState, useEffect, useRef } = C;
 const PAGES = window.CFC_PAGES;
-const VER = "0.1.0", ZIP = `labs/downloads/chelsea-labs-v${VER}.zip`;
+const VER = "0.2.0", ZIP = `labs/downloads/chelsea-labs-v${VER}.zip`;
 const P = {
   matchflow: { name: "MatchFlow", tag: "Organize. Compete. Dominate.", cmd: "/matchflow", sec: "2.", c1: "#034694", c2: "#d6b25e", atmo: "stadium",
     blurb: "Friendlies, confirmed league fixtures and training in one schedule — with a match wizard, branded announcements, availability buttons and automatic reminders.",
@@ -93,6 +93,9 @@ function Terminal() {
 }
 const Download = () => { const ok = useHasFile(ZIP); return ok ? html`<a class="btn mag lglow" href=${ZIP} download>⬇ Download Chelsea Labs v${VER} (all four apps)</a>` : html`<span class="btn o" aria-disabled="true" title="The package isn't published yet">${ok === null ? "Checking download…" : "Download not published yet"}</span>`; };
 
+const CHANGES = [["v0.2.0", "19 Dec 2026", ["CommsIQ: /vc add and /vc end rate everyone in a voice channel and post results publicly when the VC ends", "SquadReady: friendly matches with an @everyone or role ping", "Fixed dashboard buttons that could fail because of duplicate button IDs", "Separate-bots mode: each app can run as its own bot with its own name and picture"]],
+  ["v0.1.0", "18 Dec 2026", ["First release: MatchFlow, SquadReady, CommsIQ and PitchCast in one program, with Supabase or local-file storage and website sync"]]];
+const Changelog = () => html`<section class="lchg rv"><h2>Changelog</h2>${CHANGES.map(([v, d, l], i) => html`<div key=${v} class=${"lcv" + (i ? "" : " now")}><b>${v}</b><small>${d}${i ? "" : " · latest"}</small><ul>${l.map(t => html`<li key=${t}>${t}</li>`)}</ul></div>`)}</section>`;
 function Hub() {
   const st = useStatus();
   return html`<main class="page labs"><${Atmo} k="labs"/>
@@ -105,6 +108,7 @@ function Hub() {
     <section class="lflow rv"><h2>How the apps work together</h2><ol>${[["footyflow", "FootyFlow spots an official league fixture"], ["matchflow", "MatchFlow adds it to the schedule"], ["squadready", "SquadReady asks for availability"], ["squadready", "Management publishes the Starting 7"], ["matchflow", "MatchFlow sends reminders"], ["pitchcast", "PitchCast posts the broadcast link"], ["pitchcast", "PitchCast records the score and events"], ["commsiq", "CommsIQ evaluations afterwards"], ["labs", "The website updates — no copy and paste"]]
       .map(([k, t], i) => html`<li key=${i} style=${{ "--i": i }}><img src=${"assets/labs/" + k + "-logo.webp"} alt=""/><span>${t}</span></li>`)}</ol><p class="muted small">One shared match ID follows the game from announcement to report. Rows the bot writes are tagged, so nothing syncs in a loop or appears twice.</p></section>
     <section class="lstats rv">${[[5, "apps"], [4, "slash commands"], [23, "formations"], [1, "shared bot"]].map(([n, t]) => html`<div key=${t}><${Count} n=${n}/><small>${t}</small></div>`)}</section>
+    <${Changelog}/>
     <p class="lcredit">Chelsea Labs · Developed by Rayisfake12/xmisex</p></main>`;
 }
 function Product({ k }) {
