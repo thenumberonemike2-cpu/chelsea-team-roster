@@ -1,4 +1,4 @@
-# Chelsea — 8-hour development shift report (19 Dec 2026, started 23:14 New York)
+# Chelsea — 8-hour development shift report (18 Dec 23:14 → 19 Dec 06:17 New York)
 
 Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chelsea Labs v0.2.0 · Developed by Rayisfake12/xmisex
 
@@ -7,6 +7,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 - `chelsea-labs-v0.2.0.zip` — Chelsea Labs source (MatchFlow, SquadReady, CommsIQ, PitchCast), no `.env`, no data.
 - `new-graphics.zip` — Blender night-stadium background (2560×1440 + 1280×720 WebP).
 - Your PC copy (Documents\Chelsea Labs) was updated with the changed bot files.
+- `SHIFT-REPORT.md` (this file) and `LOG.md` with the hour-by-hour log.
 
 ## 2. New features
 - Canvas particle engine: 3 depth layers of gold embers / blue sparks, mouse light + push, click burst; ✦ → Particle style (Gold embers, Night stars, Constellation, Off).
@@ -33,7 +34,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 - Supabase migrations 001–006 reviewed: RLS forced on every table; bot-private tables revoked from visitors; Discord IDs hidden at column level; role/permission functions are security-definer and not callable by visitors; applications: applicants can only insert their own row as "new" and never see evaluations.
 - Not verifiable from here: the live database (run the migrations' SQL checks in Supabase).
 
-## 6. Testing results
+## 6. Testing results (final run 06:17 New York)
 - Website crawler: 78 routes × desktop + phone → 0 JavaScript errors, 0 sideways scrolling on phones.
 - Accessibility crawl: 78 routes → 0 nameless buttons/links, 0 unlabelled fields, 0 images without alt text, 0 duplicate IDs.
 - Control Centre → Chelsea Labs (mocked owner): bot status, matches, availability, broadcasts render; bad channel IDs blocked; settings save; score correction sends the right update.
@@ -64,5 +65,6 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 
 ## 11. Next priorities
 - Connect Supabase so accounts, applications and Control Centre editing go live.
-- Deeper Labs flow tests for SquadReady attendance and CommsIQ development tracker.
+- Browser-test the Control Centre Labs lineups and settings import/export (still "Implemented").
+- Opt-in matchmaking directory between teams (needs a shared service; "Not started").
 - More Blender renders (night headers for other pages) at safe render sizes.
