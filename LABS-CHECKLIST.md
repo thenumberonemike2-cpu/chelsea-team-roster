@@ -2,7 +2,7 @@
 
 Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Completed** = built, tested, deployed · **Tested** · **Implemented** (testing pending) · **In development** · **Not started** · **Requires external configuration**.
 
-**Totals:** Not started: 4 · Implemented: 38 · Tested: 168 · Completed: 42
+**Totals:** Not started: 4 · Implemented: 34 · Tested: 172 · Completed: 42
 
 ## 1. Shared foundation (one modular bot)
 
@@ -242,12 +242,12 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Enable/disable apps | Implemented | Toggle in the same form; bot applies within 60 s (bot test) |
 | Discord channels | Tested | Control Centre browser test (validation + save) |
 | Authorised roles | Implemented | Same form as channels |
-| Scheduled matches | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
-| Availability | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
+| Scheduled matches | Tested | Control Centre → Chelsea Labs; browser-tested with a mocked owner account (19 Dec) |
+| Availability | Tested | Control Centre → Chelsea Labs; browser-tested with a mocked owner account (19 Dec) |
 | Lineups | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
 | Private evaluations review | Tested | Control Centre browser test + SQL |
-| Broadcast links | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
-| Confirmed scores | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
+| Broadcast links | Tested | Control Centre → Chelsea Labs; browser-tested with a mocked owner account (19 Dec) |
+| Confirmed scores | Tested | Control Centre → Chelsea Labs; browser-tested with a mocked owner account (19 Dec) |
 | Reminders config | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | Dashboard branding | Not started | Product branding is fixed (Blender assets) |
 | Real bot status | Tested | Control Centre browser test (heartbeat) |

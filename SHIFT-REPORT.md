@@ -18,7 +18,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 
 ## 3. Improved features
 - Chelsea Labs tests 17 → 22, including a crawl that clicks every dashboard button two levels deep in all four apps.
-- LABS-CHECKLIST: 14 items moved from "Implemented" to "Tested".
+- LABS-CHECKLIST: 16 items moved from "Implemented" to "Tested" (totals: Tested 172, Implemented 34, Completed 42, Not started 4).
 
 ## 4. Bugs fixed
 1. Labs download was stale (v0.1.0 lacked /vc, friendlies, button fix, per-bot launchers) → rebuilt as v0.2.0.
@@ -34,6 +34,10 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 
 ## 6. Testing results
 - Website crawler: 78 routes × desktop + phone → 0 JavaScript errors, 0 sideways scrolling on phones.
+- Accessibility crawl: 78 routes → 0 nameless buttons/links, 0 unlabelled fields, 0 images without alt text, 0 duplicate IDs.
+- Control Centre → Chelsea Labs (mocked owner): bot status, matches, availability, broadcasts render; bad channel IDs blocked; settings save; score correction sends the right update.
+- Management pages as a signed-out visitor: locked or local-draft only (nothing can be published without GitHub/Supabase access).
+- Page weight: home page ≈ 0.9 MB before compression (CSS/JS are gzipped by GitHub Pages).
 - Effects on / reduced / off checked on home, roster, Labs, recruitment. Effects off: 60 fps.
 - Labs: 22/22 end-to-end tests pass (fake Discord, real modules, real graphics).
 
