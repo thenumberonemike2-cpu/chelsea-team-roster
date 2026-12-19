@@ -39,6 +39,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 - Control Centre → Chelsea Labs (mocked owner): bot status, matches, availability, broadcasts render; bad channel IDs blocked; settings save; score correction sends the right update.
 - Management pages as a signed-out visitor: locked or local-draft only (nothing can be published without GitHub/Supabase access).
 - Links: every internal page link resolves; all 22 FootyFlow doc pages exist and every link between them works.
+- Memory: 4 cycles through 16 pages with full effects → memory steady at ~4.4 MB; event listeners and page elements don't build up (no leaks).
 - Page weight: home page ≈ 0.9 MB before compression (CSS/JS are gzipped by GitHub Pages).
 - Effects on / reduced / off checked on home, roster, Labs, recruitment. Effects off: 60 fps.
 - FootyFlow: 44/44 tests pass.
