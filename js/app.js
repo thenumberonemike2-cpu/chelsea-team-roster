@@ -88,7 +88,7 @@ const THEMES = {
   night: { name: "Stadium night", v: { "--bg": "#03100a", "--c1": "#071a10", "--c2": "#0b2417", "--line": "#173a27", "--panel": "#081c12", "--deep": "#04130c", "--gold": "#d6e86a", "--gold2": "#eef7b5", "--gold-rgb": "214,232,106", "--mut": "#9fb3a6" } },
   day: { name: "Stadium day", v: { "--bg": "#1c2a23", "--c1": "#24362d", "--c2": "#2c4236", "--line": "#41604f", "--panel": "#233429", "--deep": "#1a271f", "--gold": "#ffd166", "--gold2": "#ffe7a8", "--gold-rgb": "255,209,102", "--mut": "#c4d1c8" } }
 };
-const GFX_KEY = "cfc:gfx", GFX0 = { theme: "chelsea", accent: "", quality: "", particles: 22, lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false, time: "off", fog: false, crowd: false, boards: false, flags: false, tunnel: false, pitchdraw: false, victory: false, shared: false };
+const GFX_KEY = "cfc:gfx", GFX0 = { theme: "chelsea", accent: "", quality: "", particles: 22, pstyle: "embers", lights: true, weather: "off", bg: true, tilt: true, parallax: true, intro: true, blur: true, trans: "full", auto: false, time: "off", fog: false, crowd: false, boards: false, flags: false, tunnel: false, pitchdraw: false, victory: false, shared: false };
 const getGfx = () => { try { const g = { ...GFX0, ...JSON.parse(localStorage.getItem(GFX_KEY) || "{}") }; if (!g.tv) { if (g.theme === "gold") g.theme = "chelsea"; g.tv = 2; } return g; } catch (e) { return { ...GFX0 }; } }; // tv 2: the Chelsea theme became the default
 const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
 const lum = ([r, g, b]) => { const f = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
@@ -378,11 +378,42 @@ function AccountNav({ route }) { // top-right account button: sign in / create a
     <div class="acmenu" role="menu">${items.map(([h, t, ic, n], i) => html`<a key=${h} role="menuitem" href=${"#" + h} style=${{ "--i": i }} onClick=${() => setOpen(false)}><span class=${"aci " + ic}></span>${t}${n ? html`<em>${n}</em>` : ""}</a>`)}
       ${ss && html`<button role="menuitem" class="acout" style=${{ "--i": items.length }} onClick=${() => { setOpen(false); A.signOut(); toast("Signed out"); location.hash = "#home"; }}><span class="aci out"></span>Sign out</button>`}</div></div>`;
 }
+/* Atmosphere: stadium glow + one canvas of particles (3 depth layers, mouse light/repel, click burst).
+   Density and style come from ✦ settings; paused when the tab is hidden; nothing drawn when effects are off. */
 function Atmo() {
-  const [n, setN] = useState(() => getGfx().particles); useEffect(() => { const f = () => setN(getGfx().particles); addEventListener("cfc:gfx", f); return () => removeEventListener("cfc:gfx", f); }, []);
-  const dots = useMemo(() => Array.from({ length: Math.max(0, Math.min(60, n | 0)) }, (_, i) => ({ left: Math.random() * 100 + "%", "--d": 16 + Math.random() * 16 + "s", "--dl": -Math.random() * 30 + "s", "--x": (Math.random() * 120 - 60) + "px", "--c": i % 6 ? "#f2d68b" : "#8fb0ff", width: i % 3 ? "2px" : "3px", height: i % 3 ? "2px" : "3px" })), [n]);
-  return html`<div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div></div>
-    ${dots.map((s, i) => html`<i key=${i} style=${s}></i>`)}</div>`;
+  const ref = useRef(), [g, setG] = useState(getGfx); useEffect(() => { const f = () => setG(getGfx()); addEventListener("cfc:gfx", f); return () => removeEventListener("cfc:gfx", f); }, []);
+  const n = Math.max(0, Math.min(60, g.particles | 0)), style = g.pstyle || "embers";
+  useEffect(() => { const cv = ref.current; if (!cv || !n || style === "off" || !fxOn()) return; const ctx = cv.getContext("2d");
+    const full = fxFull(), dpr = Math.min(2, devicePixelRatio || 1), cols = style === "stars" ? ["255,255,255", "200,220,255"] : [getComputedStyle(document.documentElement).getPropertyValue("--gold-rgb").trim() || "214,178,94", "143,176,255", "255,226,160"];
+    const spr = {}; cols.forEach(c => { const o = document.createElement("canvas"); o.width = o.height = 32; const x = o.getContext("2d"), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.18, `rgba(${c},.9)`); gr.addColorStop(.45, `rgba(${c},.25)`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); spr[c] = o; }); // glow drawn once per colour
+    let W, H, ps = [], raf = 0, mx = -1e4, my = -1e4, last = 0; const count = Math.round(n * (full ? 3.2 : 1.6)); // slider 0–60 → up to ~190 sprites
+    const mk = (x, y, burst) => { const z = Math.random() ** 1.6, a = Math.random() * 6.283, sp = burst ? 1.5 + Math.random() * 4 : 0;
+      return { x: x ?? Math.random() * W, y: y ?? Math.random() * H, z, r: .6 + z * 2.2, vx: Math.cos(a) * sp, vy: burst ? Math.sin(a) * sp : -(.08 + z * .45), c: cols[Math.random() * cols.length | 0], ph: Math.random() * 6.283, life: burst ? 1 : -1 }; };
+    const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ps = Array.from({ length: count }, () => mk()); };
+    const tick = t => { raf = 0; if (document.visibilityState !== "visible") return; const dt = Math.min(3, last ? (t - last) / 16.7 : 1); last = t; ctx.clearRect(0, 0, W, H);
+      const sy = full && document.documentElement.dataset.parallax !== "off" ? scrollY : 0;
+      for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.ph += .02 * dt;
+        p.x += (p.vx + Math.sin(p.ph) * .15 * (1 + p.z)) * dt; p.y += p.vy * dt;
+        if (p.life > 0) { p.vx *= .96; p.vy = p.vy * .96 - .01; p.life -= .012 * dt; if (p.life <= 0) { ps.splice(i, 1); continue; } }
+        const px = p.x, py = p.life > 0 ? p.y : ((p.y - sy * p.z * .25) % (H + 20) + H + 20) % (H + 20) - 10, dx = px - mx, dy = py - my, d2 = dx * dx + dy * dy;
+        if (full && d2 < 14400) { const k = (1 - d2 / 14400) * (.6 + p.z); p.x += dx / Math.sqrt(d2 + 1) * k * dt; p.y += dy / Math.sqrt(d2 + 1) * k * dt; } // gently pushed away by the mouse
+        if (p.life < 0 && (p.y < -10 || p.x < -20 || p.x > W + 20)) { Object.assign(p, mk(Math.random() * W, H + 8)); continue; }
+        const near = d2 < 40000 ? 1 - d2 / 40000 : 0, tw = style === "stars" ? .55 + .45 * Math.sin(p.ph * 3) : 1,
+          al = (p.life > 0 ? p.life : (.25 + p.z * .55) * tw) + near * .5, r = p.r * (1 + near * .8);
+        const s = r * (full ? 7 : 4); ctx.globalAlpha = Math.min(1, al); ctx.drawImage(spr[p.c], px - s / 2, py - s / 2, s, s); p.sx = px; p.sy = py; }
+      ctx.globalAlpha = 1;
+      if (style === "constellation" && full) { ctx.lineWidth = .6; // faint links between close particles in the front layer
+        const f = ps.filter(p => p.z > .35); for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) { const a = f[i], b = f[j], d = Math.hypot(a.sx - b.sx, a.sy - b.sy);
+          if (d < 110) { ctx.strokeStyle = `rgba(${a.c},${(1 - d / 110) * .22})`; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); } } }
+      raf = requestAnimationFrame(tick); };
+    const mv = e => { if (e.pointerType === "mouse") { mx = e.clientX; my = e.clientY; } }, lv = () => { mx = my = -1e4; },
+      dn = e => { if (!full || e.button || e.target.closest("button,a,input,select,textarea,label,[role=button]")) return; for (let i = 0; i < 18; i++) ps.push(mk(e.clientX, e.clientY, true)); },
+      vis = () => { if (document.visibilityState === "visible" && !raf) { last = 0; raf = requestAnimationFrame(tick); } };
+    size(); raf = requestAnimationFrame(tick); addEventListener("resize", size); addEventListener("pointermove", mv, { passive: true }); document.addEventListener("pointerleave", lv); addEventListener("pointerdown", dn, { passive: true }); document.addEventListener("visibilitychange", vis);
+    return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); removeEventListener("pointermove", mv); document.removeEventListener("pointerleave", lv); removeEventListener("pointerdown", dn); document.removeEventListener("visibilitychange", vis); ctx.clearRect(0, 0, cv.width, cv.height); };
+  }, [n, style, g.theme, g.accent]);
+  return html`<${React.Fragment}><div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div></div></div><canvas ref=${ref} class="ptc" aria-hidden="true"></canvas><//>`;
 }
 const CROWD = (() => { let d = "M0 60"; for (let x = 0; x <= 1200; x += 14) { const h = 22 + ((x * 7919) % 17); d += ` L${x} ${60 - h + 6} Q${x + 7} ${60 - h - 6} ${x + 14} ${60 - h + 6}`; } return d + " L1200 60 Z"; })();
 function HeroExtras() { // all optional (✦ → Atmosphere); hidden by CSS unless switched on
@@ -1560,7 +1591,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612182010";
+const HUB_V = "202612182318";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1820,6 +1851,7 @@ function FxPanel({ fx, setFx }) {
         <div class="fxq" role="group" aria-label="Quality">${Object.entries(QUALITY).map(([k, q]) => html`<button key=${k} class="tab" aria-pressed=${g.quality === k} onClick=${() => up({ ...q.g, quality: k }, q.fx)}>${q.name}</button>`)}</div>
         ${g.auto && html`<small class="muted">Chosen automatically for this device.</small>`}
         <label class="fxr"><span>Particle density <b>${g.particles}</b></span><input type="range" min="0" max="60" step="2" value=${g.particles} onInput=${e => up({ particles: +e.target.value, quality: "" })}/></label>
+        <label class="fxr"><span>Particle style</span><select value=${g.pstyle || "embers"} onChange=${e => up({ pstyle: e.target.value })}><option value="embers">Gold embers</option><option value="stars">Night stars</option><option value="constellation">Constellation</option><option value="off">Off</option></select></label>
         <label class="fxr"><span>Transitions</span><select value=${g.trans} onChange=${e => up({ trans: e.target.value, quality: "" })}><option value="full">Full</option><option value="subtle">Subtle</option><option value="none">None</option></select></label>
         <label class="fxr"><span>Weather</span><select value=${g.weather} onChange=${e => up({ weather: e.target.value })}><option value="off">Off</option><option value="rain">Rain</option><option value="snow">Snow</option></select></label>
         ${tg("lights", "Stadium lighting", "Spotlights and beams")}${tg("bg", "Background animation", "Moving fog and lights")}${tg("tilt", "Card tilt", "3D tilt on hover")}${tg("parallax", "Parallax", "Depth while scrolling")}
