@@ -112,6 +112,19 @@ const fxOn = () => document.documentElement.dataset.fx !== "off";
   const upd = () => { q = false; const h = r.scrollHeight - innerHeight; r.style.setProperty("--prog", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0); r.style.setProperty("--sy", fxFull() && r.dataset.parallax !== "off" ? Math.round(scrollY) : 0); };
   addEventListener("scroll", () => { if (!q) { q = true; requestAnimationFrame(upd); } }, { passive: true }); addEventListener("resize", upd); setTimeout(upd, 0); })();
 
+/* pointer FX: spotlight on buttons/cards, click ripple on buttons, soft cursor glow (desktop, effects on) */
+(() => { const r = document.documentElement, SPOT = ".btn,.panel,.card,.ffcard,.ccard,.lcard,.authcard";
+  const glow = document.createElement("div"); glow.className = "cglow"; glow.setAttribute("aria-hidden", "true"); document.body.appendChild(glow);
+  addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || !fxOn()) return;
+    r.style.setProperty("--cx", e.clientX + "px"); r.style.setProperty("--cy", e.clientY + "px");
+    const el = e.target.closest && e.target.closest(SPOT); if (el) { const b = el.getBoundingClientRect(); el.style.setProperty("--mx", (e.clientX - b.left) + "px"); el.style.setProperty("--my", (e.clientY - b.top) + "px"); }
+  }, { passive: true });
+  addEventListener("pointerdown", e => { const b = fxOn() && e.target.closest && e.target.closest(".btn"); if (!b) return;
+    const q = b.getBoundingClientRect(), s = document.createElement("span"), d = Math.max(q.width, q.height) * 2.2;
+    s.className = "rip"; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - q.left - d / 2}px;top:${e.clientY - q.top - d / 2}px`;
+    b.appendChild(s); setTimeout(() => s.remove(), 650); }, { passive: true });
+})();
+
 /* reveal once on scroll (.rv, .stg) and pause hero animations off-screen */
 const revealIO = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const el = e.target;
   if (el.classList.contains("stg")) [...el.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 10)));
@@ -428,7 +441,7 @@ function Atmo() {
     size(); raf = requestAnimationFrame(tick); addEventListener("resize", size); addEventListener("pointermove", mv, { passive: true }); document.addEventListener("pointerleave", lv); addEventListener("pointerdown", dn, { passive: true }); document.addEventListener("visibilitychange", vis);
     return () => { cancelAnimationFrame(raf); removeEventListener("resize", size); removeEventListener("pointermove", mv); document.removeEventListener("pointerleave", lv); removeEventListener("pointerdown", dn); document.removeEventListener("visibilitychange", vis); ctx.clearRect(0, 0, cv.width, cv.height); };
   }, [n, style, g.theme, g.accent]);
-  return html`<${React.Fragment}><div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div></div></div><canvas ref=${ref} class="ptc" aria-hidden="true"></canvas><//>`;
+  return html`<${React.Fragment}><div class="atmo" aria-hidden="true"><div class="par"><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="fog f1"></div><div class="fog f2"></div><div class="aur a1"></div><div class="aur a2"></div><div class="stars"></div><div class="grid3d"></div></div></div><canvas ref=${ref} class="ptc" aria-hidden="true"></canvas><//>`;
 }
 const CROWD = (() => { let d = "M0 60"; for (let x = 0; x <= 1200; x += 14) { const h = 22 + ((x * 7919) % 17); d += ` L${x} ${60 - h + 6} Q${x + 7} ${60 - h - 6} ${x + 14} ${60 - h + 6}`; } return d + " L1200 60 Z"; })();
 function HeroExtras() { // all optional (✦ → Atmosphere); hidden by CSS unless switched on
@@ -1642,7 +1655,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612191712";
+const HUB_V = "202612191720";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");

@@ -2506,3 +2506,42 @@ html[data-fx=full] .card.tilting .glare::after{opacity:1}
 .acctpg{background:radial-gradient(60% 40% at 100% 0,rgba(3,70,148,.25),transparent 70%),radial-gradient(50% 40% at 0 100%,rgba(var(--gold-rgb),.06),transparent 70%)}
 html[data-fx=off] .flood,html[data-fx=off] .authcard::before,html[data-fx=off] .authcard::after,html[data-fx=off] .authside *,html[data-fx=off] .acctav::after,html[data-fx=off] .accthero::before{animation:none}
 @media (prefers-reduced-motion:reduce){.flood,.authcard::before,.authcard::after,.authside *,.acctav::after,.accthero::before{animation:none}}
+
+/* ---- FX pack 2: aurora, stars, grid floor, cursor glow, button spotlight/ripple, card spotlight ---- */
+.atmo .aur{position:absolute;width:90vw;height:38vh;left:-20vw;border-radius:50%;filter:blur(60px);opacity:.22;mix-blend-mode:screen;background:linear-gradient(90deg,transparent,rgba(3,70,148,.9),rgba(91,143,255,.8),rgba(var(--gold-rgb),.45),transparent);animation:aurdrift 38s ease-in-out infinite alternate}
+.atmo .aur.a1{top:6vh;rotate:-8deg}.atmo .aur.a2{top:52vh;left:20vw;rotate:6deg;opacity:.14;animation-duration:46s;animation-direction:alternate-reverse}
+@keyframes aurdrift{0%{transform:translateX(-8vw) scaleY(.8)}50%{transform:translateX(6vw) scaleY(1.15)}100%{transform:translateX(14vw) scaleY(.9)}}
+.atmo .stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 72% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 38% 32%,#dfe8ff,transparent),radial-gradient(1px 1px at 86% 40%,#fff,transparent),radial-gradient(1px 1px at 22% 62%,#cfdcff,transparent),radial-gradient(1.5px 1.5px at 58% 74%,#fff,transparent),radial-gradient(1px 1px at 92% 84%,#fff,transparent),radial-gradient(1px 1px at 5% 90%,#fff,transparent);background-size:520px 520px;opacity:.35;animation:twinkle 6s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.12;background-position:30px -20px}}
+.atmo .grid3d{position:absolute;left:-25%;right:-25%;bottom:-10vh;height:40vh;transform:perspective(420px) rotateX(64deg);transform-origin:50% 100%;opacity:.18;
+  background:linear-gradient(rgba(91,143,255,.6) 1px,transparent 1px) 0 0/80px 80px,linear-gradient(90deg,rgba(91,143,255,.6) 1px,transparent 1px) 0 0/80px 80px;
+  -webkit-mask:linear-gradient(transparent,#000 70%);mask:linear-gradient(transparent,#000 70%);animation:gridrun 4s linear infinite}
+@keyframes gridrun{to{background-position:0 80px,0 80px}}
+.cglow{position:fixed;left:0;top:0;width:520px;height:520px;margin:-260px 0 0 -260px;translate:var(--cx,-999px) var(--cy,-999px);border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(91,143,255,.10),rgba(var(--gold-rgb),.04) 40%,transparent 70%);transition:translate .12s linear;mix-blend-mode:screen}
+@media (hover:none){.cglow{display:none}}
+/* buttons */
+.btn{isolation:isolate}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 60%);opacity:0;transition:opacity .25s}
+.btn:hover::before{opacity:1}
+.btn:not(.o):not(.b):not(.danger):not(.discord){background:linear-gradient(135deg,var(--gold2),var(--gold) 45%,#b8923c);background-size:200% 200%;transition:background-position .5s var(--ease),scale .2s var(--ease),transform .3s var(--ease),box-shadow .25s}
+.btn:not(.o):not(.b):not(.danger):not(.discord):hover{background-position:100% 100%;box-shadow:0 10px 30px -6px rgba(var(--gold-rgb),.7),0 0 0 1px rgba(var(--gold-rgb),.6)}
+.btn.o{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from var(--ang,0deg),var(--gold),var(--blue2),var(--gold2),var(--royal),var(--gold)) border-box;animation:spinborder 5s linear infinite}
+.btn.o:hover{background:linear-gradient(rgba(3,70,148,.55),rgba(3,70,148,.55)) padding-box,conic-gradient(from var(--ang,0deg),var(--gold),var(--blue2),var(--gold2),var(--royal),var(--gold)) border-box;color:#fff}
+.btn .rip{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);transform:scale(0);animation:rip .65s var(--ease) forwards;pointer-events:none;z-index:2}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.btn svg{transition:transform .3s var(--ease)}.btn:hover svg{transform:translateX(3px) scale(1.08)}
+/* cards + panels: cursor spotlight, tilt, glowing edge */
+.panel,.ffcard,.ccard,.lcard{position:relative;isolation:isolate}
+.panel::after,.card::after,.ffcard::after,.ccard::after,.lcard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:radial-gradient(380px circle at var(--mx,-500px) var(--my,-500px),rgba(91,143,255,.12),transparent 55%);opacity:0;transition:opacity .35s}
+.panel:hover::after,.card:hover::after,.ffcard:hover::after,.ccard:hover::after,.lcard:hover::after{opacity:1}
+.panel:hover,.ffcard:hover{border-color:rgba(91,143,255,.4);box-shadow:0 18px 40px -22px rgba(29,95,209,.7)}
+/* nav underline + headings */
+.links a:not(.cta)::after,.dd>button::after{content:"";position:absolute;left:12px;right:12px;bottom:6px;height:2px;background:linear-gradient(90deg,var(--gold),var(--blue2));transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
+.links a:not(.cta):hover::after,.links [aria-current=page]::after,.dd>button:hover::after{transform:scaleX(1)}
+.links a.cta{position:relative;overflow:hidden;animation:ctapulse 2.8s ease-in-out infinite}
+@keyframes ctapulse{50%{box-shadow:0 0 0 6px rgba(var(--gold-rgb),0),0 0 24px rgba(var(--gold-rgb),.55)}}
+.rv[data-in] h2{background:linear-gradient(90deg,#fff 40%,var(--gold2) 50%,#fff 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hsweep 1.6s .2s var(--ease) both}
+@keyframes hsweep{from{background-position:100% 0}to{background-position:0 0}}
+html[data-fx=off] .atmo .aur,html[data-fx=off] .atmo .stars,html[data-fx=off] .atmo .grid3d,html[data-fx=off] .cglow,html[data-fx=off] .btn.o,html[data-fx=off] .links a.cta,html[data-fx=off] .rv[data-in] h2{animation:none}
+html[data-fx=off] .cglow,html[data-fx=off] .btn::before,html[data-fx=off] .panel::after,html[data-fx=off] .card::after{display:none}
+@media (prefers-reduced-motion:reduce){.atmo .aur,.atmo .stars,.atmo .grid3d,.btn.o,.links a.cta,.rv[data-in] h2,.btn .rip{animation:none}.cglow{display:none}}
