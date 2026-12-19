@@ -137,6 +137,12 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
 
+/* soft gold glow that follows the mouse (Full effects, mouse only) */
+(() => { const g = document.createElement("div"); g.className = "cglow"; g.setAttribute("aria-hidden", "true"); let raf = 0, x = 0, y = 0;
+  addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; x = e.clientX; y = e.clientY; if (!g.isConnected) document.body.appendChild(g);
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; g.style.transform = `translate3d(${x - 200}px,${y - 200}px,0)`; g.classList.toggle("on", fxFull()); }); }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => g.classList.remove("on")); })();
+
 /* hero background parallax: mouse sets --hx/--hy, scrolling down the first screen zooms out (--hz). Full effects + parallax only. */
 (() => { let raf = 0, ev = null; const on = () => fxFull() && document.documentElement.dataset.parallax !== "off";
   const run = () => { raf = 0; const h = document.querySelector(".hero:not(.sm)") || document.querySelector(".hero"); if (!h) return;
@@ -436,6 +442,12 @@ function Tunnel({ route }) { // optional walk-out tunnel when entering match pag
   useEffect(() => { if (first.current) { first.current = false; return; } if (!TUNNEL_R.has(route) || !fxOn() || document.documentElement.dataset.tunnel !== "on") return;
     setOn(true); sfx("tunnel"); const t = setTimeout(() => setOn(false), 1100); return () => clearTimeout(t); }, [route]);
   return on ? html`<div class="tunnel" aria-hidden="true"><div class="trings">${[0, 1, 2, 3, 4, 5].map(i => html`<i key=${i} style=${{ animationDelay: i * .09 + "s" }}></i>`)}</div><b>MATCHDAY</b></div>` : null;
+}
+function Wipe({ route }) { // crest wipe between pages (Full effects + Full transitions); covers the screen exactly when the page swaps (170 ms)
+  const [k, setK] = useState(0), first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } if (!fxFull() || getGfx().trans !== "full" || getGfx().shared || (TUNNEL_R.has(route) && document.documentElement.dataset.tunnel === "on")) return;
+    setK(x => x + 1); const t = setTimeout(() => setK(0), 620); return () => clearTimeout(t); }, [route]);
+  return k ? html`<div key=${k} class="wipe" aria-hidden="true"><i></i><img src=${TEAM.logo} alt=""/></div>` : null;
 }
 function Victory() { // celebrates only a real, recorded win from the last 48 hours, once per session
   const [r, setR] = useState(null), ref = useRef();
@@ -1600,7 +1612,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612182321";
+const HUB_V = "202612182323";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1902,7 +1914,7 @@ function App() {
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${Page} key=${shown + (shown === "manage" ? "" : ":" + ffv)} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
-    <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/><${Tunnel} route=${route}/>${shown === "home" && html`<${Victory}/>`}
+    <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/><${Tunnel} route=${route}/><${Wipe} route=${route}/>${shown === "home" && html`<${Victory}/>`}
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
     <footer><div class="wrap fcols"><div class="fbrand"><img class="fcrest" src=${TEAM.logo} alt=""/><div><b>${TEAM.name.toUpperCase()}</b><small>${TEAM.season || ""} · 7-a-side · Roblox</small></div>
         <a class="btn mag sm" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
