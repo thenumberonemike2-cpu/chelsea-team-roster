@@ -17,7 +17,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 - Chelsea Labs changelog on the Labs page; Labs v0.2.0 download.
 
 ## 3. Improved features
-- Chelsea Labs tests 17 → 20, including a crawl that clicks every dashboard button two levels deep in all four apps.
+- Chelsea Labs tests 17 → 22, including a crawl that clicks every dashboard button two levels deep in all four apps.
 - LABS-CHECKLIST: 14 items moved from "Implemented" to "Tested".
 
 ## 4. Bugs fixed
@@ -35,7 +35,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 ## 6. Testing results
 - Website crawler: 78 routes × desktop + phone → 0 JavaScript errors, 0 sideways scrolling on phones.
 - Effects on / reduced / off checked on home, roster, Labs, recruitment. Effects off: 60 fps.
-- Labs: 20/20 end-to-end tests pass (fake Discord, real modules, real graphics).
+- Labs: 22/22 end-to-end tests pass (fake Discord, real modules, real graphics).
 
 ## 7. Performance
 - Particles drawn from pre-rendered glow sprites (no per-particle blur), paused when the tab is hidden, off with Effects off.

@@ -79,7 +79,7 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | --- | --- | --- |
 | /squadready dashboard | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Squad Overview | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
-| Attendance History | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
+| Attendance History | Tested | Covered by bot tests (flow + management-only access, 19 Dec) |
 | Auto availability posts for confirmed matches | Tested | Buttons under every MatchFlow announcement + manual post |
 | Available / Unavailable / Maybe / Primary-team conflict buttons | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Post updates live | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
@@ -101,8 +101,8 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Emergency lineup (no invented ratings, editable, approval) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Match check-in (Ready / Joining / Late / Can't) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Incomplete-squad alert | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
-| Private attendance records | Implemented | Built; not covered by an automated test yet |
-| Excused vs unexplained absences | Implemented | Built; not covered by an automated test yet |
+| Private attendance records | Tested | Covered by bot tests (flow + management-only access, 19 Dec) |
+| Excused vs unexplained absences | Tested | Covered by bot tests (flow + management-only access, 19 Dec) |
 
 ## 4. CommsIQ
 
@@ -117,9 +117,9 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | No automatic signings/releases | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Private player report (avatar, position, scores, strengths, improvements, progress, recommendations, objectives) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Report visible to management + that player only | Tested | Covered by bot tests (fake Discord interactions, 12 suites) + SQL security checks (38) |
-| Development tracker | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
-| Improvement objectives | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
-| Management notes | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
+| Development tracker | Tested | Covered by bot tests (flow + management-only access, 19 Dec) |
+| Improvement objectives | Tested | Covered by bot tests (flow + management-only access, 19 Dec) |
+| Management notes | Tested | Covered by bot tests (flow + management-only access, 19 Dec) |
 | Tactical instructions | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Understood / Need clarification / Request assistance | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Private acknowledgement status | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
