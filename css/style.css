@@ -2430,3 +2430,9 @@ html[data-fx=off] .wipe,html[data-fx=reduced] .wipe{display:none}
 .cglow{position:fixed;left:0;top:0;width:400px;height:400px;border-radius:50%;pointer-events:none;z-index:44;background:radial-gradient(circle,rgba(var(--gold-rgb),.13),rgba(var(--gold-rgb),.04) 40%,transparent 70%);mix-blend-mode:screen;opacity:0;transition:opacity .4s}
 .cglow.on{opacity:1}
 @media (pointer:coarse){.cglow{display:none}}
+/* holographic foil on player cards: rainbow sheen that follows the cursor (Full effects, hover only) */
+.card .glare::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .35s;mix-blend-mode:color-dodge;
+  background:repeating-linear-gradient(115deg,rgba(255,0,128,.0) 0%,rgba(255,80,160,.14) 6%,rgba(80,200,255,.16) 12%,rgba(120,255,170,.14) 18%,rgba(255,230,120,.16) 24%,rgba(255,0,128,0) 30%) calc(var(--mx,50%) * 1.6) calc(var(--my,50%) * 1.2)/220% 220%,
+  radial-gradient(180px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 60%);
+  -webkit-mask:linear-gradient(#000,#000);mask:linear-gradient(#000,#000)}
+html[data-fx=full] .card.tilting .glare::after{opacity:1}
