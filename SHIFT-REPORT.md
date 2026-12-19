@@ -25,7 +25,8 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 2. MatchFlow friendly requests: the invited opponent manager could not press Accept / Decline / Propose (blocked by a Chelsea-role check). Fixed + tested.
 3. PitchCast: an old broadcast menu for a deleted match crashed → now answers "That match no longer exists".
 4. Website fact ticker: text piled on top of itself with effects off / reduced motion.
-5. Recruitment wording said "closed" when no window was announced.
+5. FootyFlow download was missing database setup files 005 (accounts) and 006 (Labs) and their SQL checks → rebuilt; checksum on the downloads page updated.
+6. Recruitment wording said "closed" when no window was announced.
 
 ## 5. Security review
 - No keys or tokens in the site or Labs ZIP (scanned; only documentation mentions service_role).
@@ -39,6 +40,7 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/ · Chels
 - Management pages as a signed-out visitor: locked or local-draft only (nothing can be published without GitHub/Supabase access).
 - Page weight: home page ≈ 0.9 MB before compression (CSS/JS are gzipped by GitHub Pages).
 - Effects on / reduced / off checked on home, roster, Labs, recruitment. Effects off: 60 fps.
+- FootyFlow: 44/44 tests pass.
 - Labs: 22/22 end-to-end tests pass (fake Discord, real modules, real graphics).
 
 ## 7. Performance
