@@ -2458,7 +2458,7 @@ html[data-fx=full] .card.tilting .glare::after{opacity:1}
 
 /* ---- Chelsea auth + account polish: floodlights, pitch, brand panel, animated borders ---- */
 .authbg{background:radial-gradient(120% 70% at 50% 110%,rgba(3,70,148,.55),transparent 60%),linear-gradient(180deg,rgba(2,13,43,.5),rgba(2,13,43,.94)),url(../assets/blender/night-stadium.webp) center/cover no-repeat}
-.authbg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(3,70,148,.16) 0 70px,transparent 70px 140px);mix-blend-mode:screen;pointer-events:none}
+.authbg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(3,70,148,.08) 0 70px,transparent 70px 140px);mix-blend-mode:screen;pointer-events:none}
 .flood{position:absolute;top:-10%;width:55vw;height:130%;background:conic-gradient(from 180deg at 50% 0,transparent 0 172deg,rgba(220,235,255,.16) 178deg,rgba(220,235,255,.22) 180deg,rgba(220,235,255,.16) 182deg,transparent 188deg);filter:blur(6px);transform-origin:50% 0;animation:floodsweep 9s ease-in-out infinite alternate;pointer-events:none}
 .flood.l{left:-12vw;--a:-18deg;--b:10deg}.flood.r{right:-12vw;--a:18deg;--b:-10deg;animation-delay:-4.5s}
 @keyframes floodsweep{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}

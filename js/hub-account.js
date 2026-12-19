@@ -21,6 +21,10 @@ const DiscordBtn = ({ remember, label = "Continue with Discord" }) => {
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6.1 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14.2 14.2 0 0 0 12.1 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8.3 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>
     ${busy ? "Opening Discord…" : label}</button>`;
 };
+// Hide "Continue with Discord" until the Discord provider is switched on in Supabase Auth.
+let discordP; const useDiscordOn = () => { const [on, setOn] = useState(false); useEffect(() => { const c = TEAM.footyflow; if (!A.configured()) return;
+  discordP = discordP || fetch(c.url + "/auth/v1/settings", { headers: { apikey: c.anonKey } }).then(r => r.json()).then(j => !!(j.external && j.external.discord)).catch(() => false);
+  discordP.then(setOn); }, []); return on; };
 const Strength = ({ pw }) => { const sc = [/.{8,}/, /[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/, /.{12,}/].filter(r => r.test(pw)).length;
   const t = ["Too short", "Weak", "Weak", "OK", "Good", "Strong", "Very strong"][sc]; return pw ? html`<div class="pwm" data-s=${sc}><i style=${{ width: (sc / 6 * 100) + "%" }}></i><span>${t}</span></div>` : null; };
 const AuthShell = ({ title, sub, children }) => html`<main class="page authpg"><div class="authbg" aria-hidden="true"><i></i><i></i><i></i><b class="flood l"></b><b class="flood r"></b><s class="authpitch"></s></div>
@@ -31,7 +35,7 @@ const AuthShell = ({ title, sub, children }) => html`<main class="page authpg"><
 
 /* ---------- sign in ---------- */
 function Login() {
-  const [ss] = useAuth(), pend = A.pending(), [mode, setMode] = useState(pend ? "mfa" : A.redirectError ? "err" : "in"), [f, setF] = useState({ email: "", pw: "", remember: true, code: "" }), [err, setErr] = useState(A.redirectError || ""), [busy, setBusy] = useState(false), [factor, setFactor] = useState(pend ? pend.mfa : null), [sent, setSent] = useState(false);
+  const dOn = useDiscordOn(), [ss] = useAuth(), pend = A.pending(), [mode, setMode] = useState(pend ? "mfa" : A.redirectError ? "err" : "in"), [f, setF] = useState({ email: "", pw: "", remember: true, code: "" }), [err, setErr] = useState(A.redirectError || ""), [busy, setBusy] = useState(false), [factor, setFactor] = useState(pend ? pend.mfa : null), [sent, setSent] = useState(false);
   useEffect(() => { A.redirectError = null; }, []);
   useEffect(() => { if (ss && !factor && mode !== "mfa") go("#account"); }, [ss]);
   if (!A.configured()) return html`<${AuthShell} title="Sign in"><${NotSetUp}/><//>`;
@@ -53,8 +57,7 @@ function Login() {
     <p class="authsw"><button class="linkish" onClick=${() => { A.signOut(); setMode("in"); setFactor(null); }}>Use a different account</button></p><//>`;
   return html`<${AuthShell} title="Welcome back" sub="Sign in to your Chelsea account.">
     ${err ? html`<div class="autherr" role="alert">${err}</div>` : ""}
-    <${DiscordBtn} remember=${f.remember}/>
-    <div class="author"><span>or with email</span></div>
+    ${dOn ? html`<${DiscordBtn} remember=${f.remember}/><div class="author"><span>or with email</span></div>` : ""}
     <form class="authf" onSubmit=${submit}>
       <${Field} label="Email"><input type="email" required autocomplete="email" value=${f.email} onInput=${set("email")}/><//>
       <${Field} label="Password"><input type="password" required autocomplete="current-password" value=${f.pw} onInput=${set("pw")}/><//>
@@ -65,7 +68,7 @@ function Login() {
 
 /* ---------- create account ---------- */
 function Register() {
-  const [ss] = useAuth(), [f, setF] = useState({ name: "", email: "", pw: "", pw2: "", remember: true, ok: false }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(false), [regOn, setRegOn] = useState(true);
+  const dOn = useDiscordOn(), [ss] = useAuth(), [f, setF] = useState({ name: "", email: "", pw: "", pw2: "", remember: true, ok: false }), [err, setErr] = useState({}), [busy, setBusy] = useState(false), [done, setDone] = useState(false), [regOn, setRegOn] = useState(true);
   useEffect(() => { if (ss) go("#account"); }, [ss]);
   useEffect(() => { if (A.configured()) A.req("GET", "cfc_features?select=enabled&key=eq.registration").then(r => setRegOn(!(r && r[0] && r[0].enabled === false))).catch(() => {}); }, []);
   if (!A.configured()) return html`<${AuthShell} title="Create account"><${NotSetUp}/><//>`;
@@ -80,8 +83,7 @@ function Register() {
   if (done) return html`<${AuthShell} title="Check your email"><div class="authok" role="status"><b>One more step</b><p>We sent a confirmation link to <b>${f.email}</b>. Open it in this browser to activate your account.</p></div><p class="authsw"><a href="#login">Back to sign in</a></p><//>`;
   return html`<${AuthShell} title="Join the club" sub="Create a free Chelsea supporter account.">
     ${err.form ? html`<div class="autherr" role="alert">${err.form}</div>` : ""}
-    <${DiscordBtn} remember=${f.remember} label="Sign up with Discord"/>
-    <div class="author"><span>or with email</span></div>
+    ${dOn ? html`<${DiscordBtn} remember=${f.remember} label="Sign up with Discord"/><div class="author"><span>or with email</span></div>` : ""}
     <form class="authf" onSubmit=${submit} noValidate>
       <${Field} label="Display name" hint="Shown on your profile. Don't use your real full name." err=${err.name}><input required maxlength="24" autocomplete="nickname" value=${f.name} onInput=${set("name")}/><//>
       <${Field} label="Email" hint="Private — never shown to anyone, including management."><input type="email" required autocomplete="email" value=${f.email} onInput=${set("email")}/><//>
