@@ -93,7 +93,7 @@ function Terminal() {
 }
 const Download = () => { const ok = useHasFile(ZIP); return ok ? html`<a class="btn mag lglow" href=${ZIP} download>⬇ Download Chelsea Labs v${VER} (all four apps)</a>` : html`<span class="btn o" aria-disabled="true" title="The package isn't published yet">${ok === null ? "Checking download…" : "Download not published yet"}</span>`; };
 
-const CHANGES = [["v0.2.0", "19 Dec 2026", ["CommsIQ: /vc add and /vc end rate everyone in a voice channel and post results publicly when the VC ends", "SquadReady: friendly matches with an @everyone or role ping", "Fixed dashboard buttons that could fail because of duplicate button IDs", "Separate-bots mode: each app can run as its own bot with its own name and picture"]],
+const CHANGES = [["v0.2.0", "19 Dec 2026", ["CommsIQ: /vc add and /vc end rate everyone in a voice channel and post results publicly when the VC ends", "SquadReady: friendly matches with an @everyone or role ping", "Fixed dashboard buttons that could fail because of duplicate button IDs", "MatchFlow: the invited opponent manager can now accept, decline or propose another time", "PitchCast: old broadcast menus for deleted matches no longer crash", "Separate-bots mode: each app can run as its own bot with its own name and picture"]],
   ["v0.1.0", "18 Dec 2026", ["First release: MatchFlow, SquadReady, CommsIQ and PitchCast in one program, with Supabase or local-file storage and website sync"]]];
 const Changelog = () => html`<section class="lchg rv"><h2>Changelog</h2>${CHANGES.map(([v, d, l], i) => html`<div key=${v} class=${"lcv" + (i ? "" : " now")}><b>${v}</b><small>${d}${i ? "" : " · latest"}</small><ul>${l.map(t => html`<li key=${t}>${t}</li>`)}</ul></div>`)}</section>`;
 function Hub() {

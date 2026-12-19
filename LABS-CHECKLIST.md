@@ -40,10 +40,10 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Friendly Match | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | League Match | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Scheduled Matches | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
-| Find Opponent | Implemented | Built; not covered by an automated test yet |
+| Find Opponent | Tested | Covered by bot tests (friendly-request flow, 19 Dec) |
 | Player Availability | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Starting 7 | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
-| Training Session | Implemented | Built; not covered by an automated test yet |
+| Training Session | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | Live Broadcasts | Tested | Opens PitchCast broadcast manager |
 | Match History | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Settings | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
@@ -56,10 +56,10 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Preview before publishing | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Announcement graphic (crests, VS, stadium, details) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Availability buttons under announcements | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
-| Request / accept / decline friendlies | Implemented | Built; not covered by an automated test yet |
-| Propose another time | Implemented | Built; not covered by an automated test yet |
+| Request / accept / decline friendlies | Tested | Covered by bot tests (friendly-request flow, 19 Dec) |
+| Propose another time | Tested | Covered by bot tests (friendly-request flow, 19 Dec) |
 | Cancel / rematch | Implemented | Cancel tested; rematch built, not tested |
-| Saved opponents | Implemented | Built; not covered by an automated test yet |
+| Saved opponents | Tested | Covered by bot tests (friendly-request flow, 19 Dec) |
 | Opt-in matchmaking directory | Not started | Needs a shared service between teams; only this server's saved opponents + requests exist |
 | Record confirmed league fixtures | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Import from FootyFlow | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
@@ -78,8 +78,8 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Item | Status | Notes |
 | --- | --- | --- |
 | /squadready dashboard | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
-| Squad Overview | Implemented | Built; not covered by an automated test yet |
-| Attendance History | Implemented | Built; not covered by an automated test yet |
+| Squad Overview | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
+| Attendance History | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | Auto availability posts for confirmed matches | Tested | Buttons under every MatchFlow announcement + manual post |
 | Available / Unavailable / Maybe / Primary-team conflict buttons | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Post updates live | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
@@ -97,7 +97,7 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Review availability in builder | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Preview + publish lineup | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Lineup graphic with real avatars | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
-| Squad depth (primary + secondary) | Implemented | Built; not covered by an automated test yet |
+| Squad depth (primary + secondary) | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | Emergency lineup (no invented ratings, editable, approval) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Match check-in (Ready / Joining / Late / Can't) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Incomplete-squad alert | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
@@ -117,9 +117,9 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | No automatic signings/releases | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Private player report (avatar, position, scores, strengths, improvements, progress, recommendations, objectives) | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Report visible to management + that player only | Tested | Covered by bot tests (fake Discord interactions, 12 suites) + SQL security checks (38) |
-| Development tracker | Implemented | Built; not covered by an automated test yet |
-| Improvement objectives | Implemented | Built; not covered by an automated test yet |
-| Management notes | Implemented | Built; not covered by an automated test yet |
+| Development tracker | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
+| Improvement objectives | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
+| Management notes | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | Tactical instructions | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Understood / Need clarification / Request assistance | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Private acknowledgement status | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
@@ -148,8 +148,8 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | OBS overlays (scoreboard, timer, badges, goal/sub animations, lineup, HT/FT) | Tested | Existing website overlays, now fed by PitchCast (live feed tested) |
 | Overlay URLs for OBS | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 | Commentators control overlays from PitchCast | Implemented | Overlay cues from Commentator Studio |
-| Highlights + recordings + screenshots | Implemented | Built; not covered by an automated test yet |
-| Editable full-time report | Implemented | Built; not covered by an automated test yet |
+| Highlights + recordings + screenshots | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
+| Editable full-time report | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | No invented stats | Tested | Covered by bot tests (fake Discord interactions, 12 suites) |
 
 ## 6. Discord dashboard design
@@ -248,7 +248,7 @@ Developed by Rayisfake12/xmisex. Every item from the Chelsea Labs prompt. **Comp
 | Private evaluations review | Tested | Control Centre browser test + SQL |
 | Broadcast links | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
 | Confirmed scores | Implemented | Control Centre → Chelsea Labs; not browser-tested yet |
-| Reminders config | Implemented | Built; not covered by an automated test yet |
+| Reminders config | Tested | Opens without errors in the all-buttons crawl test (19 Dec); deeper flow not asserted |
 | Dashboard branding | Not started | Product branding is fixed (Blender assets) |
 | Real bot status | Tested | Control Centre browser test (heartbeat) |
 | Real error logs | Tested | Control Centre browser test |
