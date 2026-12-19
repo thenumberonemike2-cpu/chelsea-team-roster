@@ -2443,3 +2443,15 @@ html[data-fx=full] .card.tilting .glare::after{opacity:1}
 .lcv::before{content:"";position:absolute;left:-7px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--c2,#171a1f);border:2px solid var(--gold)}
 .lcv.now::before{background:var(--gold);box-shadow:0 0 14px rgba(var(--gold-rgb),.8)}
 .lcv b{font:800 22px var(--hd);color:var(--gold2);margin-right:10px}.lcv small{color:var(--mut)}.lcv ul{margin:8px 0 0;padding-left:18px;color:#d8dbe6}.lcv li{margin:3px 0}
+/* recruitment: application form + status tracker */
+.appform{display:grid;gap:14px;max-width:560px;margin:8px auto 0;text-align:left}
+.appform input,.appform textarea{width:100%;background:var(--deep);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:6px}
+.appform fieldset{border:0;padding:0;margin:0}.appform legend{font-weight:600;margin-bottom:6px}
+.appform .chips{display:flex;flex-wrap:wrap;gap:8px}.appform .chk{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer}
+.appform .chk:has(input:checked){border-color:var(--gold);background:rgba(var(--gold-rgb),.12)}
+.apptrack{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:560px;margin:0 auto 8px}
+.apptrack .as{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--mut);position:relative}
+.apptrack .as i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--deep);z-index:1}
+.apptrack .as::before{content:"";position:absolute;top:7px;left:-50%;width:100%;height:2px;background:var(--line)}.apptrack .as:first-child::before{display:none}
+.apptrack .as.on{color:var(--ink)}.apptrack .as.on i{border-color:var(--gold);background:var(--gold)}.apptrack .as.on::before{background:var(--gold)}
+.apptrack .as.cur i{box-shadow:0 0 0 4px rgba(var(--gold-rgb),.25)}

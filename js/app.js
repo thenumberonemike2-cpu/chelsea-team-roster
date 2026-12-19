@@ -1004,6 +1004,37 @@ function About() {
 }
 
 /* ================= recruitment ================= */
+/* On-site applications (cfc_applications, migration 005): the database enforces one open application per account,
+   applicants can only insert their own row with status "new" and never see management's evaluation. */
+const APP_STEPS = [["new", "Received"], ["shortlisted", "Shortlisted"], ["trial", "Trial"], ["approved", "Decision"]];
+function ApplyBox() {
+  const A = window.CFC_AUTH, [, re] = useState(0), [mine, setMine] = useState(null), [f, setF] = useState({ user: "", pos: [], exp: "", av: "" }), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  useEffect(() => { const h = () => re(x => x + 1); addEventListener("cfc:auth", h); return () => removeEventListener("cfc:auth", h); }, []);
+  const signed = A && A.configured() && A.session();
+  const load = () => A.req("GET", "cfc_my_applications?select=*&order=created_at.desc").then(r => setMine(r || [])).catch(() => setMine([]));
+  useEffect(() => { if (signed) load(); else setMine(null); }, [!!signed]);
+  const discord = html`<a class="btn o" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a>`;
+  if (!A || !A.configured()) return html`<p class="muted" style=${{ margin: "0 0 16px" }}>All applications and tryouts run through our Discord server.</p><a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a>`;
+  if (!signed) return html`<p class="muted" style=${{ margin: "0 0 16px" }}>Apply here with your Chelsea account and follow your application's progress — or apply on Discord.</p><div class="btns" style=${{ justifyContent: "center" }}><a class="btn mag" href="#login">Sign in to apply</a>${discord}</div>`;
+  if (mine === null) return html`<div class="skelbox" aria-label="Loading your applications"></div>`;
+  const open = mine.find(a => ["new", "shortlisted", "trial"].includes(a.status)), lastA = mine[0];
+  const track = a => { const done = a.status === "rejected" ? 0 : APP_STEPS.findIndex(([k]) => k === a.status);
+    return html`<div class="apptrack" aria-label=${"Application status: " + a.status}>${APP_STEPS.map(([k, t], i) => html`<div key=${k} class=${"as" + (i <= done ? " on" : "") + (i === done ? " cur" : "")}><i></i><span>${k === "approved" && a.status === "approved" ? "Approved 🎉" : t}</span></div>`)}</div>
+      <p class="muted small">Applied ${fmtDate(a.created_at)} as <b>${a.roblox_username}</b> · ${a.positions.map(k => POS[k] ? POS[k].one : k).join(", ")}${a.status === "rejected" ? " · Not successful this time — you can apply again." : ""}</p>`; };
+  if (open) return html`<h4 style=${{ margin: "0 0 10px" }}>Your application</h4>${track(open)}<p class="muted small">Management will contact you on Discord about trials.</p>`;
+  if (RECRUITMENT.status !== "open") return html`${lastA ? track(lastA) : ""}<p class="muted" style=${{ margin: "0 0 16px" }}>Applications aren't open right now — you'll be able to apply here when the next window opens.</p>${discord}`;
+  const ok = /^[A-Za-z0-9_]{3,20}$/.test(f.user) && f.pos.length >= 1 && f.exp.length <= 1000 && f.av.length <= 300;
+  const submit = async e => { e.preventDefault(); if (!ok || busy) return; setBusy(true); setErr("");
+    try { await A.req("POST", "cfc_applications", { roblox_username: f.user, positions: f.pos, experience: f.exp.trim() || null, availability: f.av.trim() || null }, "return=minimal"); toast("Application sent — good luck!"); await load(); }
+    catch (x) { setErr(/duplicate|unique|23505/i.test(x.message) ? "You already have an open application." : x.message || "Couldn't send your application."); } finally { setBusy(false); } };
+  return html`${lastA ? track(lastA) : ""}<form class="appform" onSubmit=${submit}>
+    <label class="af"><span>Roblox username</span><input value=${f.user} maxlength="20" autocomplete="off" onInput=${e => setF({ ...f, user: e.target.value.trim() })} aria-invalid=${!!f.user && !/^[A-Za-z0-9_]{3,20}$/.test(f.user)}/>${f.user && !/^[A-Za-z0-9_]{3,20}$/.test(f.user) ? html`<small class="autherr">3–20 letters, numbers or underscores.</small>` : ""}</label>
+    <fieldset class="af"><legend>Positions you play</legend><div class="chips">${["GK", "DEF", "MID", "ATT"].map(k => html`<label key=${k} class="chk"><input type="checkbox" checked=${f.pos.includes(k)} onChange=${e => setF({ ...f, pos: e.target.checked ? [...f.pos, k] : f.pos.filter(x => x !== k) })}/>${POS[k] ? POS[k].one : k}${RECRUITMENT.positions.includes(k) ? " ★" : ""}</label>`)}</div><small class="muted">★ = we're recruiting this position</small></fieldset>
+    <label class="af"><span>Experience <small class="muted">(leagues, teams — optional)</small></span><textarea rows="3" maxlength="1000" value=${f.exp} onInput=${e => setF({ ...f, exp: e.target.value })}></textarea></label>
+    <label class="af"><span>When can you play? <small class="muted">(optional)</small></span><input maxlength="300" value=${f.av} placeholder="e.g. weekday evenings UK" onInput=${e => setF({ ...f, av: e.target.value })}/></label>
+    ${err && html`<p class="autherr" role="alert">${err}</p>`}
+    <div class="btns" style=${{ justifyContent: "center" }}><button class="btn mag" disabled=${!ok || busy}>${busy ? "Sending…" : "Send application"}</button>${discord}</div></form>`;
+}
 function Recruitment() {
   const st = RECRUITMENT.status;
   return html`<main class="page"><${Hero} sm kick="RECRUITMENT" title="JOIN THE CLUB"><p>Think you've got what it takes to wear the shirt? Here's where we're looking and how tryouts work.</p><//>
@@ -1014,8 +1045,7 @@ function Recruitment() {
       <div class="panel pad"><h3>Tryout information</h3><p style=${{ margin: 0 }} class=${RECRUITMENT.info ? "" : "muted"}>${RECRUITMENT.info || "Tryout dates, times and format are posted in the Discord when a window opens."}</p></div>
       <div class="panel pad"><h3>Player requirements</h3>${RECRUITMENT.requirements.length ? html`<ul class="req">${RECRUITMENT.requirements.map((r, i) => html`<li key=${i}>${r}</li>`)}</ul>` : html`<p class="muted" style=${{ margin: 0 }}>Requirements will be listed with the next recruitment window.</p>`}</div>
     </div>
-    <div class="panel pad" style=${{ marginTop: "16px", textAlign: "center", borderColor: "rgba(214,178,94,.45)" }}><h3 style=${{ fontSize: "34px" }}>Ready to apply?</h3><p class="muted" style=${{ margin: "0 0 16px" }}>All applications and tryouts run through our Discord server.</p>
-      <a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Apply on Discord</a></div><//></main>`;
+    <div class="panel pad" style=${{ marginTop: "16px", textAlign: "center", borderColor: "rgba(214,178,94,.45)" }}><h3 style=${{ fontSize: "34px" }}>Ready to apply?</h3><${ApplyBox}/></div><//></main>`;
 }
 
 /* ================= individual player pages (#player-<name>) ================= */
@@ -1612,7 +1642,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612182346";
+const HUB_V = "202612182350";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
