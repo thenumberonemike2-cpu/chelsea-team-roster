@@ -137,6 +137,15 @@ new MutationObserver(() => { if (!scanQ) { scanQ = true; requestAnimationFrame((
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   document.documentElement.addEventListener("pointerleave", () => { if (el) { reset(el); el = null; } }); })();
 
+/* hero background parallax: mouse sets --hx/--hy, scrolling down the first screen zooms out (--hz). Full effects + parallax only. */
+(() => { let raf = 0, ev = null; const on = () => fxFull() && document.documentElement.dataset.parallax !== "off";
+  const run = () => { raf = 0; const h = document.querySelector(".hero:not(.sm)") || document.querySelector(".hero"); if (!h) return;
+    if (!on()) { ["--hx", "--hy", "--hz"].forEach(k => h.style.removeProperty(k)); return; }
+    if (ev) { h.style.setProperty("--hx", (ev.clientX / innerWidth - .5).toFixed(3)); h.style.setProperty("--hy", (ev.clientY / innerHeight - .5).toFixed(3)); }
+    h.style.setProperty("--hz", Math.min(1, Math.max(0, scrollY / (h.offsetHeight || 1))).toFixed(3)); };
+  addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true }); })();
+
 /* smooth image fade-in: lazy images get .in once loaded (cached ones immediately) */
 const imgIn = i => i.complete && i.naturalWidth ? i.classList.add("in") : i.addEventListener("load", () => i.classList.add("in"), { once: true }) || i.addEventListener("error", () => i.classList.add("in"), { once: true });
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches("img[loading=lazy]")) imgIn(n); n.querySelectorAll && n.querySelectorAll("img[loading=lazy]:not(.in)").forEach(imgIn); } }).observe(document.documentElement, { childList: true, subtree: true });
@@ -443,7 +452,7 @@ function Hero({ sm, kick, title, children, art }) {
     <div class="beam l"></div><div class="beam r"></div><div class="beam b"></div>
     <div class="lamps l">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .7 + "s" }}></i>`)}</div>
     <div class="lamps r">${[0, 1, 2, 3].map(i => html`<i key=${i} style=${{ animationDelay: i * .5 + "s" }}></i>`)}</div>
-    <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="turf"></div>${art}<${HeroExtras}/>
+    <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="turf"></div><div class="rays" aria-hidden="true"><i></i><i></i><i></i></div>${art}<${HeroExtras}/>
     <div class="wrap"><div class="kick">${kick}</div><h1 class="split" aria-label=${title}>${splitTitle(title)}</h1>${children}</div></section>`;
 }
 const Band = ({ first, children }) => html`<section class=${"band rv" + (first ? " first" : "")}><div class="wrap">${children}</div></section>`;
@@ -1591,7 +1600,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612182318";
+const HUB_V = "202612182321";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
