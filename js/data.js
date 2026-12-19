@@ -19,7 +19,7 @@ window.CLUB_DATA = {
     viceCaptain: "",    // username of the vice-captain
     /* FootyFlow website sync (optional). Paste your Supabase Project URL + the PUBLIC "anon" key.
        NEVER put the service_role key here — this file is public.  e.g. { url: "https://abcd.supabase.co", anonKey: "eyJ..." } */
-    footyflow: { url: "", anonKey: "", adminDomain: "admins.chelsea.local" }
+    footyflow: { url: "https://zaswgkknmfgdeilndrkj.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inphc3dna2tubWZnZGVpbG5kcmtqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MDU1MDAsImV4cCI6MjExMzI4MTUwMH0.RaDXCTFpnhJZiUvDk3bgugq1-p7hi9N97aX4VBRAj1c", adminDomain: "admins.chelsea.local" }
   },
 
   /* About Us page. Leave "" / [] for anything not decided yet. */

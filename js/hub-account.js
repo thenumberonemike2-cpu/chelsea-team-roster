@@ -23,7 +23,9 @@ const DiscordBtn = ({ remember, label = "Continue with Discord" }) => {
 };
 const Strength = ({ pw }) => { const sc = [/.{8,}/, /[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/, /.{12,}/].filter(r => r.test(pw)).length;
   const t = ["Too short", "Weak", "Weak", "OK", "Good", "Strong", "Very strong"][sc]; return pw ? html`<div class="pwm" data-s=${sc}><i style=${{ width: (sc / 6 * 100) + "%" }}></i><span>${t}</span></div>` : null; };
-const AuthShell = ({ title, sub, children }) => html`<main class="page authpg"><div class="authbg" aria-hidden="true"><i></i><i></i><i></i></div>
+const AuthShell = ({ title, sub, children }) => html`<main class="page authpg"><div class="authbg" aria-hidden="true"><i></i><i></i><i></i><b class="flood l"></b><b class="flood r"></b><s class="authpitch"></s></div>
+  <aside class="authside" aria-hidden="true"><img src=${TEAM.logo} alt=""/><small>Chelsea · Pride of London</small><h2>Join the <em>Blues</em></h2>
+    <ul><li>Live match centre, lineups and alerts</li><li>Link your roster profile and get verified</li><li>Availability, schedule and club news in one place</li></ul></aside>
   <section class="authcard"><img class="authcrest" src=${TEAM.logo} alt=""/><h1>${title}</h1>${sub ? html`<p class="muted">${sub}</p>` : ""}${children}
   <p class="authfoot">Browsing the site never needs an account. We only store what the club needs: no real names, ages or addresses.</p></section></main>`;
 
