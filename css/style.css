@@ -2625,3 +2625,4 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
 .fbot a{margin-left:14px}
 .rsel select{height:40px;background:rgba(4,22,70,.7);color:inherit;border:1px solid rgba(120,160,255,.3);padding:0 10px;font:600 14px Barlow,sans-serif;max-width:240px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skiplink{position:fixed;left:12px;top:-60px;z-index:300;background:var(--gold);color:#061a4d;padding:10px 14px;font-weight:700;transition:top .15s}.skiplink:focus{top:12px}main:focus{outline:none}

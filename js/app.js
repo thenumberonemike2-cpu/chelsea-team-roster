@@ -1675,7 +1675,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612192300";
+const HUB_V = "202612192301";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1978,7 +1978,7 @@ function App() {
   if (shown === "overlay") return html`<${P} key=${shown} route=${shown} setJob=${setJob}/>`; // bare page for OBS / screen share
   const staff = window.CFC_AUTH && window.CFC_AUTH.has("view_dashboard"), maint = FEAT.maintenance === true && !staff && !["login", "register", "account", "control"].includes(shown);
   const Page = maint ? Maintenance : routeOff(shown) && !staff ? FeatureOff : P;
-  return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><${Nav} route=${route}/>
+  return html`<div class="prog" aria-hidden="true"></div><${Atmo}/><a class="skiplink" href="#" onClick=${e => { e.preventDefault(); const m = document.querySelector("main"); if (m) { m.setAttribute("tabindex", "-1"); m.focus(); } }}>Skip to content</a><${Nav} route=${route}/>
     <div class=${"pagewrap" + (leaving ? " leaving" : "")}><${Page} key=${shown + (shown === "manage" ? "" : ":" + ffv)} route=${shown} open=${setSel} go=${go} setJob=${setJob}/></div>
     ${sel && html`<${Profile} p=${sel} close=${() => setSel(null)} step=${step} setJob=${j => { setSel(null); setJob(j); }}/>`}
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
