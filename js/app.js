@@ -547,14 +547,24 @@ function PositionCards({ go }) {
 }
 
 const XPLR = [["hq", "Club HQ", "hq-office", "Offices, lounge and press room"], ["stadium", "Stadium tour", "hq-stadium", "Walk the ground at night"], ["history", "Club museum", "hq-museum", "Our story so far"], ["trophies", "Trophy cabinet", "trophy-cup", "Silverware and honours"], ["kits", "Kit showroom", "hq-kit", "Home, away and keeper kits"], ["tv", "Chelsea TV", "hq-broadcast", "Highlights and streams"], ["games", "Minigames", "hq-training", "Penalties, quizzes and more"], ["news", "Newsroom", "hq-press", "Signings and announcements"]];
+function MeetHero() { // homepage header, same design as the link-preview card (og-card.jpg)
+  const ps = PLAYERS.filter(p => p.photo).slice(0, 9);
+  while (ps.length < 9) ps.push(null);
+  return html`<section class="mh"><div class="mhbg" aria-hidden="true"></div>
+    <div class="wrap mhin"><div class="mhtx">
+      <img class="mhcrest" src=${TEAM.logo} alt="Chelsea crest"/>
+      <div class="mhk">Official squad · ${TEAM.season || "Chelsea S1"}</div>
+      <h1 class="mht">Meet the<br/>squad</h1>
+      <p class="mhs">${PLAYERS.length} players · Starting 7 · fixtures, results & stats</p>
+      <div class="btns"><a class="btn mhb1" href="#roster">View roster</a><a class="btn mhb2" href=${TEAM.discord} target="_blank" rel="noopener">Join the club</a></div>
+    </div>
+    <div class="mhg" aria-hidden="true">${ps.map((p, i) => html`<span key=${i} class="mhc" style=${{ "--i": i }}>${p ? html`<img src=${p.photo} alt="" loading=${i < 3 ? "eager" : "lazy"}/>` : html`<img src=${PH0} alt=""/>`}</span>`)}</div>
+    </div></section>`;
+}
 function Home({ go, setJob, open }) {
   const last = sortedResults().slice(0, 5).map(resultOf).reverse().join("");
   return html`<main class="page home"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><${LiveBanner}/>
-    <${Hero} kick=${(TEAM.season || TEAM.name).toUpperCase() + " · 7-A-SIDE"} title="MEET THE SQUAD" art=${html`<span class="scue" aria-hidden="true"><i></i></span><div class="orbit" aria-hidden="true"><span class="obc"><img src=${TEAM.logo} alt=""/></span>${Object.entries(CLUBS).filter(([k]) => k !== "chelsea").map(([k, c], i, a) => { const an = i / a.length * Math.PI * 2 - Math.PI / 2; return html`<span key=${k} class="ob" style=${{ left: (42 + 38 * Math.cos(an)) + "%", top: (42 + 38 * Math.sin(an)) + "%", animationDelay: -i * .8 + "s" }}>${c.img ? html`<img src=${c.img} alt=""/>` : html`<span class="mono">${c.mono}</span>`}</span>`; })}</div>`}>
-      <p>${PLAYERS.length} players. Seven a side. One shirt. Browse the roster, build the starting 7 and follow every match.</p>
-      <div class="btns"><a class="btn mag" href="#roster">View roster →</a><a class="btn o" href="#lineup">Starting 7</a>
-        <a class="btn b mag" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
-    <//>
+    <${MeetHero}/>
     ${!HOME_HIDE.has("facts") && html`<${Facts}/>`}
     <${Band}><${H2} t="Next match"><a href="#fixtures">All fixtures →</a><//><${Countdown} setJob=${setJob}/><//>
     <${HomeXI} open=${open}/>
@@ -1681,7 +1691,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
 const warmHub = r => { const f = HUB_OF[r]; if (!f || document.getElementById("hub-" + f)) return; const s = document.createElement("script"); s.id = "hub-" + f; s.src = `js/hub-${f}.js?v=${HUB_V}`; document.body.appendChild(s); };
 ["pointerover", "touchstart"].forEach(t => addEventListener(t, e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) warmHub(a.getAttribute("href").slice(1).split("~")[0]); }, { passive: true }));
 addEventListener("load", () => setTimeout(() => ["depth", "social"].forEach(warmHub), 4000));
-const HUB_V = "202612201014";
+const HUB_V = "202612201807";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");

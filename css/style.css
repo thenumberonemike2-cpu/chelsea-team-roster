@@ -2665,3 +2665,28 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
 .potdph::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:conic-gradient(from 0deg,var(--c),var(--gold),var(--c));animation:potdspin 8s linear infinite}
 html[data-fx=off] .potdph::before{animation:none}
 @media (prefers-reduced-motion:reduce){.potdph::before{animation:none}}
+/* homepage header — matches the link-preview card */
+.mh{position:relative;overflow:hidden;padding:56px 0 64px;min-height:520px;display:flex;align-items:center;border-bottom:1px solid rgba(201,168,90,.35)}
+.mhbg{position:absolute;inset:0;background:radial-gradient(70% 90% at 20% 40%,#0a3fa8 0%,#052a78 45%,#03154a 100%)}
+.mhbg::after{content:"";position:absolute;inset:0;background:url("../assets/blender/night-stadium.webp") center/cover;opacity:.18;mix-blend-mode:screen}
+.mhin{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;width:100%}
+.mhcrest{width:84px;height:84px;border-radius:50%;background:#fff;padding:4px;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);display:block;margin-bottom:22px}
+.mhk{color:#e3c27a;font:800 15px var(--hd,inherit);letter-spacing:.2em;text-transform:uppercase;margin-bottom:10px}
+.mht{margin:0;font:900 clamp(54px,8vw,104px)/.92 var(--hd,inherit);text-transform:uppercase;color:#fff;letter-spacing:.01em;text-shadow:0 6px 30px rgba(0,0,0,.35)}
+.mhs{color:rgba(255,255,255,.85);font-size:18px;margin:16px 0 24px}
+.mh .btns{display:flex;gap:12px;flex-wrap:wrap}
+.mhb1{background:#e3c27a;color:#0a1a3d;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border:0}
+.mhb2{background:transparent;color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border:1.5px solid rgba(255,255,255,.7)}
+.mhb1:hover{filter:brightness(1.08)} .mhb2:hover{background:rgba(255,255,255,.1)}
+.mhg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;transform:perspective(1200px) rotateY(-14deg) rotateX(4deg);transform-origin:left center}
+.mhc{aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#0b1f52;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 40px -18px rgba(0,0,0,.8);animation:mhin .6s both;animation-delay:calc(var(--i)*60ms)}
+.mhc img{width:100%;height:100%;object-fit:cover;object-position:50% 6%;display:block}
+@keyframes mhin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mhc{animation:none}}
+@media (max-width:860px){.mh{padding:34px 0 40px;min-height:0}.mhin{grid-template-columns:1fr;gap:28px}.mhg{transform:none;gap:8px}.mhcrest{width:64px;height:64px;margin-bottom:14px}.mhs{font-size:16px}}
+.mh .btn.mhb1{background:#e3c27a;color:#0a1a3d;box-shadow:none}
+.mh .btn.mhb2{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);box-shadow:none}
+.mh .btn.mhb2:hover{background:rgba(255,255,255,.1)}
+.mhg{max-width:470px;justify-self:end;width:100%}
+@media (max-width:860px){.mhg{justify-self:stretch;max-width:none}}
+.mh .btn.mhb2{background:none!important;color:#fff!important}.mh .btn.mhb2:hover{background:rgba(255,255,255,.1)!important}.mh .btn.mhb2::before,.mh .btn.mhb2::after{display:none}
