@@ -109,14 +109,17 @@ const fxOn = () => document.documentElement.dataset.fx !== "off";
 
 /* one rAF-throttled scroll listener: reading progress + parallax offset */
 (() => { let q = false; const r = document.documentElement;
-  const upd = () => { q = false; const h = r.scrollHeight - innerHeight; r.style.setProperty("--prog", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0); r.style.setProperty("--sy", fxFull() && r.dataset.parallax !== "off" ? Math.round(scrollY) : 0); };
-  addEventListener("scroll", () => { if (!q) { q = true; requestAnimationFrame(upd); } }, { passive: true }); addEventListener("resize", upd); setTimeout(upd, 0); })();
+  // set the vars only on the elements that read them: setting them on <html> restyled the whole page every scroll frame (jank)
+  let st; const upd = () => { q = false; const h = r.scrollHeight - innerHeight, sy = fxFull() && r.dataset.parallax !== "off" ? Math.round(scrollY) : 0;
+    for (const el of document.querySelectorAll(".prog")) el.style.setProperty("--prog", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0);
+    for (const el of document.querySelectorAll(".atmo .par,.hero .orbit,.hero .beam")) el.style.setProperty("--sy", sy); };
+  addEventListener("scroll", () => { if (!q) { q = true; requestAnimationFrame(upd); } r.classList.add("scrolling"); clearTimeout(st); st = setTimeout(() => r.classList.remove("scrolling"), 180); }, { passive: true }); addEventListener("resize", upd); setTimeout(upd, 0); })();
 
 /* pointer FX: spotlight on buttons/cards, click ripple on buttons, soft cursor glow (desktop, effects on) */
 (() => { const r = document.documentElement, SPOT = ".btn,.panel,.card,.ffcard,.ccard,.lcard,.authcard";
   const glow = document.createElement("div"); glow.className = "cglow"; glow.setAttribute("aria-hidden", "true"); document.body.appendChild(glow);
   addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || !fxOn()) return;
-    r.style.setProperty("--cx", e.clientX + "px"); r.style.setProperty("--cy", e.clientY + "px");
+    glow.style.setProperty("--cx", e.clientX + "px"); glow.style.setProperty("--cy", e.clientY + "px");
     const el = e.target.closest && e.target.closest(SPOT); if (el) { const b = el.getBoundingClientRect(); el.style.setProperty("--mx", (e.clientX - b.left) + "px"); el.style.setProperty("--my", (e.clientY - b.top) + "px"); }
   }, { passive: true });
   addEventListener("pointerdown", e => { const b = fxOn() && e.target.closest && e.target.closest(".btn"); if (!b) return;
@@ -1659,7 +1662,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612192123";
+const HUB_V = "202612192127";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");

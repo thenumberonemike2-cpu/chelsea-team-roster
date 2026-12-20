@@ -2586,3 +2586,13 @@ html .empty.ebg,html[data-theme] .empty.ebg{position:relative;overflow:hidden;bo
 @media (max-width:900px){.xplr{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.xi{height:90px}.xi img{max-height:90px}.xt{padding:12px}.xt b{font-size:17px}.xt small{font-size:12px}}
 
 .xi img[src*="hq-kit"]{mix-blend-mode:lighten;max-width:120%}
+
+/* perf: no repaint-every-frame background loops; pause ambient motion while scrolling */
+.atmo .aur{mix-blend-mode:normal;will-change:transform}
+@keyframes twinkle2{to{opacity:.15}}
+.atmo .stars{animation-name:twinkle2;will-change:opacity}
+.atmo .grid3d{animation:none}
+.atmo .spot,.atmo .fog{will-change:transform}
+html.scrolling .atmo *,html.scrolling .hero *,html.scrolling .card,html.scrolling .card *{animation-play-state:paused!important}
+html.scrolling .card .glare,html.scrolling .cglow{opacity:0!important}
+.cglow{mix-blend-mode:normal}
