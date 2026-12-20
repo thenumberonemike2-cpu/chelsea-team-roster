@@ -2655,3 +2655,7 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
   .ctl .tabs[aria-label="Filter by position"]::-webkit-scrollbar{display:none}
   .ctl .tabs[aria-label="Filter by position"] .tab{flex:0 0 auto}
 }
+/* Player of the day: photo + its border fit inside the ring (it was 10px too big, so it wobbled off-centre as it turned) */
+.potdph img{box-sizing:border-box;display:block}
+/* touch screens: solid top bar (no blur there, so page text showed through it) */
+@media (pointer:coarse){.nav{background:linear-gradient(90deg,#03287a,#034694 50%,#03287a)}}
