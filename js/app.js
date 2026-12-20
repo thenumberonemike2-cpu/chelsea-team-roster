@@ -418,14 +418,16 @@ function Atmo() {
   const ref = useRef(), [g, setG] = useState(getGfx); useEffect(() => { const f = () => setG(getGfx()); addEventListener("cfc:gfx", f); return () => removeEventListener("cfc:gfx", f); }, []);
   const n = Math.max(0, Math.min(60, g.particles | 0)), style = g.pstyle || "embers";
   useEffect(() => { const cv = ref.current; if (!cv || !n || style === "off" || !fxOn()) return; const ctx = cv.getContext("2d");
-    const full = fxFull(), dpr = Math.min(2, devicePixelRatio || 1), cols = style === "stars" ? ["255,255,255", "200,220,255"] : [getComputedStyle(document.documentElement).getPropertyValue("--gold-rgb").trim() || "214,178,94", "143,176,255", "255,226,160"];
+    const full = fxFull(), touch = matchMedia("(pointer:coarse)").matches, dpr = touch ? 1 : Math.min(2, devicePixelRatio || 1), cols = style === "stars" ? ["255,255,255", "200,220,255"] : [getComputedStyle(document.documentElement).getPropertyValue("--gold-rgb").trim() || "214,178,94", "143,176,255", "255,226,160"];
     const spr = {}; cols.forEach(c => { const o = document.createElement("canvas"); o.width = o.height = 32; const x = o.getContext("2d"), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
       gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.18, `rgba(${c},.9)`); gr.addColorStop(.45, `rgba(${c},.25)`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); spr[c] = o; }); // glow drawn once per colour
-    let W, H, ps = [], raf = 0, mx = -1e4, my = -1e4, last = 0; const count = Math.round(n * (full ? 3.2 : 1.6)); // slider 0–60 → up to ~190 sprites
+    let W, H, ps = [], raf = 0, mx = -1e4, my = -1e4, last = 0; const count = touch ? Math.min(40, n) : Math.round(n * (full ? 3.2 : 1.6)); // phones: fewer, cheaper sprites // slider 0–60 → up to ~190 sprites
     const mk = (x, y, burst) => { const z = Math.random() ** 1.6, a = Math.random() * 6.283, sp = burst ? 1.5 + Math.random() * 4 : 0;
       return { x: x ?? Math.random() * W, y: y ?? Math.random() * H, z, r: .6 + z * 2.2, vx: Math.cos(a) * sp, vy: burst ? Math.sin(a) * sp : -(.08 + z * .45), c: cols[Math.random() * cols.length | 0], ph: Math.random() * 6.283, life: burst ? 1 : -1 }; };
     const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ps = Array.from({ length: count }, () => mk()); };
-    const tick = t => { raf = 0; if (document.visibilityState !== "visible") return; const dt = Math.min(3, last ? (t - last) / 16.7 : 1); last = t; ctx.clearRect(0, 0, W, H);
+    const tick = t => { raf = 0; if (document.visibilityState !== "visible") return;
+      if (touch && document.documentElement.classList.contains("scrolling")) { last = 0; raf = requestAnimationFrame(tick); return; } // phones: hold still while scrolling so the scroll stays smooth
+      const dt = Math.min(3, last ? (t - last) / 16.7 : 1); last = t; ctx.clearRect(0, 0, W, H);
       const sy = full && document.documentElement.dataset.parallax !== "off" ? scrollY : 0;
       for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.ph += .02 * dt;
         p.x += (p.vx + Math.sin(p.ph) * .15 * (1 + p.z)) * dt; p.y += p.vy * dt;
@@ -1675,7 +1677,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612200950";
+const HUB_V = "202612200958";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1902,7 +1904,7 @@ function Weather() {
   useEffect(() => { if (!on) return; const cv = ref.current, ctx = cv.getContext("2d"); let raf = 0, W = 0, H = 0, ps = [];
     const snow = g.weather === "snow", count = Math.round(({ low: 40, medium: 80, high: 140, ultra: 240 }[g.quality] || 120) * (snow ? .6 : 1));
     const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; ps = Array.from({ length: count }, () => ({ x: Math.random() * W, y: Math.random() * H, v: snow ? .4 + Math.random() * .8 : 9 + Math.random() * 7, r: snow ? 1 + Math.random() * 2.2 : 1, d: Math.random() * 6.28 })); };
-    const tick = () => { raf = 0; if (document.visibilityState !== "visible") return; ctx.clearRect(0, 0, W, H); ctx.fillStyle = ctx.strokeStyle = snow ? "rgba(255,255,255,.8)" : "rgba(170,200,255,.45)"; ctx.lineWidth = 1;
+    const tick = () => { raf = 0; if (document.visibilityState !== "visible") return; if (document.documentElement.classList.contains("scrolling") && matchMedia("(pointer:coarse)").matches) { raf = requestAnimationFrame(tick); return; } ctx.clearRect(0, 0, W, H); ctx.fillStyle = ctx.strokeStyle = snow ? "rgba(255,255,255,.8)" : "rgba(170,200,255,.45)"; ctx.lineWidth = 1;
       if (!snow) ctx.beginPath();
       for (const p of ps) { if (snow) { p.d += .01; p.x += Math.sin(p.d) * .4; p.y += p.v; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); } else { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 12); p.y += p.v; p.x -= .6; }
         if (p.y > H) { p.y = -14; p.x = Math.random() * W; } if (p.x < -10) p.x = W; }

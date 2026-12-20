@@ -2637,3 +2637,9 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
 /* Player of the day: crest watermark sits behind the photo, photo framed on head + shoulders */
 .potd::after{z-index:0} .potd>*{position:relative;z-index:1}
 .potdph img{object-position:50% 10%}
+/* touch screens: frosted-glass blur is very costly while scrolling on phones (iOS Safari) — use solid tints instead */
+@media (pointer:coarse){
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .nav,.cr-card,.toast,.consent{background-color:rgba(3,18,70,.96)}
+}
+@media (max-width:640px){.potdi .btns{justify-content:center}}
