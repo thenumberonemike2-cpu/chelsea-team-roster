@@ -1,13 +1,13 @@
 # Chapter 2 — Downloading FootyFlow
 
 ## Get the files
-Download `footyflow-v0.1.0.zip` from the **Downloads** page, then check it's untouched by comparing its SHA-256 checksum with the one listed there:
+Download `footyflow-v0.1.1.zip` from the **Downloads** page, then check it's untouched by comparing its SHA-256 checksum with the one listed there:
 
 ```bash
 # Windows (PowerShell)
-Get-FileHash .\footyflow-v0.1.0.zip -Algorithm SHA256
+Get-FileHash .\footyflow-v0.1.1.zip -Algorithm SHA256
 # macOS / Linux
-shasum -a 256 footyflow-v0.1.0.zip
+shasum -a 256 footyflow-v0.1.1.zip
 ```
 
 Extract the ZIP somewhere easy, such as `Documents/footyflow`.

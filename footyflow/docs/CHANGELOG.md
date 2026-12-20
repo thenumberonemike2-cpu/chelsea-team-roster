@@ -2,6 +2,11 @@
 
 All notable changes to FootyFlow are documented here. Versions follow semantic versioning.
 
+## 0.1.1 — 2026-12-20
+- Database: `007_public_grants.sql` (visitors can read the public FootyFlow tables on new Supabase projects), `008_commsiq_consent.sql` and `009_shared_availability.sql` for Chelsea Labs, so all website/bot migrations ship together.
+- Security: new `test/sql/audit-grants.mjs` lists every table's row-level security, policies and grants on a fresh database; Labs security checks now 59.
+- No bot behaviour changes.
+
 ## 0.1.0 — 2026-12-18 · first public pre-release
 
 **FootyFlow Studio update (same day)**
