@@ -7,6 +7,15 @@ Live site: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/
 
 It is plain HTML, CSS and JavaScript. It needs no server, build step or paid service, so it runs on GitHub Pages as it is.
 
+## What's new (20 Dec 2026)
+- **Control Centre** (`#control`): analytics charts, Chelsea Labs dashboard branding, matchmaking network + voice privacy, navigation editor (hide/rename menu items), site background (Blender renders or your own image), Competitions, Season archive, Social links, club Tactical plans.
+- **Availability**: verified players with Discord linked answer Labs matches on the website (Account → Dashboard); it's the same record as the Discord buttons.
+- **Support / Privacy / Terms** pages (`#support`, `#privacy`, `#terms`). Donations, sponsors, ads and analytics are configured in `js/data.js → MONETIZE` and are **all off** until you fill them in; ads and analytics also wait for the visitor's consent.
+- **Roster** filters by club or league (current / ex). Players without a graphic get a Blender stand-in.
+- **SEO**: canonical link, structured data, `robots.txt`, `sitemap.xml`, new link-preview card `og-card.jpg`.
+- **Database**: run `footyflow/supabase/migrations/008_commsiq_consent.sql` and `009_shared_availability.sql` in Supabase.
+- Reports: `FINAL-UPDATE-REPORT.md`, `OVERNIGHT-REPORT.md`, `SECURITY-AUDIT-NOTES.md`.
+
 ## Files
 
 ```

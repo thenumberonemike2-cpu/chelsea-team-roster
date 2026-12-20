@@ -13,6 +13,7 @@ function Support() {
   const sp = (MZ.sponsors || []).filter(s => s && s.name && (!s.url || okUrl(s.url)) && (!s.logo || okImg(s.logo)));
   const PERKS = [["🎨", "Custom dashboard branding", "Your club's colours, logo and banners on every Chelsea Labs dashboard (already free in v0.3)."], ["📊", "Season analytics export", "Download charts and reports for your squad."], ["🛟", "Priority help", "Faster answers when setting up the bots."]];
   return html`<main class="page"><${Hero} sm kick="CHELSEA LABS" title="SUPPORT US"><p>Chelsea Labs builds free tools for competitive Roblox football — MatchFlow, SquadReady, CommsIQ, PitchCast and FootyFlow. Support keeps the bots online and the updates coming.</p><//>
+    <div class="wrap"><img class="suphero" src="assets/blender/labs-support.webp" alt="The five Chelsea Labs apps" loading="lazy"/></div>
     <${Band} first><div class="supgrid">
       <section class="panel pad supcard"><h3>Support the project</h3>${links.length ? html`<p class="muted">Every contribution is optional and goes to hosting and development.</p><div class="btns">${links.map(([n, u]) => html`<a key=${n} class="btn mag" href=${u} target="_blank" rel="noopener">Support on ${n}</a>`)}</div>`
         : html`<p class="muted">Donations aren't open yet. The best support right now: use the bots, report bugs in our Discord and tell other teams.</p><a class="btn o" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a>`}</section>
