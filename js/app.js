@@ -357,7 +357,7 @@ function ImgPreview({ job, close }) {
 }
 
 /* ================= routing + nav ================= */
-const HUBS = { labs: ["labs"], control: ["control"], account: ["login", "register", "account", "rules"], fans: ["vote", "predict", "fan", "manage"], club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room", "hq", "kits", "stadium"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
+const HUBS = { info: ["support", "privacy", "terms"], labs: ["labs"], control: ["control"], account: ["login", "register", "account", "rules"], fans: ["vote", "predict", "fan", "manage"], club: ["social", "tv", "awards", "hall-of-fame", "trophies", "history", "seasons", "wrapped", "yearbook", "cards", "games", "dressing-room", "hq", "kits", "stadium"], match: ["calendar", "conflicts", "scouting", "competitions", "broadcast-studio", "commentator", "overlay", "matchpass", "programme", "replays", "reports"], squad: ["depth", "emergency", "chemistry", "network", "compare", "analytics", "fantasy"] };
 const HUB_OF = Object.fromEntries(Object.entries(HUBS).flatMap(([f, rs]) => rs.map(r => [r, f])));
 const ROUTES = [...Object.keys(HUB_OF), "home", "roster", "lineup", "lineup-editor", "admin", "tactics", "studio", "radio", "live", "watch", "match-admin", "fixtures", "results", "table", "stats", "transfers", "news", "management", "about", "recruitment"];
 const ALIAS = { "match-centre": "live", broadcasts: "watch", stream: "watch", xi: "lineup", "starting-xi": "lineup", squad: "roster", matches: "fixtures", standings: "table", tryouts: "recruitment", join: "recruitment", staff: "management", club: "about" };
@@ -1671,7 +1671,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612192256";
+const HUB_V = "202612192259";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1980,14 +1980,30 @@ function App() {
     ${job && html`<${ImgPreview} job=${job} close=${() => setJob(null)}/>`}
     <${Toast}/><${Weather}/><${FxPanel} fx=${fx} setFx=${setFx}/><${GoalWatch}/><${CmdK}/><${ToTop}/><${Tunnel} route=${route}/><${Wipe} route=${route}/>${shown === "home" && html`<${Victory}/>`}
     ${intro && html`<${Intro} done=${() => setIntro(false)}/>`}
-    <footer><div class="wrap fcols"><div class="fbrand"><img class="fcrest" src=${TEAM.logo} alt=""/><div><b>${TEAM.name.toUpperCase()}</b><small>${TEAM.season || ""} · 7-a-side · Roblox</small></div>
+    <${AdSlot} slot="footer"/><${Consent}/><footer><div class="wrap fcols"><div class="fbrand"><img class="fcrest" src=${TEAM.logo} alt=""/><div><b>${TEAM.name.toUpperCase()}</b><small>${TEAM.season || ""} · 7-a-side · Roblox</small></div>
         <a class="btn mag sm" href=${TEAM.discord} target="_blank" rel="noopener">Join our Discord</a></div>
       ${[["Squad", [["roster", "Roster"], ["lineup", "Starting 7"], ["depth", "Depth chart"], ["stats", "Stats"], ["dressing-room", "Dressing room"]]], ["Matches", [["live", "Match centre"], ["fixtures", "Fixtures"], ["results", "Results"], ["calendar", "Calendar"], ["replays", "Replays"]]],
-         ["Club", [["news", "News"], ["transfers", "Transfers"], ["trophies", "Trophy cabinet"], ["hq", "Club HQ"], ["recruitment", "Join the club"]]], ["Fans", [["tv", "Chelsea TV"], ["games", "Minigames"], ["cards", "Cards"], ["vote", "Fan votes"], ["labs", "Chelsea Labs"], ["ff", "FootyFlow"]]]].map(([h, ls]) => html`<nav key=${h} class="fcol" aria-label=${h}><h4>${h}</h4>${ls.map(([r, t]) => html`<a key=${r} href=${"#" + r}>${t}</a>`)}</nav>`)}</div>
-      <div class="wrap fbot"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}${TEAM.footerText ? " · " + TEAM.footerText : ""}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
+         ["Club", [["news", "News"], ["transfers", "Transfers"], ["trophies", "Trophy cabinet"], ["hq", "Club HQ"], ["recruitment", "Join the club"]]], ["Fans", [["tv", "Chelsea TV"], ["games", "Minigames"], ["cards", "Cards"], ["vote", "Fan votes"], ["labs", "Chelsea Labs"], ["support", "Support us"]]]].map(([h, ls]) => html`<nav key=${h} class="fcol" aria-label=${h}><h4>${h}</h4>${ls.map(([r, t]) => html`<a key=${r} href=${"#" + r}>${t}</a>`)}</nav>`)}</div>
+      <div class="wrap fbot"><span><img src=${TEAM.logo} alt=""/>© ${TEAM.name} · ${TEAM.tagline}${TEAM.footerText ? " · " + TEAM.footerText : ""}</span><a href=${TEAM.discord} target="_blank" rel="noopener" style=${{ color: "var(--gold)" }}>Discord</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#admin" class="adminlink">${adminSession() ? "Admin · " + adminSession().user : "Admin"}</a>
       <span class="disc2">${TEAM.name} is a virtual competitive football club on Roblox. This site is not the official website of, and is not affiliated with or endorsed by, Chelsea FC. Club and league badges belong to their respective owners.</span></div></footer>`;
 }
 function Maintenance() { return html`<main class="page authpg"><div class="authbg" aria-hidden="true"><i></i><i></i></div><section class="authcard"><img class="authcrest" src=${TEAM.logo} alt=""/><h1>Back soon</h1><p class="muted">${TEAM.name} is doing some maintenance. Check our Discord for updates.</p><a class="btn mag" href=${TEAM.discord} target="_blank" rel="noopener">Open Discord</a></section></main>`; }
 function FeatureOff() { return html`<main class="page"><${Hero} sm kick="CLUB" title="UNAVAILABLE"><p>This part of the site is switched off by club management right now.</p><//><${Band} first><a class="btn mag" href="#home">Back to the homepage</a><//></main>`; }
+/* Optional ads + analytics (data.js MONETIZE): both off by default; when switched on they still wait for the visitor's consent. */
+const MZ = D.MONETIZE || {}, CONSENT = "cfc:consent";
+const consentGet = () => { try { return JSON.parse(localStorage.getItem(CONSENT)) || null; } catch (e) { return null; } };
+const adsReady = () => !!(MZ.ads && MZ.ads.enabled && /^ca-pub-\d{16}$/.test(MZ.ads.adsenseClient || ""));
+const statsReady = () => !!(MZ.analytics && MZ.analytics.enabled && /^[a-z0-9-]{2,40}$/.test(MZ.analytics.goatcounter || ""));
+function loadOptional(c = consentGet()) { if (!c) return;
+  if (c.ads && adsReady() && !document.getElementById("adsjs")) { const sc = document.createElement("script"); sc.id = "adsjs"; sc.async = true; sc.crossOrigin = "anonymous"; sc.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + MZ.ads.adsenseClient; document.head.appendChild(sc); }
+  if (c.stats && statsReady() && navigator.doNotTrack !== "1" && !document.getElementById("gcjs")) { const sc = document.createElement("script"); sc.id = "gcjs"; sc.async = true; sc.dataset.goatcounter = `https://${MZ.analytics.goatcounter}.goatcounter.com/count`; sc.src = "https://gc.zgo.at/count.js"; document.body.appendChild(sc); } }
+function Consent() { const [c, setC] = useState(consentGet()); if (c || (!adsReady() && !statsReady())) return null;
+  const pick = v => { try { localStorage.setItem(CONSENT, JSON.stringify(v)); } catch (e) {} setC(v); loadOptional(v); };
+  return html`<div class="consent" role="dialog" aria-label="Privacy choices"><p>We'd like to ${[adsReady() && "show ads", statsReady() && "count visits (no cookies, no personal data)"].filter(Boolean).join(" and ")} to support the club. <a href="#privacy">Privacy policy</a></p>
+    <div class="btns"><button class="btn sm o" onClick=${() => pick({ ads: false, stats: false })}>No thanks</button><button class="btn sm mag" onClick=${() => pick({ ads: adsReady(), stats: statsReady() })}>Allow</button></div></div>`; }
+const AdSlot = ({ slot }) => { const c = consentGet(), id = (MZ.ads && MZ.ads.slots || {})[slot], ref = useRef();
+  useEffect(() => { if (ref.current && c && c.ads && adsReady() && id) try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {} }, []);
+  return c && c.ads && adsReady() && /^\d{6,12}$/.test(id || "") ? html`<aside class="adslot" aria-label="Advertisement"><small>Advertisement</small><ins ref=${ref} class="adsbygoogle" style=${{ display: "block" }} data-ad-client=${MZ.ads.adsenseClient} data-ad-slot=${id} data-ad-format="auto" data-full-width-responsive="true"></ins></aside>` : null; };
+Object.assign(window.CFC, { MZ, consentGet, adsReady, statsReady, AdSlot }); loadOptional();
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
 }

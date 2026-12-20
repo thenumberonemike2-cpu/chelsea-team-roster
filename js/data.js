@@ -219,6 +219,16 @@ window.CLUB_DATA = {
      e.g. { type: "league", name: "RFL", url: "https://discord.gg/…", description: "", badge: "rfl" (CLUBS key) or "assets/…" } */
   SOCIAL: [],
 
+  /* Support, sponsorship, ads and analytics — EVERYTHING HERE IS OFF until you fill it in. Nothing is paid or
+     activated automatically. Only add links/accounts you own.
+     donate: { kofi: "https://ko-fi.com/…", patreon: "https://patreon.com/…", other: [{ name, url }] }
+     sponsors: [{ name, logo: "https://…" or "assets/…", url: "https://…", tier: "Main" | "Partner" }]
+     premium: { enabled: false, note: "" }  → shows planned supporter perks as "coming later", never takes payments
+     ads: { enabled: false, adsenseClient: "ca-pub-0000000000000000", slots: { footer: "1234567890", news: "1234567890" } }
+          → AdSense only loads if enabled, the client id is valid AND the visitor accepted ads in the consent banner
+     analytics: { enabled: false, goatcounter: "yourcode" } → cookie-free counts, respects Do Not Track, only after consent */
+  MONETIZE: { donate: {}, sponsors: [], premium: { enabled: false }, ads: { enabled: false, adsenseClient: "", slots: {} }, analytics: { enabled: false, goatcounter: "" } },
+
   /* Club tactical plans (shared from the Tactical Lab by management; edited in Control Centre → Tactical plans). */
   TACTIC_PLANS: [],
 

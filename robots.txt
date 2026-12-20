@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /footyflow/downloads/
+Disallow: /labs/downloads/
+Sitemap: https://thenumberonemike2-cpu.github.io/chelsea-team-roster/sitemap.xml
