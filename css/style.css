@@ -2659,3 +2659,9 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
 .potdph img{box-sizing:border-box;display:block}
 /* touch screens: solid top bar (no blur there, so page text showed through it) */
 @media (pointer:coarse){.nav{background:linear-gradient(90deg,#03287a,#034694 50%,#03287a)}}
+/* Player of the day: only the ring turns; the photo never moves (turning photo + counter-turn shook on iPhone) */
+.potdph,.potdph img{animation:none!important;transform:none!important}
+.potdph{background:none;isolation:isolate}
+.potdph::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:conic-gradient(from 0deg,var(--c),var(--gold),var(--c));animation:potdspin 8s linear infinite}
+html[data-fx=off] .potdph::before{animation:none}
+@media (prefers-reduced-motion:reduce){.potdph::before{animation:none}}

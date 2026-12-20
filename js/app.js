@@ -1681,7 +1681,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
 const warmHub = r => { const f = HUB_OF[r]; if (!f || document.getElementById("hub-" + f)) return; const s = document.createElement("script"); s.id = "hub-" + f; s.src = `js/hub-${f}.js?v=${HUB_V}`; document.body.appendChild(s); };
 ["pointerover", "touchstart"].forEach(t => addEventListener(t, e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) warmHub(a.getAttribute("href").slice(1).split("~")[0]); }, { passive: true }));
 addEventListener("load", () => setTimeout(() => ["depth", "social"].forEach(warmHub), 4000));
-const HUB_V = "202612201011";
+const HUB_V = "202612201014";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
