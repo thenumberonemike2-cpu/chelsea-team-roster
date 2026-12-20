@@ -2577,15 +2577,15 @@ html .empty.ebg,html[data-theme] .empty.ebg{position:relative;overflow:hidden;bo
 .xplr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .xt{position:relative;display:grid;gap:4px;padding:16px 16px 18px;background:linear-gradient(170deg,#0a2a72,#061a4d 60%,#04133a);border:1px solid rgba(120,160,255,.22);color:var(--ink);text-decoration:none;overflow:hidden;transition:transform .35s var(--ease),border-color .3s,box-shadow .35s;animation:rise .6s both;animation-delay:calc(var(--i)*50ms)}
 .xt::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 30%,rgba(91,143,255,.28),transparent 70%);pointer-events:none}
-.xi{position:relative;height:120px;display:grid;place-items:center;margin-bottom:6px}
-.xi img{max-width:88%;max-height:120px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));transition:transform .5s var(--ease)}
+.xti{position:relative;height:120px;display:grid;place-items:center;margin-bottom:6px}
+.xti img{max-width:88%;max-height:120px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));transition:transform .5s var(--ease)}
 .xt b{font:700 21px/1.1 var(--hd);letter-spacing:.03em}
 .xt small{color:var(--mut);font-size:13px}
 .xt:hover,.xt:focus-visible{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 22px 44px -22px rgba(var(--gold-rgb),.6);outline:0}
-.xt:hover .xi img{transform:scale(1.08) translateY(-3px) rotate(-2deg)}
-@media (max-width:900px){.xplr{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.xi{height:90px}.xi img{max-height:90px}.xt{padding:12px}.xt b{font-size:17px}.xt small{font-size:12px}}
+.xt:hover .xti img{transform:scale(1.08) translateY(-3px) rotate(-2deg)}
+@media (max-width:900px){.xplr{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.xti{height:90px}.xti img{max-height:90px}.xt{padding:12px}.xt b{font-size:17px}.xt small{font-size:12px}}
 
-.xi img[src*="hq-kit"]{mix-blend-mode:lighten;max-width:120%}
+.xti img[src*="hq-kit"]{mix-blend-mode:lighten;max-width:120%}
 
 /* perf: no repaint-every-frame background loops; pause ambient motion while scrolling */
 .atmo .aur{mix-blend-mode:normal;will-change:transform}

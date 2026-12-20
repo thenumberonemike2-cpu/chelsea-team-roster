@@ -562,7 +562,7 @@ function Home({ go, setJob, open }) {
     ${!HOME_HIDE.has("glance") && html`<${Band}><${H2} t="Squad at a glance"><p>Counted live from the roster${last ? html` · Recent form <${Form} s=${last}/>` : ""}</p><//><${SquadGlance} go=${go}/><//>`}
     ${!HOME_HIDE.has("positions") && html`<${Band}><${H2} t="By position"><p>Jump straight to a unit</p><//><${PositionCards} go=${go}/><//>`}
     ${!HOME_HIDE.has("marquee") && html`<${Marquee} open=${open}/>`}
-    ${!HOME_HIDE.has("explore") && html`<${Band}><${H2} t="Explore the club"><p>Every room, built in Blender</p><//><div class="xplr">${XPLR.map(([h, t, img, d], i) => html`<a key=${h} class="xt" href=${"#" + h} style=${{ "--i": i }}><span class="xi"><img src=${"assets/blender/" + img + ".webp"} alt="" loading="lazy"/></span><b>${t}</b><small>${d}</small></a>`)}</div><//>`}
+    ${!HOME_HIDE.has("explore") && html`<${Band}><${H2} t="Explore the club"><p>Every room, built in Blender</p><//><div class="xplr">${XPLR.map(([h, t, img, d], i) => html`<a key=${h} class="xt" href=${"#" + h} style=${{ "--i": i }}><span class="xti"><img src=${"assets/blender/" + img + ".webp"} alt="" loading="lazy"/></span><b>${t}</b><small>${d}</small></a>`)}</div><//>`}
     ${!HOME_HIDE.has("news") && html`<${Band}><${H2} t="Latest news"><a href="#news">All news →</a><//><${NewsList} n=${3}/><//>`}
     ${(D.MEDIA || []).some(m => m.homepage) && html`<${Band}><${H2} t="Chelsea TV"><a href="#tv">All videos →</a><//><div class="tvhome">${D.MEDIA.filter(m => m.homepage).slice(0, 3).map(m => html`<a key=${m.id || m.url} class="tvh" href=${"#tv~" + encodeURIComponent(m.id || m.url)}><img src=${m.thumb || (ytId(m.url) ? `https://i.ytimg.com/vi/${ytId(m.url)}/hqdefault.jpg` : TEAM.logo)} alt="" loading="lazy"/><span>${m.title}</span></a>`)}</div><//>`}
   </main>`;
@@ -1677,7 +1677,11 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612201000";
+// warm a page's code before it's opened: on touch/hover of a link, and the most-visited sections shortly after load (no blank spinner on tap)
+const warmHub = r => { const f = HUB_OF[r]; if (!f || document.getElementById("hub-" + f)) return; const s = document.createElement("script"); s.id = "hub-" + f; s.src = `js/hub-${f}.js?v=${HUB_V}`; document.body.appendChild(s); };
+["pointerover", "touchstart"].forEach(t => addEventListener(t, e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) warmHub(a.getAttribute("href").slice(1).split("~")[0]); }, { passive: true }));
+addEventListener("load", () => setTimeout(() => ["depth", "social"].forEach(warmHub), 4000));
+const HUB_V = "202612201009";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
