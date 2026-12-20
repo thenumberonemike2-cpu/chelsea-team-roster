@@ -2643,3 +2643,15 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
   .nav,.cr-card,.toast,.consent{background-color:rgba(3,18,70,.96)}
 }
 @media (max-width:640px){.potdi .btns{justify-content:center}}
+/* phones: shorter page headers so the content (players, fixtures…) shows on the first screen */
+@media (max-width:640px){
+  .hero.sm{padding:34px 0 22px}
+  .hero.sm h1{font-size:clamp(38px,11vw,56px)}
+  .hero.sm p{font-size:15px;line-height:1.5}
+}
+/* phones: roster position filters in one swipeable row */
+@media (max-width:640px){
+  .ctl .tabs[aria-label="Filter by position"]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .ctl .tabs[aria-label="Filter by position"]::-webkit-scrollbar{display:none}
+  .ctl .tabs[aria-label="Filter by position"] .tab{flex:0 0 auto}
+}
