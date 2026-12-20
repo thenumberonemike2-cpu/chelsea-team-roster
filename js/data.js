@@ -219,6 +219,9 @@ window.CLUB_DATA = {
      e.g. { type: "league", name: "RFL", url: "https://discord.gg/…", description: "", badge: "rfl" (CLUBS key) or "assets/…" } */
   SOCIAL: [],
 
+  /* Club tactical plans (shared from the Tactical Lab by management; edited in Control Centre → Tactical plans). */
+  TACTIC_PLANS: [],
+
   /* Published match reports (approved by management). Write them on #reports — generated from the result, then edited.
      e.g. { date: "2027-01-03", opponent: "murcia", title: "Chelsea 2–0 Murcia", text: "…", approvedBy: "vivid" } */
   REPORTS: [],

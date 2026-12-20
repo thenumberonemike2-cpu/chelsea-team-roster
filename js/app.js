@@ -374,6 +374,7 @@ function Nav({ route }) {
   const box = useRef(), [ind, setInd] = useState(null);
   useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; }, [open]);
   useEffect(() => setOpen(false), [route]); // any navigation closes the phone menu
+  const [, reNav] = useState(0); useEffect(() => { const f = () => reNav(x => x + 1); addEventListener("cfc:appearance", f); return () => removeEventListener("cfc:appearance", f); }, []);
   useLayoutEffect(() => { const place = () => { const el = box.current && box.current.querySelector(`[data-top="${topOf(route)}"]`);
       if (!el) { setInd(null); return; } const a = box.current.getBoundingClientRect(), b = el.getBoundingClientRect(); setInd({ left: b.left - a.left + 12, width: b.width - 24 }); };
     place(); addEventListener("resize", place); const t = setTimeout(place, 400); return () => { removeEventListener("resize", place); clearTimeout(t); }; }, [route]);
@@ -381,7 +382,7 @@ function Nav({ route }) {
     <a class="brand" href="#home"><img src=${TEAM.logo} alt=""/><span><b>${TEAM.name}</b><small>${TEAM.tagline}</small></span></a>
     <button class="burger" aria-label="Menu" aria-expanded=${open} onClick=${() => setOpen(!open)}>${open ? "✕" : "☰"}</button>
     <nav class=${"links" + (open ? " open" : "")} ref=${box} onClick=${e => e.target.closest("a") && setOpen(false)}>
-      ${TOP.map(([k, t, sub]) => [k, t, sub && sub.filter(([sr]) => !routeOff(sr))]).filter(([k, , sub]) => !routeOff(k) && (!sub || sub.length)).map(([k, t, sub]) => sub
+      ${TOP.map(([k, t, sub]) => [k, NAV_LABEL[k] || t, sub && sub.filter(([sr]) => !routeOff(sr) && !NAV_HIDE.has(sr)).map(([sr, st]) => [sr, NAV_LABEL[sr] || st])]).filter(([k, , sub]) => !routeOff(k) && !NAV_HIDE.has(k) && (!sub || sub.length)).map(([k, t, sub]) => sub
         ? html`<div key=${k} class=${"dd" + (topOf(route) === k ? " on" : "")}><button data-top=${k} aria-haspopup="true">${t}</button>
             <div class="menu">${sub.map(([s, st], j) => html`<a key=${s} style=${{ "--i": j }} href=${"#" + s} aria-current=${route === s ? "page" : null}>${st}</a>`)}</div></div>`
         : html`<a key=${k} data-top=${k} href=${"#" + k} aria-current=${route === k ? "page" : null}>${t}</a>`)}
@@ -1195,7 +1196,15 @@ function TacticsLab({ setJob }) {
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(s)); }) });
   const tokSel = P.tokens.find(t => t.id === sel);
   const TOOLS = [["move", "✥ Move"], ["pass", "⇢ Pass"], ["run", "➝ Run"], ["zone", "▭ Zone"], ["label", "T Label"], ["erase", "⌫ Erase"]];
-  return html`<main class="page"><${Hero} sm kick="MANAGEMENT" title="TACTICAL LAB"><p>Plan shapes, passing patterns, pressing traps and set pieces. Drag players, draw arrows and zones, add steps and play them back. Plans are saved on this device.</p><//>
+  const AU = window.CFC_AUTH, canShare = AU && AU.has && AU.has("manage_lineup"), club = (D.TACTIC_PLANS || []).filter(p => p && FORMATIONS[p.formation] && Array.isArray(p.steps) && Array.isArray(p.tokens));
+  const copyClub = cp => commit((p, n) => { const c = JSON.parse(JSON.stringify(cp)); c.id = "t" + Date.now().toString(36); c.name = (c.name || "Club plan").slice(0, 40) + " (copy)"; n.plans.push(c); n.cur = c.id; });
+  const share = async () => { try { const cur = await AU.req("GET", "cfc_content?select=data&key=eq.lineup_plans"), list = Array.isArray(((cur || [])[0] || {}).data) ? cur[0].data : [];
+      const plan = { ...JSON.parse(JSON.stringify(P)), sharedBy: (AU.me() || {}).display_name || "", sharedAt: new Date().toISOString() }, next = [plan, ...list.filter(x => x.id !== P.id)].slice(0, 30);
+      await AU.req("POST", "cfc_content", { key: "lineup_plans", data: next, status: "published", publish_at: null, updated_at: new Date().toISOString(), updated_by: plan.sharedBy }, "resolution=merge-duplicates,return=minimal");
+      replaceAll(D.TACTIC_PLANS, next); toast(`"${P.name}" shared with the club`); } catch (e) { toast(e.message, true); } };
+  return html`<main class="page"><${Hero} sm kick="MANAGEMENT" title="TACTICAL LAB"><p>Plan shapes, passing patterns, pressing traps and set pieces. Drag players, draw arrows and zones, add steps and play them back. Plans are saved on this device${canShare ? "; share one to make it a club plan" : ""}.</p><//>
+    ${(club.length || canShare) && html`<${Band} first><div class="tplans">${club.length ? html`<b>Club plans</b>${club.map(cp => html`<button key=${cp.id} class="btn sm o" title=${cp.sharedBy ? "Shared by " + cp.sharedBy : ""} onClick=${() => copyClub(cp)}>${cp.name} · ${cp.formation}</button>`)}` : html`<span class="muted">No club plans yet.</span>`}
+      ${canShare && html`<button class="btn sm mag" onClick=${share}>Share "${P.name}" with the club</button>`}</div><//>`}
     <${Band} first><div class="xi">
       <div class="tb-wrap"><svg ref=${svg} class=${"tb" + (playing ? " play" : "")} viewBox=${`0 0 ${TW} ${TH}`} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
           onPointerDown=${e => { if (e.target === svg.current || e.target.dataset.bg) down(e, null); }} role="img" aria-label=${"Tactics board: " + P.name}>
@@ -1662,7 +1671,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612192233";
+const HUB_V = "202612192237";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
@@ -1685,7 +1694,8 @@ const BASE = { PLAYERS: PLAYERS.map(p => ({ ...p, clubs: [...p.clubs], former: [
 const CONTENT = { news: ["NEWS", "array"], fixtures: ["FIXTURES", "array"], results: ["RESULTS", "array"], transfers: ["TRANSFERS", "array"], standings: ["STANDINGS", "array"],
   competitions: ["COMPETITIONS", "array"], training: ["TRAINING", "array"], staff: ["STAFF", "array"], recruitment: ["RECRUITMENT", "object"], other_fixtures: ["OTHER_FIXTURES", "array"], scouting: ["SCOUTING", "array"], shortlist: ["SHORTLIST", "array"], free_agents: ["FREE_AGENTS", "array"],
   media: ["MEDIA", "array"], awards: ["AWARDS", "array"], trophies: ["TROPHIES", "array"], objectives: ["OBJECTIVES", "array"], hall_of_fame: ["HALL_OF_FAME", "array"], social: ["SOCIAL", "array"],
-  kits: ["KITS", "array"], seasons: ["SEASONS", "array"], trivia: ["TRIVIA", "array"], relationships: ["RELATIONSHIPS", "array"], reports: ["REPORTS", "array"], history: ["HISTORY", "object"] };
+  kits: ["KITS", "array"], seasons: ["SEASONS", "array"], trivia: ["TRIVIA", "array"], relationships: ["RELATIONSHIPS", "array"], reports: ["REPORTS", "array"], history: ["HISTORY", "object"], lineup_plans: ["TACTIC_PLANS", "array"] };
+if (!Array.isArray(D.TACTIC_PLANS)) D.TACTIC_PLANS = []; // club-shared tactical plans (Control Centre → Tactical plans)
 const ORIG = Object.fromEntries(Object.values(CONTENT).map(([k]) => [k, Array.isArray(D[k]) ? D[k].map(x => x) : D[k] && typeof D[k] === "object" ? JSON.parse(JSON.stringify(D[k])) : D[k]]));
 const FORMER = []; // players FootyFlow saw officially released (profiles still work)
 const NEW_SIGNINGS = []; // official signings not yet given a profile in data.js
@@ -1702,13 +1712,17 @@ function applyAppearance(a, preview) {
   TEAM.logo = appearOk(x.logo) ? x.logo : TEAM0.logo; TEAM.discord = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(x.discord || "") ? x.discord : TEAM0.discord;
   TEAM.footerText = typeof x.footerText === "string" ? x.footerText.slice(0, 300) : ""; document.title = x.siteTitle && x.siteTitle.length <= 80 ? x.siteTitle : TITLE0;
   const fav = document.querySelector("link[rel~=icon]"); if (fav && appearOk(x.favicon)) fav.href = x.favicon;
-  HOME_HIDE.clear(); (Array.isArray(x.hideHome) ? x.hideHome : []).forEach(k => HOME_HIDE.add(k)); FEATURED.length = 0; (Array.isArray(x.featured) ? x.featured : []).forEach(n => FEATURED.push(n));
+  HOME_HIDE.clear(); (Array.isArray(x.hideHome) ? x.hideHome : []).forEach(k => HOME_HIDE.add(k));
+  NAV_HIDE.clear(); (Array.isArray(x.hideNav) ? x.hideNav : []).filter(k => k !== "home").forEach(k => NAV_HIDE.add(k));
+  for (const k in NAV_LABEL) delete NAV_LABEL[k]; Object.entries(x.navLabels && typeof x.navLabels === "object" ? x.navLabels : {}).forEach(([k, v]) => { if (typeof v === "string" && v.trim() && v.length <= 24) NAV_LABEL[k] = v.trim(); });
+  const bg = SITE_BG[x.background] || (appearOk(x.background) ? x.background : ""); document.documentElement.style.setProperty("--sitebg", bg ? `url("${new URL(bg, location.href).href}")` : "none"); // absolute: a relative url() in a CSS variable resolves against the stylesheet document.documentElement.dataset.sitebg = bg ? "on" : "off"; FEATURED.length = 0; (Array.isArray(x.featured) ? x.featured : []).forEach(n => FEATURED.push(n));
   try { if (!localStorage.getItem(GFX_KEY) && (x.defaultTheme && THEMES[x.defaultTheme] || /^#[0-9a-f]{6}$/i.test(x.accent || "") || x.lighting === false)) applyGfx({ ...getGfx(), ...(THEMES[x.defaultTheme] ? { theme: x.defaultTheme } : {}), ...(/^#[0-9a-f]{6}$/i.test(x.accent || "") ? { accent: x.accent } : {}), ...(x.lighting === false ? { lights: false } : {}) });
     else if (preview || PREVIEW === null) applyGfx(); if (!localStorage.getItem(FX_KEY) && ["reduced", "off"].includes(x.defaultFx)) applyFx(x.defaultFx); } catch (e) {}
   dispatchEvent(new Event("cfc:appearance"));
 }
 const previewAppearance = a => { PREVIEW = a; applyAppearance(a || APPEAR || {}, !!a); };
-const HOME_HIDE = new Set(), FEATURED = [];
+const HOME_HIDE = new Set(), FEATURED = [], NAV_HIDE = new Set(), NAV_LABEL = {};
+const SITE_BG = { night: "assets/blender/night-stadium.webp", pano: "assets/blender/stadium-pano.webp", pitch: "assets/blender/pitch.webp", dressing: "assets/blender/dressing-room.webp" }; // Blender renders
 const SOUNDTRACK_BASE = window.SOUNDTRACK ? JSON.parse(JSON.stringify(window.SOUNDTRACK)) : null; window.SOUNDTRACK_BASE = SOUNDTRACK_BASE;
 function applyRadio(r) { const ST = window.SOUNDTRACK; if (!ST || !SOUNDTRACK_BASE) return;
   const src = r && Array.isArray(r.playlists) && r.playlists.length ? r.playlists.filter(p => p && /^[a-z0-9-]{2,24}$/.test(p.id) && Array.isArray(p.tracks)).map(p => ({ ...p, tracks: p.tracks.filter(t => t && t.title && /^[\w-]{11}$/.test(t.youtube || "")) })) : SOUNDTRACK_BASE.playlists;
@@ -1872,7 +1886,7 @@ const devicePrefs = { // this device's look + sound settings (accounts can save 
     dispatchEvent(new Event("cfc:gfx")); },
   themes: () => Object.entries(THEMES).map(([k, t]) => [k, t.name]), qualities: () => Object.entries(QUALITY).map(([k, q]) => [k, q.name]) };
 if (window.CFC_AUTH) window.CFC_AUTH.sub((ss, m) => { try { if (m && m.prefs && m.prefs.site && !sessionStorage.getItem("cfc:prefs-applied")) { sessionStorage.setItem("cfc:prefs-applied", "1"); devicePrefs.apply(m.prefs.site); } } catch (e) {} });
-window.CFC = { devicePrefs, previewAppearance, featureOn, ffRefresh, FORMER, HOME_HIDE, FEATURED, D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
+window.CFC = { NAV_ITEMS: () => TOP.flatMap(([k, t, sub]) => [[k, t, 0], ...(sub || []).filter(([sk]) => sk !== k && !sk.includes("~")).map(([sk, st]) => [sk, st, 1])]), newPlan, devicePrefs, previewAppearance, featureOn, ffRefresh, FORMER, HOME_HIDE, FEATURED, D, POS, ORDER, GROUPS, ROLE, CLUBS, PLAYERS, FORMER, STAFF, byName, STATS, KEYS, FIXTURES, RESULTS, STANDINGS, FORMATIONS, BENCH, layout, blank, officialL, captainOf, sortedResults, matchLog, aff, isLeague, slug, toDate, fmtDate, fmtTime, clubName, resultOf,
   Hero, Band, H2, Empty, Badge, Disc, Av, Tags, Radar, Modal, Ico, I, Img, fonts, loadImg, cover, backdrop, goldText, txt, fit, brandRow, lineupCard, playerCard, sfx, adminSession, adminAuth, sbCfg, gated, useLayoutEffect,
   CONTENT, liveStore, useLive, EV, cleanB, cleanLive, upcoming, LIVE0, NEWS, TRANSFERS, TROPHIES, okUrl, ytId, copyLink: (u, w) => copyLink(u, w), Countdown, Scoreboard, BigBadge,
   ffRefresh: () => ffRefresh(), html, useState, useEffect, useRef, useMemo, toast: (m, e) => toast(m, e), copyLink: (u, w) => copyLink(u, w), store, fxOn: () => fxOn(), Portal, scanReveal: () => scanReveal(), TEAM, ffSync };

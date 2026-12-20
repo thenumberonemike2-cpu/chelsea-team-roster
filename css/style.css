@@ -2609,3 +2609,7 @@ html.scrolling .card .glare,html.scrolling .cglow{opacity:0!important}
 .lkey{display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid rgba(255,255,255,.12);color:inherit;padding:2px 8px;cursor:pointer;font-size:12px}
 .lkey i{width:10px;height:10px;border-radius:2px;display:inline-block}.lkey.off{opacity:.4;text-decoration:line-through}
 .ltip{margin-left:auto;color:#dbe4ff}.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-left:6px}
+
+/* owner-chosen site background (Control Centre → Appearance) */
+html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;background:var(--sitebg) center/cover no-repeat;opacity:.22;-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
+.tplans{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

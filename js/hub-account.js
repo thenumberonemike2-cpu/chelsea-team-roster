@@ -245,16 +245,21 @@ const AV = [["available", "Available", "✔"], ["unavailable", "Unavailable", "�
 const inTz = (d, tz) => { try { return new Date(d).toLocaleString([], { timeZone: tz || undefined, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return new Date(d).toLocaleString(); } };
 function useAvail(me) {
   const [reqs, setReqs] = useState(null), [mine, setMine] = useState({});
-  const load = () => Promise.all([A.req("GET", "cfc_avail_requests?select=key,kind,title,starts_at,deadline&order=starts_at.asc"), A.req("GET", `cfc_avail?select=request_key,status,note,updated_at&user_id=eq.${me.user_id}`)])
-    .then(([r, m]) => { setReqs((r || []).filter(x => new Date(x.starts_at) > Date.now() - 3 * 3600e3)); setMine(Object.fromEntries((m || []).map(x => [x.request_key, x]))); }).catch(() => setReqs([]));
+  // Website requests (cfc_avail) + Chelsea Labs matches (labs_avail: the same row the Discord buttons write — one source of truth)
+  const load = () => Promise.all([A.req("GET", "cfc_avail_requests?select=key,kind,title,starts_at,deadline&order=starts_at.asc"), A.req("GET", `cfc_avail?select=request_key,status,note,updated_at&user_id=eq.${me.user_id}`), A.rpc("labs_my_matches").catch(() => [])])
+    .then(([r, m, lm]) => { const labs = (Array.isArray(lm) ? lm : []).map(x => ({ key: "labs:" + x.id, labs: x.id, kind: x.kind === "training" ? "training" : "match", title: x.kind === "training" ? x.opponent : `${x.home === false ? x.opponent + " vs Chelsea" : "Chelsea vs " + x.opponent}${x.format ? " · " + x.format : ""}`, starts_at: x.kickoff, deadline: x.kickoff }));
+      setReqs([...(r || []).filter(x => new Date(x.starts_at) > Date.now() - 3 * 3600e3), ...labs].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)));
+      setMine({ ...Object.fromEntries((m || []).map(x => [x.request_key, x])), ...Object.fromEntries((Array.isArray(lm) ? lm : []).filter(x => x.status).map(x => ["labs:" + x.id, { status: x.status === "maybe" ? "unsure" : x.status, note: x.note, updated_at: x.answered_at }])) }); }).catch(() => setReqs([]));
   useEffect(() => { if (me.roster_key) load(); else setReqs([]); }, [me.user_id]);
-  const answer = async (key, status, note) => { try { await A.req("POST", "cfc_avail?on_conflict=request_key,user_id", { request_key: key, status, note: note || null, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal");
+  const answer = async (key, status, note) => { if (key.startsWith("labs:")) { try { const r = await A.rpc("labs_set_availability", { match: key.slice(5), st: status === "unsure" ? "maybe" : status, note: note || null });
+      if (!r || r.ok === false) throw new Error((r && r.error) || "Couldn't save"); setMine({ ...mine, [key]: { status, note, updated_at: new Date().toISOString() } }); toast("Availability saved — management sees it in Discord too"); } catch (x) { toast(x.message, true); } return; }
+    try { await A.req("POST", "cfc_avail?on_conflict=request_key,user_id", { request_key: key, status, note: note || null, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal");
     setMine({ ...mine, [key]: { status, note, updated_at: new Date().toISOString() } }); toast("Availability saved"); } catch (x) { toast(/allowed/.test(x.message) ? "The deadline for this one has passed." : x.message, true); } };
   return { reqs, mine, answer };
 }
 function AvailRow({ r, mine, answer, tz }) {
   const [note, setNote] = useState(mine ? mine.note || "" : ""), closed = new Date(r.deadline) <= Date.now(), cur = mine && mine.status;
-  return html`<li class=${"avr" + (closed ? " closed" : "")}><div class="avh"><b>${r.title}</b><small>${r.kind === "training" ? "Training" : "Match"} · ${inTz(r.starts_at, tz)} · answer by ${inTz(r.deadline, tz)}</small></div>
+  return html`<li class=${"avr" + (closed ? " closed" : "")}><div class="avh"><b>${r.title}</b><small>${r.kind === "training" ? "Training" : "Match"} · ${inTz(r.starts_at, tz)} · answer by ${inTz(r.deadline, tz)}${r.labs ? " · synced with Discord" : ""}</small></div>
     <div class="avb" role="group" aria-label=${"Availability for " + r.title}>${AV.map(([k, t, ic]) => html`<button key=${k} class=${"avbtn a-" + k + (cur === k ? " on" : "")} aria-pressed=${cur === k} disabled=${closed} onClick=${() => answer(r.key, k, note)}><span>${ic}</span>${t}</button>`)}</div>
     ${(cur === "conflict" || cur === "unavailable" || cur === "unsure") && !closed ? html`<input class="avnote" maxlength="300" placeholder=${cur === "conflict" ? "Which team / match? (e.g. RFL fixture at 8pm)" : "Optional note for management"} value=${note} onInput=${e => setNote(e.target.value)} onBlur=${() => note !== ((mine && mine.note) || "") && answer(r.key, cur, note)}/>` : ""}
     ${closed ? html`<small class="muted">${cur ? "Your answer: " + AV.find(a => a[0] === cur)[1] : "No answer given"} · deadline passed</small>` : ""}</li>`;
