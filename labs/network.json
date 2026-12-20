@@ -1,0 +1,5 @@
+{
+  "about": "Chelsea Labs opt-in matchmaking network. Teams listed here chose to be found for friendlies. To join, open a pull request adding your listing (MatchFlow → Find Opponent → Matchmaking network shows it), or message the Chelsea management. Entries need a public https://discord.gg/ invite; unsafe entries are ignored by the bot.",
+  "updated": "2026-12-20",
+  "teams": []
+}

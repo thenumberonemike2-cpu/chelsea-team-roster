@@ -21,6 +21,27 @@ const Counter = ({ n }) => { const [v, setV] = useState(0); useEffect(() => { if
 const Dot = ({ on, label }) => html`<span class=${"cdot " + (on === true ? "on" : on === false ? "off" : "unk")}><i></i>${label}</span>`;
 const Bars = ({ data, label }) => { const max = Math.max(1, ...data.map(d => d.n)); return html`<div class="cbars" role="img" aria-label=${label}>${data.map((d, i) => html`<div key=${i} class="cbar" title=${d.d + ": " + d.n} style=${{ "--h": (d.n / max * 100) + "%", "--i": i }}><i></i><small>${String(d.d).slice(5)}</small></div>`)}</div>`; };
 
+/* interactive chart: stacked bars or lines, hover/tap for values, click a legend item to hide a series */
+function Chart({ title, labels, series, kind = "bars", height = 170, max: mx }) {
+  const [off, setOff] = useState({}), [hov, setHov] = useState(null), on = series.filter(s => !off[s.name]);
+  if (!labels.length) return html`<p class="muted">${title}: no data yet.</p>`;
+  const W = Math.max(280, labels.length * 46), H = height, pad = 24, iw = (W - pad * 2) / labels.length;
+  const tot = i => kind === "bars" ? on.reduce((a, s) => a + (s.data[i] || 0), 0) : Math.max(0, ...on.map(s => s.data[i] ?? 0));
+  const max = mx || Math.max(1, ...labels.map((_, i) => tot(i))), y = v => H - pad - (v / max) * (H - pad * 2);
+  return html`<figure class="lchart"><figcaption>${title}</figcaption>
+    <div class="lchart-s"><svg viewBox=${`0 0 ${W} ${H}`} width=${W} height=${H} role="img" aria-label=${title} onMouseLeave=${() => setHov(null)}>
+      ${[0, .5, 1].map(f => html`<g key=${f}><line x1=${pad} x2=${W - pad} y1=${y(max * f)} y2=${y(max * f)} class="lgrid"/><text x="2" y=${y(max * f) + 4} class="lax">${Math.round(max * f * 10) / 10}</text></g>`)}
+      ${labels.map((l, i) => { let acc = 0; const x = pad + i * iw;
+        return html`<g key=${i} onMouseEnter=${() => setHov(i)} onClick=${() => setHov(i)} class=${hov === i ? "lhov" : ""}><rect x=${x} y=${pad / 2} width=${iw} height=${H - pad} class="lhit"/>
+          ${kind === "bars" ? on.map(s => { const v = s.data[i] || 0, h = (v / max) * (H - pad * 2); acc += v; return v ? html`<rect key=${s.name} x=${x + iw * .18} width=${iw * .64} y=${y(acc)} height=${Math.max(1, h)} rx="2" fill=${s.color}><title>${l} · ${s.name}: ${v}</title></rect>` : null; }) : null}
+          <text x=${x + iw / 2} y=${H - 6} class="lax" text-anchor="middle">${String(l).slice(0, 6)}</text></g>`; })}
+      ${kind === "line" ? on.map(s => { const pts = labels.map((_, i) => s.data[i] == null ? null : [pad + i * iw + iw / 2, y(s.data[i])]).filter(Boolean);
+        return html`<g key=${s.name}><polyline points=${pts.map(p => p.join(",")).join(" ")} fill="none" stroke=${s.color} stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p, j) => html`<circle key=${j} cx=${p[0]} cy=${p[1]} r="3.5" fill=${s.color}/>`)}</g>`; }) : null}
+    </svg></div>
+    <div class="lleg">${series.map(s => html`<button key=${s.name} class=${"lkey" + (off[s.name] ? " off" : "")} aria-pressed=${!off[s.name]} onClick=${() => setOff({ ...off, [s.name]: !off[s.name] })}><i style=${{ background: s.color }}></i>${s.name}</button>`)}
+      ${hov != null ? html`<span class="ltip"><b>${labels[hov]}</b> ${on.map(s => `${s.name}: ${s.data[hov] ?? "—"}`).join(" · ")}</span>` : html`<span class="ltip muted">Hover or tap a column for values</span>`}</div></figure>`;
+}
+
 /* ---------- online sections (cfc_content) with drafts, publish, schedule, history, undo ---------- */
 function useSection(k) {
   const [row, setRow] = useState(undefined), [hist, setHist] = useState([]), [err, setErr] = useState(null), [busy, setBusy] = useState(false);
@@ -228,7 +249,7 @@ function Backups() {
       ${diff ? html`<ul class="clog">${diff.map(d => html`<li key=${d.k}><b>${d.k}</b> <small>${!d.known ? "unknown section — skipped" : d.same ? "identical — skipped" : d.had ? "will be replaced" : "will be added"}</small></li>`)}</ul>
         <button class="btn sm danger" disabled=${busy || !diff.some(d => d.known && !d.same)} onClick=${restore}>Restore these sections</button>` : ""}</section></div>`;
 }
-window.CFC_CONTROL = { useSection, PublishBar, ListEditor, Input, Counter, Dot, download, csv, fmt, ago, ok, KINDS };
+window.CFC_CONTROL = { useSection, PublishBar, ListEditor, Input, Counter, Dot, Chart, download, csv, fmt, ago, ok, KINDS };
 const S1 = { Overview, Accounts, Verify, Perms, Notify, Features, Security, Backups };
 window.CFC_CONTROL.S1 = S1;
 })();
@@ -238,7 +259,7 @@ window.CFC_CONTROL.S1 = S1;
 const C = window.CFC, { html, useState, useEffect, useMemo } = C;
 const { PLAYERS, POS, Empty, TEAM } = C;
 const PAGES = window.CFC_PAGES, A = window.CFC_AUTH, X = window.CFC_CONTROL;
-const { useSection, PublishBar, ListEditor, Counter, Dot, fmt, ago, ok, download, csv } = X;
+const { useSection, PublishBar, ListEditor, Counter, Dot, Chart, fmt, ago, ok, download, csv } = X;
 const toast = (m, e) => C.toast(m, e);
 const clubOpts = () => Object.entries(C.CLUBS).map(([k, c]) => [k, c.name]);
 const playerOpts = () => PLAYERS.map(p => p.name);
@@ -486,11 +507,12 @@ const Footy = () => html`<div class="cgrid ffbrand"><${Link} title="FootyFlow St
 /* ---------- Chelsea Labs (bot settings, status, matches, evaluations, logs) ---------- */
 const SNOW = /^\d{15,21}$/, LMODS = [["matchflow", "MatchFlow", ["announcements", "requests", "training"]], ["squadready", "SquadReady", ["availability", "lineup", "checkin", "alerts"]], ["commsiq", "CommsIQ", ["instructions", "recognition", "alerts"]], ["pitchcast", "PitchCast", ["live"]]];
 function Labs() {
-  const [st, setSt] = useState(undefined), [set, setSet] = useState(null), [ms, setMs] = useState([]), [ev, setEv] = useState(null), [errs, setErrs] = useState([]), [aud, setAud] = useState([]), [bc, setBc] = useState([]), [av, setAv] = useState([]), [busy, setBusy] = useState(false);
+  const [vs, setVs] = useState(null), [st, setSt] = useState(undefined), [set, setSet] = useState(null), [ms, setMs] = useState([]), [ev, setEv] = useState(null), [errs, setErrs] = useState([]), [aud, setAud] = useState([]), [bc, setBc] = useState([]), [av, setAv] = useState([]), [busy, setBusy] = useState(false);
   const load = () => { A.req("GET", "labs_status?select=*&key=eq.bot").then(r => setSt((r || [])[0] || null)).catch(() => setSt(null));
     A.req("GET", "labs_settings?select=*&key=eq.main").then(r => setSet(JSON.parse(JSON.stringify(((r || [])[0] || {}).data || {})))).catch(() => setSet({}));
     A.req("GET", "labs_matches?select=*&status=neq.draft&order=kickoff.desc&limit=20").then(r => setMs(r || [])).catch(() => setMs([]));
-    if (A.has("view_evaluations")) A.req("GET", "labs_evals?select=*&status=eq.final&order=created_at.desc&limit=30").then(setEv).catch(() => setEv([]));
+    if (A.has("view_evaluations")) { A.req("GET", "labs_evals?select=*&status=eq.final&order=created_at.desc&limit=30").then(setEv).catch(() => setEv([]));
+      A.req("GET", "labs_vc_sessions?select=id,ended_at,results,transcripts_deleted_at&order=ended_at.desc&limit=20").then(setVs).catch(() => setVs([])); }
     A.req("GET", "labs_errors?select=*&order=at.desc&limit=30").then(r => setErrs(r || [])).catch(() => {});
     A.req("GET", "labs_audit?select=*&order=at.desc&limit=30").then(r => setAud(r || [])).catch(() => {});
     A.req("GET", "labs_broadcasts?select=*").then(r => setBc(r || [])).catch(() => {});
@@ -501,13 +523,31 @@ function Labs() {
   const upd = fn => { const n = JSON.parse(JSON.stringify(set)); fn(n); setSet(n); };
   const valid = d => { for (const [k] of LMODS) { const m = (d.modules || {})[k] || {}; for (const [c, v] of Object.entries(m.channels || {})) if (v && !SNOW.test(v)) return `${k}: ${c} must be a channel ID (numbers only)`; if ((m.roles || []).some(r => !SNOW.test(r))) return `${k}: roles must be role IDs`; }
     for (const [k, v] of Object.entries(d.roles || {})) if (!Array.isArray(v) || v.some(r => !SNOW.test(r))) return `roles.${k} must be role IDs`;
-    if (d.reminders && (!Array.isArray(d.reminders) || d.reminders.some(n => !Number.isInteger(n) || n < 1 || n > 10080))) return "reminders must be minutes (1–10080)"; return null; };
+    if (d.reminders && (!Array.isArray(d.reminders) || d.reminders.some(n => !Number.isInteger(n) || n < 1 || n > 10080))) return "reminders must be minutes (1–10080)";
+    for (const [k, v] of Object.entries(d.branding || {})) { if (k === "templates") { if (Object.values(v || {}).some(t => typeof t !== "string" || t.length > 1500)) return "templates must be text up to 1500 characters"; continue; }
+      if (!LMODS.some(([m]) => m === k)) return `branding: unknown app ${k}`; if (v.color && !/^#[0-9a-f]{6}$/i.test(v.color)) return `${k}: colour must look like #034694`;
+      for (const u of ["logo", "banner"]) if (v[u] && !/^https:\/\/[^\s"'<>]+$/.test(v[u])) return `${k}: ${u} must be an https image link`; }
+    const vo = d.voice || {}; if (vo.transcriptDays != null && !(Number.isInteger(vo.transcriptDays) && vo.transcriptDays >= 0 && vo.transcriptDays <= 365)) return "voice: keep quotes 0–365 days";
+    const nw = d.network || {}; if (nw.directoryUrl && !/^https:\/\/[^\s"'<>]+$/.test(nw.directoryUrl)) return "network: directory link must be https";
+    if (nw.server && !/^https:\/\/(discord\.gg|discord(app)?\.com\/invite)\/[A-Za-z0-9-]{2,32}$/.test(nw.server)) return "network: invite must be https://discord.gg/…";
+    if (nw.optIn && !nw.server) return "network: add your public invite before opting in"; return null; };
   const save = async (d = set) => { const e = valid(d); if (e) return toast(e, true); setBusy(true);
     try { await A.req("POST", "labs_settings", { key: "main", data: d, updated_by: A.me().display_name, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal"); A.req("POST", "cfc_audit", { username: A.me().display_name, action: "labs settings", details: {} }, "return=minimal").catch(() => {}); toast("Saved — the bot picks it up within a minute"); }
     catch (x) { toast(x.message, true); } finally { setBusy(false); } };
   const fixScore = async (m, f, a) => { if (![f, a].every(n => Number.isInteger(n) && n >= 0 && n <= 99)) return toast("Scores must be 0–99", true); try { await A.req("PATCH", `labs_matches?id=eq.${encodeURIComponent(m.id)}`, { score_for: f, score_against: a, updated_at: new Date().toISOString() }, "return=minimal"); toast("Score corrected"); load(); } catch (x) { toast(x.message, true); } };
   const ids = v => String(v || "").split(/[\s,]+/).filter(Boolean);
-  const imp = file => file.text().then(t => { const d = JSON.parse(t); if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("Not a settings file"); const e = valid(d); if (e) throw new Error(e); if (confirm("Replace the Chelsea Labs settings with this file?")) { setSet(d); save(d); } }).catch(e => toast(e.message, true));
+  const imp = file => file.text().then(t => { if (t.length > 200000) throw new Error("File too large for a settings file"); let d = JSON.parse(t); if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("Not a settings file");
+    if (d._chelseaLabs) d = d.settings; if (!d || typeof d !== "object") throw new Error("Not a Chelsea Labs settings file");
+    const KEYS = ["modules", "roles", "reminders", "durationMin", "evaluation", "games", "formats", "voice", "network", "branding"], extra = Object.keys(d).filter(k => !KEYS.includes(k)); if (extra.length) throw new Error("Unknown settings: " + extra.join(", "));
+    if (/token|secret|service_role|password/i.test(JSON.stringify(d))) throw new Error("This file looks like it contains a secret — bot tokens and keys never go in settings.");
+    const e = valid(d); if (e) throw new Error(e); const changed = KEYS.filter(k => JSON.stringify(d[k]) !== JSON.stringify(set[k]));
+    if (confirm(`Replace the Chelsea Labs settings with this file?\n\nChanges: ${changed.join(", ") || "nothing"}`)) { setSet(d); save(d); } }).catch(e => toast(e.message, true));
+  const exportSet = () => download("chelsea-labs-settings.json", JSON.stringify({ _chelseaLabs: "settings", exported: new Date().toISOString(), by: A.me().display_name, settings: set }, null, 2));
+  const br = k => ((set.branding ||= {})[k] ||= {}), tpl = () => ((set.branding ||= {}).templates ||= {}), voice = set.voice || {}, net = set.network || {};
+  const vScore = r => r.corrected ?? r.score;
+  const done = ms.filter(m => m.kind !== "training").slice(0, 12).reverse(), lab = done.map(m => new Date(m.kickoff).toISOString().slice(5, 10));
+  const avCount = (m, k) => av.filter(x => x.match_id === m.id && x.status === k).length;
+  const played = done.filter(m => m.score_for != null), vsess = (vs || []).slice(0, 12).reverse();
   const avg = e => { const v = Object.values(e.scores || {}).filter(Number.isInteger); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "—"; };
   return html`<div class="cgrid">
     <section class="panel pad"><h3>Bot status</h3><ul class="cstat"><li><${Dot} on=${st === undefined ? null : !!online} label=${st === undefined ? "Checking…" : online ? "Online" : st ? "Offline" : "Never connected"}/><small>${st ? `last heartbeat ${ago(st.last_seen)} · v${st.version} · ${st.store} store · ${st.guilds} server(s)` : "Start the Chelsea Labs bot with Supabase keys to see it here"}</small></li>
@@ -518,8 +558,37 @@ function Labs() {
           <label class="af"><span>Extra management role IDs</span><input value=${(mod(k).roles || []).join(", ")} onInput=${e => upd(d => { ((d.modules ||= {})[k] ||= {}).roles = ids(e.target.value); })}/></label></div></details>`)}
       <div class="fg2c">${["management", "operators", "players"].map(r => html`<label key=${r} class="af"><span>${r} role IDs</span><input value=${((set.roles || {})[r] || []).join(", ")} onInput=${e => upd(d => { (d.roles ||= {})[r] = ids(e.target.value); })}/></label>`)}</div>
       <h4>Reminders before kick-off</h4><div class="chips">${[1440, 180, 60, 30, 15, 5].map(n => { const on = (set.reminders || [1440, 180, 60, 30, 15, 5]).includes(n); return html`<label key=${n} class="chk"><input type="checkbox" checked=${on} onChange=${e => upd(d => { const r = new Set(d.reminders || [1440, 180, 60, 30, 15, 5]); e.target.checked ? r.add(n) : r.delete(n); d.reminders = [...r].sort((a, b) => b - a); })}/>${n >= 60 ? n / 60 + " h" : n + " min"}</label>`; })}</div>
-      <div class="btns" style=${{ marginTop: "12px" }}><button class="btn mag" disabled=${busy} onClick=${() => save()}>Save settings</button><button class="btn sm o" onClick=${() => download("chelsea-labs-settings.json", JSON.stringify(set, null, 2))}>Export</button><label class="btn sm o">Import<input type="file" hidden accept="application/json" onChange=${e => e.target.files[0] && imp(e.target.files[0])}/></label></div>
+      <div class="btns" style=${{ marginTop: "12px" }}><button class="btn mag" disabled=${busy} onClick=${() => save()}>Save settings</button><button class="btn sm o" onClick=${exportSet}>Export</button><label class="btn sm o">Import<input type="file" hidden accept="application/json" onChange=${e => e.target.files[0] && imp(e.target.files[0])}/></label></div>
       <p class="muted small">Bot tokens and database keys never go here — they stay in the bot's .env file.</p></section>
+    <section class="panel pad" style=${{ gridColumn: "1/-1" }}><h3>Analytics</h3><div class="lcharts">
+      <${Chart} title="Availability answers (last matches)" labels=${lab} series=${[["Available", "available", "#22c98a"], ["Maybe", "maybe", "#f2c14e"], ["Conflict", "conflict", "#5b8fff"], ["Unavailable", "unavailable", "#ff4d61"]].map(([n, k, c]) => ({ name: n, color: c, data: done.map(m => avCount(m, k)) }))}/>
+      <${Chart} kind="line" title="Goals for / against" labels=${played.map(m => new Date(m.kickoff).toISOString().slice(5, 10))} series=${[{ name: "Chelsea", color: "#5b8fff", data: played.map(m => m.score_for) }, { name: "Opponent", color: "#ff4d61", data: played.map(m => m.score_against) }]}/>
+      ${vs !== null ? html`<${Chart} kind="line" max=${10} title="Voice comms — team average per session (/10, opted-in players)" labels=${vsess.map(x => new Date(x.ended_at).toISOString().slice(5, 10))} series=${[{ name: "Average", color: "#c58bff", data: vsess.map(x => { const v = (x.results || []).map(vScore).filter(n => n != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; }) }]}/>` : ""}
+      ${ev !== null ? html`<${Chart} kind="line" max=${5} title="Management evaluations — average per evaluation (/5)" labels=${[...ev].reverse().slice(-12).map(e => e.roster_key.slice(0, 6))} series=${[{ name: "Average", color: "#d6b25e", data: [...ev].reverse().slice(-12).map(e => { const v = avg(e); return v === "—" ? null : +v; }) }]}/>` : ""}</div>
+      <p class="muted small">Built only from recorded data. Missing answers and unrated categories are left out — never counted as poor.</p></section>
+    <section class="panel pad"><h3>Dashboard branding</h3><p class="muted small">Colours, logo and banner on each app's Discord dashboard (product names stay fixed). Images must be https links.</p>
+      ${LMODS.map(([k, n]) => html`<details key=${k} class="fxd"><summary>${n}${br(k).color ? html` <i class="swatch" style=${{ background: br(k).color }}></i>` : ""}</summary><div class="fg2c">
+        <label class="af"><span>Colour</span><input type="color" value=${br(k).color || "#034694"} onInput=${e => upd(d => { ((d.branding ||= {})[k] ||= {}).color = e.target.value; })}/></label>
+        <label class="af"><span>Logo (https)</span><input value=${br(k).logo || ""} placeholder="https://…" onInput=${e => upd(d => { ((d.branding ||= {})[k] ||= {}).logo = e.target.value.trim(); })}/></label>
+        <label class="af"><span>Banner (https)</span><input value=${br(k).banner || ""} placeholder="https://…" onInput=${e => upd(d => { ((d.branding ||= {})[k] ||= {}).banner = e.target.value.trim(); })}/></label>
+        <button class="btn sm o" onClick=${() => upd(d => { delete (d.branding || {})[k]; })}>Reset to default</button></div></details>`)}
+      <h4>Announcement templates</h4><p class="muted small">Placeholders: {team} {opponent} {kickoff} {format} {game} {region}. Leave empty for the default text. @everyone is never pinged from a template.</p>
+      ${[["friendly", "Friendly"], ["league", "League fixture"]].map(([k, n]) => html`<label key=${k} class="af"><span>${n}</span><textarea rows="2" maxlength="1500" value=${tpl()[k] || ""} onInput=${e => upd(d => { ((d.branding ||= {}).templates ||= {})[k] = e.target.value; if (!e.target.value) delete d.branding.templates[k]; })}/></label>`)}
+      <div class="btns"><button class="btn mag" disabled=${busy} onClick=${() => save()}>Save branding</button></div></section>
+    <section class="panel pad"><h3>Matchmaking network + voice privacy</h3>
+      <label class="tog"><input type="checkbox" checked=${!!net.optIn} onChange=${e => upd(d => { (d.network ||= {}).optIn = e.target.checked; })}/><span></span>List Chelsea as open to friendlies (opt-in)</label>
+      <div class="fg2c"><label class="af"><span>Public Discord invite</span><input value=${net.server || ""} placeholder="https://discord.gg/…" onInput=${e => upd(d => { (d.network ||= {}).server = e.target.value.trim(); })}/></label>
+        <label class="af"><span>Region</span><input value=${net.region || ""} maxlength="20" onInput=${e => upd(d => { (d.network ||= {}).region = e.target.value; })}/></label>
+        <label class="af"><span>Contact (Discord name)</span><input value=${net.contact || ""} maxlength="40" onInput=${e => upd(d => { (d.network ||= {}).contact = e.target.value; })}/></label>
+        <label class="af"><span>Directory link (https JSON)</span><input value=${net.directoryUrl || ""} placeholder=${location.origin + location.pathname.replace(/[^/]*$/, "") + "labs/network.json"} onInput=${e => upd(d => { (d.network ||= {}).directoryUrl = e.target.value.trim(); })}/></label></div>
+      <h4>CommsIQ voice privacy</h4>
+      <div class="fg2c"><label class="af"><span>Delete quoted lines after (days)</span><input type="number" min="0" max="365" value=${voice.transcriptDays ?? 30} onInput=${e => upd(d => { (d.voice ||= {}).transcriptDays = Math.max(0, Math.min(365, parseInt(e.target.value || "0", 10))); })}/></label>
+        <label class="tog" style=${{ alignSelf: "end" }}><input type="checkbox" checked=${!!voice.publicResults} onChange=${e => upd(d => { (d.voice ||= {}).publicResults = e.target.checked; })}/><span></span>Also post scores publicly (no quotes)</label></div>
+      <p class="muted small">Voice is opt-in: only players who press “I agree to be recorded” are listened to. Scores are suggestions for management, reviewed in /commsiq — never applied automatically.</p>
+      <div class="btns"><button class="btn mag" disabled=${busy} onClick=${() => save()}>Save</button></div></section>
+    ${vs !== null ? html`<section class="panel pad"><h3>Voice sessions (private)</h3>${!vs.length ? html`<p class="muted">No /vc sessions yet.</p>` : html`<ul class="clog">${vs.slice(0, 10).map(x => { const r = (x.results || []).filter(y => vScore(y) != null), need = r.filter(y => y.corrected == null).length;
+      return html`<li key=${x.id}><b>${fmt(x.ended_at)}</b> ${r.length} scored · ${need ? need + " to review" : "all reviewed"}<small>${r.slice(0, 5).map(y => `${y.name || "player"} ${vScore(y)}${y.corrected != null ? "✓" : ""}`).join(" · ")}${x.transcripts_deleted_at ? " · quotes deleted" : ""}</small></li>`; })}</ul>`}
+      <p class="muted small">Correct suggested scores in Discord: /commsiq → Review Voice Ratings. Only roles with “Private CommsIQ evaluations” see this.</p></section>` : ""}
     <section class="panel pad" style=${{ gridColumn: "1/-1" }}><h3>Matches</h3>${!ms.length ? html`<p class="muted">No matches yet — create them with /matchflow.</p>` : html`<div class="ctable"><table class="tbl"><thead><tr><th>Match</th><th>Kick-off</th><th>Status</th><th>Availability</th><th>Score</th><th>Broadcast</th></tr></thead><tbody>
       ${ms.map(m => { const a = av.filter(x => x.match_id === m.id), b = bc.find(x => x.match_id === m.id); return html`<tr key=${m.id}><td>${m.kind === "league" ? "🏆" : m.kind === "training" ? "⚽" : "🤝"} ${m.kind === "training" ? m.opponent : "vs " + m.opponent}</td><td>${fmt(m.kickoff)}</td><td>${m.status}</td>
         <td>✅ ${a.filter(x => x.status === "available").length} · ❌ ${a.filter(x => x.status === "unavailable").length} · 🏆 ${a.filter(x => x.status === "conflict").length}</td>

@@ -2596,3 +2596,16 @@ html .empty.ebg,html[data-theme] .empty.ebg{position:relative;overflow:hidden;bo
 html.scrolling .atmo *,html.scrolling .hero *,html.scrolling .card,html.scrolling .card *{animation-play-state:paused!important}
 html.scrolling .card .glare,html.scrolling .cglow{opacity:0!important}
 .cglow{mix-blend-mode:normal}
+@media (max-width:560px){.toast{width:max-content;max-width:calc(100vw - 32px);left:16px;right:16px;margin:auto;transform:none}}
+
+/* Control Centre charts */
+.lcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.lchart{margin:0;background:rgba(4,18,60,.45);border:1px solid rgba(120,160,255,.18);padding:12px 12px 10px}
+.lchart figcaption{font:700 14px Barlow,sans-serif;letter-spacing:.04em;margin-bottom:6px}
+.lchart-s{overflow-x:auto}.lchart svg{display:block}
+.lgrid{stroke:rgba(255,255,255,.08)}.lax{fill:#9fb0d8;font:11px Barlow,sans-serif}
+.lhit{fill:transparent}.lhov .lhit{fill:rgba(255,255,255,.05)}
+.lleg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;font-size:12px}
+.lkey{display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid rgba(255,255,255,.12);color:inherit;padding:2px 8px;cursor:pointer;font-size:12px}
+.lkey i{width:10px;height:10px;border-radius:2px;display:inline-block}.lkey.off{opacity:.4;text-decoration:line-through}
+.ltip{margin-left:auto;color:#dbe4ff}.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-left:6px}
