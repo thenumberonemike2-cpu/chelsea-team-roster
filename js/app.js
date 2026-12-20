@@ -595,18 +595,22 @@ const PitchLines = () => html`<div class="mk half"></div><div class="mk circ"></
 function Roster({ open }) {
   const [st, setSt] = useState(() => store.get("cfc:roster", { q: "", pos: "ALL", view: "grid" }));
   const set = o => setSt(s => { const n = Object.assign({}, s, o); store.set("cfc:roster", n); return n; });
-  const { q, pos, view } = st;
-  const list = useMemo(() => PLAYERS.filter(p => (pos === "ALL" || p.pos === pos || (pos === "FAV" && favs.get().includes(p.name))) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [q, pos]);
+  const { q, pos, view } = st, club = st.club || "", rel = st.rel || "any";
+  const inClub = p => !club || (rel !== "ex" && p.clubs.includes(club)) || (rel !== "now" && p.former.includes(club));
+  const list = useMemo(() => PLAYERS.filter(p => (pos === "ALL" || p.pos === pos || (pos === "FAV" && favs.get().includes(p.name))) && inClub(p) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [q, pos, club, rel]);
+  const clubOpts = useMemo(() => Object.entries(CLUBS).filter(([k]) => k !== "chelsea" && PLAYERS.some(p => p.clubs.includes(k) || p.former.includes(k))).sort((a, b) => (a[1].type === "league" ? 0 : 1) - (b[1].type === "league" ? 0 : 1) || a[1].name.localeCompare(b[1].name)), []);
   const items = sorted(useExit(list, p => p.name), (a, b) => PLAYERS.indexOf(a.x) - PLAYERS.indexOf(b.x));
   const box = useRef(); useFlip(box, view + "|" + items.map(o => o.x.name + o.out).join());
   useEffect(() => { const f = e => e.detail.setRows("#roster-out", PLAYERS.map(p => ({ Username: p.name, Position: POS[p.pos].one, "Club / league": p.clubs.map(k => CLUBS[k].name).join(", "), "Previous experience": p.former.map(k => "Ex-" + CLUBS[k].name).join(", ") }))); addEventListener("claude:export", f); return () => removeEventListener("claude:export", f); }, []);
   return html`<main class="page">
-    <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><//>
+    <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><p style=${{ fontSize: "15px", opacity: .75 }}>Leagues like the RFL are a higher level — for many players Chelsea is their second team.</p><//>
     ${FORMER.length ? html`<div class="wrap ffroster">${FORMER.length ? html`<p><b>Former players</b>: ${FORMER.map(p => html`<a key=${p.name} href=${"#" + slug(p.name)}>${p.name}</a>`)}</p>` : ""}<${FFCredit}/></div>` : ""}
     <div class="ctl"><div class="wrap">
       <div class="tabs" role="group" aria-label="Filter by position">
         ${[["ALL", "All"], ...ORDER.map(k => [k, k]), ["FAV", "★ Favourites"]].map(([k, t]) => html`<button key=${k} class="tab" style=${{ "--c": POS[k] ? POS[k].c : "var(--gold)" }} aria-pressed=${pos === k} onClick=${() => set({ pos: k })}><i></i>${t}</button>`)}
       </div>
+      <label class="rsel"><span class="sr">Club or league</span><select value=${club} onChange=${e => set({ club: e.target.value })} aria-label="Filter by club or league"><option value="">Any club / league</option>${clubOpts.map(([k, c]) => html`<option key=${k} value=${k}>${c.name}${c.type === "league" ? " (league)" : ""} · ${PLAYERS.filter(p => p.clubs.includes(k) || p.former.includes(k)).length}</option>`)}</select></label>
+      ${club && html`<div class="seg" role="group" aria-label="Current or former">${[["any", "Current + ex"], ["now", "Current"], ["ex", "Ex"]].map(([k, t]) => html`<button key=${k} aria-pressed=${rel === k} onClick=${() => set({ rel: k })}>${t}</button>`)}</div>`}
       <label class="search"><span aria-hidden="true" class="si">⌕</span><input id="q" type="search" placeholder="Search username…" value=${q} onInput=${e => set({ q: e.target.value })} aria-label="Search players by username"/></label>
       <div class="seg" role="group" aria-label="View">${[["grid", "▦ Grid"], ["list", "☰ List"], ["pitch", "◫ Pitch"]].map(([k, t]) => html`<button key=${k} aria-pressed=${view === k} onClick=${() => set({ view: k })}>${t}</button>`)}</div>
       <button class="btn sm o rnd" onClick=${() => { const ps = list.length ? list : PLAYERS; ps.length && open(ps[Math.floor(Math.random() * ps.length)]); }} title="Open a random player's profile">🎲 Surprise me</button>
@@ -615,7 +619,7 @@ function Roster({ open }) {
     <div class="wrap"><${RecentStrip}/></div>
     <div class="wrap" id="roster-out" ref=${box} style=${{ paddingBottom: "40px" }}>
       ${view === "pitch" ? html`<${PitchView} list=${list} open=${open}/>` :
-        !items.length ? html`<div style=${{ marginTop: "32px" }}><${Empty} icon="user" title="No players match">Nothing matches “${q}”.<//><div style=${{ textAlign: "center", marginTop: "12px" }}><button class="btn sm o" onClick=${() => set({ q: "", pos: "ALL" })}>Clear filters</button></div></div>` :
+        !items.length ? html`<div style=${{ marginTop: "32px" }}><${Empty} icon="user" title="No players match">${q ? html`Nothing matches “${q}”.` : "No players match these filters."}<//><div style=${{ textAlign: "center", marginTop: "12px" }}><button class="btn sm o" onClick=${() => set({ q: "", pos: "ALL", club: "", rel: "any" })}>Clear filters</button></div></div>` :
         GROUPS.map(k => { const g = items.filter(o => o.x.pos === k); if (!g.length) return null; const live = g.filter(o => !o.out).length;
           return html`<section key=${k} class=${"grp" + (live ? "" : " gout")} style=${{ "--c": POS[k].c }}><h2>${POS[k].label}<small>${live}</small></h2>
             ${view === "grid" ? html`<div class="grid">${g.map((o, i) => html`<${Card} key=${o.x.name} p=${o.x} i=${i} out=${o.out} open=${open}/>`)}</div>`
@@ -1671,7 +1675,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612192259";
+const HUB_V = "202612192300";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
