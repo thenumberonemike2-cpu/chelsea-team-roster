@@ -603,7 +603,7 @@ function Roster({ open }) {
   const box = useRef(); useFlip(box, view + "|" + items.map(o => o.x.name + o.out).join());
   useEffect(() => { const f = e => e.detail.setRows("#roster-out", PLAYERS.map(p => ({ Username: p.name, Position: POS[p.pos].one, "Club / league": p.clubs.map(k => CLUBS[k].name).join(", "), "Previous experience": p.former.map(k => "Ex-" + CLUBS[k].name).join(", ") }))); addEventListener("claude:export", f); return () => removeEventListener("claude:export", f); }, []);
   return html`<main class="page">
-    <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Hover a badge for its name, click a player for their full profile. Your filters are saved on this device.</p><p style=${{ fontSize: "15px", opacity: .75 }}>Leagues like the RFL are a higher level — for many players Chelsea is their second team.</p><//>
+    <${Hero} sm kick="FIRST TEAM" title="THE ROSTER"><p>${PLAYERS.length} players across four positions. Tap or hover a badge for its name, and pick a player for their full profile. Your filters are saved on this device.</p><p style=${{ fontSize: "15px", opacity: .75 }}>Leagues like the RFL are a higher level — for many players Chelsea is their second team.</p><//>
     ${FORMER.length ? html`<div class="wrap ffroster">${FORMER.length ? html`<p><b>Former players</b>: ${FORMER.map(p => html`<a key=${p.name} href=${"#" + slug(p.name)}>${p.name}</a>`)}</p>` : ""}<${FFCredit}/></div>` : ""}
     <div class="ctl"><div class="wrap">
       <div class="tabs" role="group" aria-label="Filter by position">
@@ -1675,7 +1675,7 @@ function HubLoader(props) { // loads js/hub-<name>.js the first time one of its 
   if (err) return html`<main class="page"><${Band} first><p class="muted">This page couldn't load. Check your connection and refresh.</p><//></main>`;
   const P = window.CFC_PAGES[props.route]; return ok && P ? html`<${P} ...${props}/>` : html`<main class="page ffload" aria-busy="true"><div class="ffspin"></div></main>`;
 }
-const HUB_V = "202612192307";
+const HUB_V = "202612200947";
 function FFLoader(props) {
   const [ok, setOk] = useState(!!window.FootyFlow), [err, setErr] = useState(false);
   useEffect(() => { if (ok) return; let s = document.getElementById("ff-js");
