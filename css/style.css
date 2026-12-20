@@ -2634,3 +2634,6 @@ html[data-sitebg=on] .atmo::before{content:"";position:absolute;inset:0;backgrou
   .fxbtn:hover,.fxbtn:focus-visible,.cr-dock:hover,.cr-dock:focus-visible{opacity:1}
   main.page{padding-bottom:72px}
 }
+/* Player of the day: crest watermark sits behind the photo, photo framed on head + shoulders */
+.potd::after{z-index:0} .potd>*{position:relative;z-index:1}
+.potdph img{object-position:50% 10%}

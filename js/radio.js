@@ -332,9 +332,9 @@ const unlock = e => {
   if (autoTried || st.started || !S.autoplay || S.muted || !S.on.music) return;
   if (e && e.target && e.target.closest && e.target.closest(".cr")) { autoTried = true; return; } // they're using the player themselves
   autoTried = true; const wantRF = S.autoSource !== "originals" && !S.adFree;
-  if (wantRF && !onRadio() && S.away !== "tile") { st.ytResume = { idx: st.shuffle ? Math.floor(Math.random() * tracks("radio").length) : 0, t: 0 }; } // RF24 waits for the Radio page
-  const pl = wantRF && (onRadio() || S.away === "tile") ? "radio" : "originals", L = tracks(pl); if (!L.length) return;
-  if (pl === "radio" && !onRadio() && S.away !== "tile") set({ mode: "card" }); // YouTube's video must be visible while it plays (the tile keeps it visible)
+  if (wantRF && !onRadio() && away() !== "tile") { st.ytResume = { idx: st.shuffle ? Math.floor(Math.random() * tracks("radio").length) : 0, t: 0 }; } // RF24 waits for the Radio page
+  const pl = wantRF && (onRadio() || away() === "tile") ? "radio" : "originals", L = tracks(pl); if (!L.length) return;
+  if (pl === "radio" && !onRadio() && away() !== "tile") set({ mode: "card" }); // YouTube's video must be visible while it plays (the tile keeps it visible)
   start(pl, st.shuffle ? Math.floor(Math.random() * L.length) : 0, 0, true);
   if (pl === "radio") setTimeout(() => { if (!st.playing && st.kind === "yt") notice("Tap ▶ on the video to start the music — iPhones need one tap on it"); }, 3500);
 };
@@ -343,11 +343,13 @@ addEventListener("cfc:sfx", e => {
   const n = e.detail; if (n === "kickoff" || n === "restart") liveOn = true; if (n === "fulltime") liveOn = false; if (n === "halftime") liveOn = true;
   play(n); updateAmbience();
 });
+// Phones: no floating video tile over the page (it covers content); RF24 hands over to Chelsea Originals instead.
+const away = () => (S.away === "tile" && matchMedia("(max-width:640px)").matches ? "originals" : S.away);
 const onRadio = () => location.hash.slice(1) === "radio";
 function awayFromVideo() { // RF24 (YouTube) can only play where its video is visible
-  if (st.kind !== "yt" || !st.playing || S.away === "tile" || onRadio() || st.mode === "card" || st.mode === "full") return;
+  if (st.kind !== "yt" || !st.playing || away() === "tile" || onRadio() || st.mode === "card" || st.mode === "full") return;
   st.ytResume = { idx: st.pl === "radio" ? st.idx : 0, t: st.t }; pauseMusic();
-  if (S.away === "originals") { const L = tracks("originals"); start("originals", Math.floor(Math.random() * L.length), 0, false); notice("Now playing Chelsea Originals — RF24 continues on the Chelsea Radio page"); }
+  if (away() === "originals") { const L = tracks("originals"); start("originals", Math.floor(Math.random() * L.length), 0, false); notice("Now playing Chelsea Originals — RF24 continues on the Chelsea Radio page"); }
   else notice("RF24 paused — it continues on the Chelsea Radio page");
 }
 function backToVideo() { if (!onRadio() || !st.ytResume || S.adFree) return; const r = st.ytResume; st.ytResume = null; if (st.started || autoTried) start("radio", r.idx, r.t, true); }
@@ -457,8 +459,8 @@ function Radio() {
       const slot = (st.mode !== "full" && document.querySelector("#cr-pageslot .cr-slot")) || root.current.querySelector(st.mode === "full" ? ".cr-full .cr-slot" : st.mode === "card" ? ".cr-card .cr-slot" : ".cr-tile .cr-dockslot");
       const show = ytOn && slot; stg.classList.toggle("on", !!show);
       if (show) { const b = slot.getBoundingClientRect(); Object.assign(stg.style, { left: b.left + "px", top: b.top + "px", width: Math.max(200, b.width) + "px", height: Math.max(200, b.height) + "px" }); }
-      r = requestAnimationFrame(place); };
-    place(); return () => cancelAnimationFrame(r); });
+      r = show ? requestAnimationFrame(place) : setTimeout(place, 400); };
+    place(); return () => { cancelAnimationFrame(r); clearTimeout(r); }; });
   useEffect(() => { document.body.classList.add("has-radio"); document.body.classList.toggle("cr-open", st.mode === "full"); }, [st.mode]);
   const mode = m => {
     set({ mode: m }); persistP(); play(m === "full" ? "profile-open" : "profile-close"); if (m === "dock") setTimeout(awayFromVideo, 30); };
