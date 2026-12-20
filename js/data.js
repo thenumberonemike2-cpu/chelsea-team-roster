@@ -66,6 +66,7 @@ window.CLUB_DATA = {
     { name: "vivid",       pos: "GK",  clubs: ["murcia", "rfl"], former: [], photo: "assets/players/vivid.webp" },
     { name: "ansf",        pos: "GK",  clubs: ["sudwald"],    former: [], photo: "assets/players/ansf.webp" },
     { name: "seizecesar",  pos: "GK",  clubs: [],             former: [], photo: "assets/players/seizecesar.webp" },
+    { name: "just_lunamn", pos: "GK" , clubs: ["mex", "rfl"], former: [], photo: "assets/players/just_lunamn.webp" },
     { name: "liamish",     pos: "DEF", clubs: ["rfl"],        former: [], photo: "assets/players/liamish.webp" },
     { name: "carlos",      pos: "DEF", clubs: ["elbe"],       former: [], photo: "assets/players/carlos.webp" },
     { name: "doofy",       pos: "DEF", clubs: ["rfl"],        former: [], photo: "assets/players/doofy.webp" },
@@ -74,7 +75,6 @@ window.CLUB_DATA = {
     { name: "Pm200212",    pos: "MID", clubs: ["marbella"],   former: [], photo: "assets/players/Pm200212.webp" },
     { name: "lalpooop",    pos: "MID", clubs: ["ifa"],        former: [], photo: "assets/players/lalpooop.webp" },
     { name: "gen1pokemon", pos: "MID", clubs: [],             former: ["ifa"], photo: "assets/players/gen1pokemon.webp" },
-    { name: "just_lunamn", pos: "MID", clubs: ["mex", "rfl"], former: [], photo: "assets/players/just_lunamn.webp" },
     { name: "Ihkira",      pos: "ATT", clubs: ["elbe"],       former: [], photo: "assets/players/Ihkira.webp" },
     { name: "nenxfl",      pos: "ATT", clubs: [],             former: ["rfl"], photo: "assets/players/nenxfl.webp" },
     { name: "nemaxfv",     pos: "ATT", clubs: [],             former: ["ifa"], photo: "assets/players/nemaxfv.webp" }
